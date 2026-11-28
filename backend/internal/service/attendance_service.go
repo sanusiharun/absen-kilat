@@ -48,6 +48,14 @@ type settingsProvider interface {
 	Get(ctx context.Context) (*domain.Settings, error)
 }
 
+// shiftProvider adalah bagian repo shift yang dibutuhkan absensi: penugasan
+// pegawai pada suatu tanggal dan definisi shift-nya. *repo.ShiftRepository
+// memenuhinya. May be nil → seluruh perhitungan memakai CUTOFF_HOUR lama.
+type shiftProvider interface {
+	AssignmentsForUser(ctx context.Context, userID, from, to string) ([]domain.ShiftAssignment, error)
+	FindShiftByID(ctx context.Context, id string) (*domain.Shift, error)
+}
+
 // AttendanceService implements attendance business logic.
 type AttendanceService struct {
 	repo       domain.AttendanceRepository
@@ -55,6 +63,7 @@ type AttendanceService struct {
 	settings   settingsProvider          // may be nil → photo policy "radius"
 	cutoffHour int                       // local hour after which check-ins are "late"
 	office     OfficeConfig              // legacy geofence fallback
+	shifts     shiftProvider             // may be nil → legacy CUTOFF_HOUR only
 }
 
 // NewAttendanceService creates an AttendanceService. locations and settings
@@ -69,6 +78,11 @@ func NewAttendanceService(repo domain.AttendanceRepository, locations domain.Loc
 		office:     office,
 	}
 }
+
+// SetShiftProvider memasang sumber shift untuk perhitungan telat/early-leave.
+// Metode ini aditif agar signature konstruktor lama (dan pemanggilnya) tetap.
+// Tanpa provider, absensi memakai CUTOFF_HOUR seperti sebelumnya.
+func (s *AttendanceService) SetShiftProvider(p shiftProvider) { s.shifts = p }
 
 // CheckIn records a check-in for the user. The second check-in of the same
 // day is rejected. Attendance outside the geofence radius is NO LONGER
@@ -99,7 +113,7 @@ func (s *AttendanceService) CheckIn(ctx context.Context, in AttendanceInput) (*d
 	a := &domain.Attendance{
 		UserID:         in.UserID,
 		Type:           domain.AttendanceCheckIn,
-		Status:         s.statusFor(now, loc),
+		Status:         s.checkInStatus(ctx, in.UserID, now, loc),
 		PhotoPath:      in.PhotoPath,
 		Latitude:       in.Latitude,
 		Longitude:      in.Longitude,
@@ -155,7 +169,7 @@ func (s *AttendanceService) CheckOut(ctx context.Context, in AttendanceInput) (*
 	a := &domain.Attendance{
 		UserID:         in.UserID,
 		Type:           domain.AttendanceCheckOut,
-		Status:         domain.StatusOnTime, // status only meaningful for check-ins
+		Status:         s.checkOutStatus(ctx, in.UserID, now, loc),
 		PhotoPath:      in.PhotoPath,
 		Latitude:       in.Latitude,
 		Longitude:      in.Longitude,
@@ -225,8 +239,78 @@ func (s *AttendanceService) Get(ctx context.Context, id string) (*domain.Attenda
 	return s.repo.FindByID(ctx, id)
 }
 
-// statusFor derives on_time/late for a check-in. A check-in at or before
-// cutoffHour:00 (local) is on time; anything after is late.
+// checkInStatus menentukan on_time/late. Bila pegawai punya tepat satu shift
+// yang berlaku pada tanggal lokal, telat = check-in setelah start_time +
+// grace_minutes. Selain itu (tanpa/ambigu/tidak berlaku) kembali ke
+// CUTOFF_HOUR lama agar perilaku existing tidak berubah.
+func (s *AttendanceService) checkInStatus(ctx context.Context, userID string, now time.Time, loc *time.Location) domain.AttendanceStatus {
+	local := now.In(loc)
+	sh := s.shiftForDate(ctx, userID, local)
+	if sh == nil {
+		return s.statusFor(now, loc)
+	}
+	start, ok := clockOnDate(local, sh.StartTime)
+	if !ok {
+		return s.statusFor(now, loc)
+	}
+	if local.After(start.Add(time.Duration(sh.GraceMinutes) * time.Minute)) {
+		return domain.StatusLate
+	}
+	return domain.StatusOnTime
+}
+
+// checkOutStatus menandai early_leave bila check-out sebelum end_time shift.
+// Tanpa shift (atau shift tidak dapat dipakai, lihat shiftForDate) status
+// tetap on_time seperti perilaku lama — dulu status check-out selalu on_time.
+func (s *AttendanceService) checkOutStatus(ctx context.Context, userID string, now time.Time, loc *time.Location) domain.AttendanceStatus {
+	local := now.In(loc)
+	sh := s.shiftForDate(ctx, userID, local)
+	if sh == nil {
+		return domain.StatusOnTime
+	}
+	end, ok := clockOnDate(local, sh.EndTime)
+	if !ok {
+		return domain.StatusOnTime
+	}
+	if local.Before(end) {
+		return domain.StatusEarlyLeave
+	}
+	return domain.StatusOnTime
+}
+
+// shiftForDate mengembalikan shift yang berlaku untuk pegawai pada tanggal
+// lokal. nil berarti "pakai perilaku lama": tidak ada penugasan, penugasan
+// lebih dari satu (bentrok belum diatur — lihat domain.ShiftRepository), shift
+// nonaktif, shift lintas tengah malam (resolusi tanggal adalah S4 #64), atau
+// data shift tidak terbaca. Absensi tidak boleh gagal hanya karena jadwal
+// bermasalah; fallback dipilih agar tidak mengarang status.
+func (s *AttendanceService) shiftForDate(ctx context.Context, userID string, local time.Time) *domain.Shift {
+	if s.shifts == nil {
+		return nil
+	}
+	day := local.Format("2006-01-02")
+	asg, err := s.shifts.AssignmentsForUser(ctx, userID, day, day)
+	if err != nil || len(asg) != 1 {
+		return nil
+	}
+	sh, err := s.shifts.FindShiftByID(ctx, asg[0].ShiftID)
+	if err != nil || sh == nil || !sh.Active || sh.CrossesMidnight {
+		return nil
+	}
+	return sh
+}
+
+// clockOnDate menempelkan jam "HH:MM" ke tanggal lokal yang diberikan.
+func clockOnDate(day time.Time, hhmm string) (time.Time, bool) {
+	t, err := time.Parse("15:04", hhmm)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return time.Date(day.Year(), day.Month(), day.Day(), t.Hour(), t.Minute(), 0, 0, day.Location()), true
+}
+
+// statusFor derives on_time/late for a check-in from the legacy CUTOFF_HOUR:
+// at or before cutoffHour:00 (local) is on time; anything after is late.
 func (s *AttendanceService) statusFor(now time.Time, loc *time.Location) domain.AttendanceStatus {
 	local := now.In(loc)
 	cutoff := time.Date(local.Year(), local.Month(), local.Day(), s.cutoffHour, 0, 0, 0, loc)

@@ -103,6 +103,9 @@ type AttendanceStatus string
 const (
 	StatusOnTime AttendanceStatus = "on_time"
 	StatusLate   AttendanceStatus = "late"
+	// StatusEarlyLeave dipakai pada check_out yang lebih awal dari end_time
+	// shift yang ditugaskan (S3 EPIC #60).
+	StatusEarlyLeave AttendanceStatus = "early_leave"
 )
 
 // AttendanceSource records how an attendance was captured.
