@@ -255,25 +255,37 @@ func (s *AttendanceService) ListByDate(ctx context.Context, userID string, date 
 	return list, nil
 }
 
-// dateWindow mengembalikan baris absensi untuk tanggal lokal `date`, digabung
-// dengan tanggal berikutnya bila pegawai punya shift lintas tengah malam yang
-// berlaku pada tanggal itu (check-out paginya jatuh pada tanggal kalender
-// setelahnya). Berbeda dari attendanceWindow: ini murni berbasis tanggal
+// dateWindow mengembalikan baris absensi yang beratribusi ke tanggal lokal
+// `date`. Proposal shift-247-s1s2 §3 aturan 4 (ditegaskan ulang di review S4
+// #64 §3.4): attendance.date = tanggal MULAI shift, jadi satu sesi lintas
+// tengah malam harus ditampilkan utuh pada tanggal mulainya saja — bukan
+// terbelah/berduplikat ke tanggal berikutnya tempat check-out paginya jatuh
+// secara kalender. Berbeda dari attendanceWindow: ini murni berbasis tanggal
 // (untuk melihat riwayat), bukan jam "sekarang".
 func (s *AttendanceService) dateWindow(ctx context.Context, userID string, date time.Time, loc *time.Location) ([]domain.Attendance, error) {
 	day := date.In(loc)
+	if sess := s.sessionForAnchor(ctx, userID, day, loc); sess != nil {
+		return s.sessionRecords(ctx, userID, sess, loc)
+	}
 	list, err := s.repo.ListByUserDate(ctx, userID, day, loc)
 	if err != nil {
 		return nil, err
 	}
-	if sh := s.shiftOnDate(ctx, userID, day); sh == nil || !sh.CrossesMidnight {
+	// Buang baris yang jatuh pada tanggal kalender `day` tapi sebenarnya
+	// milik sesi lintas tengah malam yang dimulai KEMARIN (mis. check-out
+	// pagi dari shift malam semalam) — baris itu sudah dikembalikan di atas
+	// saat anchor-nya (kemarin) yang diminta.
+	prev := s.sessionForAnchor(ctx, userID, day.AddDate(0, 0, -1), loc)
+	if prev == nil {
 		return list, nil
 	}
-	next, err := s.repo.ListByUserDate(ctx, userID, day.AddDate(0, 0, 1), loc)
-	if err != nil {
-		return nil, err
+	var filtered []domain.Attendance
+	for _, a := range list {
+		if a.OccurredAt.Before(prev.windowStart) || !a.OccurredAt.Before(prev.windowEnd) {
+			filtered = append(filtered, a)
+		}
 	}
-	return append(list, next...), nil
+	return filtered, nil
 }
 
 // Get returns a single attendance record by id.
@@ -320,7 +332,10 @@ func (s *AttendanceService) checkInStatus(ctx context.Context, userID string, no
 func (s *AttendanceService) isEarlyLeave(ctx context.Context, userID string, now time.Time, loc *time.Location) bool {
 	local := now.In(loc)
 	if sess := s.resolveCrossingSession(ctx, userID, now, loc); sess != nil {
-		return local.Before(sess.end)
+		// Proposal §3.3: early-leave diukur dari end_time DIKURANGI grace_minutes
+		// (sama seperti jalur shift biasa seharusnya — lihat S4 review #64).
+		threshold := sess.end.Add(-time.Duration(sess.shift.GraceMinutes) * time.Minute)
+		return local.Before(threshold)
 	}
 	sh := s.shiftForDate(ctx, userID, local)
 	if sh == nil {
@@ -365,61 +380,124 @@ func (s *AttendanceService) shiftForDate(ctx context.Context, userID string, loc
 	return sh
 }
 
+// earlyCheckInWindow membatasi seberapa jauh SEBELUM start_time sebuah
+// check-in masih dianggap bagian dari sesi lintas tengah malam yang akan
+// dimulai malam itu (dipakai rumus telat start_time+grace), bukan jatuh ke
+// CUTOFF_HOUR lama. Proposal shift-247-s1s2 tidak menetapkan nilai ini;
+// 2 jam dipilih sebagai keputusan konservatif sementara — PERLU KONFIRMASI
+// product owner bila nilai yang dimaksud berbeda (lihat review S4 #64 temuan
+// #3). Tanpa batas ini, jam-jam dini hari yang sebenarnya milik sesi KEMARIN
+// bisa salah diklaim sebagai "datang sangat awal" untuk sesi hari ini.
+const earlyCheckInWindow = 2 * time.Hour
+
 // shiftSession adalah satu sesi shift lintas tengah malam yang telah
 // diresolusi ke instan absolut. anchor adalah tanggal lokal MULAI shift —
 // proposal shift-247-s1s2 §3 aturan 4: attendance.date = tanggal mulai shift.
+// windowStart/windowEnd membatasi instan absolut [windowStart, windowEnd)
+// yang dianggap MILIK sesi ini saat mencocokkan/mengatribusikan baris
+// absensi — mencegah sesi yang bersebelahan (dua shift malam berturut-turut)
+// saling menelan baris satu sama lain (review S4 #64 temuan #1/#2).
 type shiftSession struct {
-	shift  *domain.Shift
-	anchor time.Time
-	start  time.Time
-	end    time.Time
+	shift       *domain.Shift
+	anchor      time.Time
+	start       time.Time
+	end         time.Time
+	windowStart time.Time
+	windowEnd   time.Time
+}
+
+// sessionForAnchor menghitung sesi lintas tengah malam yang dimulai pada
+// tanggal lokal `anchor`, bila pegawai punya penugasan shift lintas tengah
+// malam pada tanggal itu. nil bila tidak ada penugasan lintas tengah malam
+// pada tanggal tersebut.
+func (s *AttendanceService) sessionForAnchor(ctx context.Context, userID string, anchor time.Time, loc *time.Location) *shiftSession {
+	sh := s.shiftOnDate(ctx, userID, anchor)
+	if sh == nil || !sh.CrossesMidnight {
+		return nil
+	}
+	start, ok1 := clockOnDate(anchor, sh.StartTime)
+	end, ok2 := clockOnDate(anchor, sh.EndTime)
+	if !ok1 || !ok2 {
+		return nil
+	}
+	end = end.AddDate(0, 0, 1) // end_time jatuh pada tanggal setelah anchor.
+
+	windowStart := start.Add(-earlyCheckInWindow)
+	windowEnd := localMidnight(anchor.AddDate(0, 0, 2), loc) // batas longgar default: akhir tanggal anchor+1.
+	if nextSh := s.shiftOnDate(ctx, userID, anchor.AddDate(0, 0, 1)); nextSh != nil && nextSh.CrossesMidnight {
+		if nextStart, ok := clockOnDate(anchor.AddDate(0, 0, 1), nextSh.StartTime); ok {
+			// Besok juga memulai sesi lintas tengah malam baru: hentikan
+			// jendela sesi ini SEBELUM jendela awal sesi berikutnya agar
+			// check-in/check-out keduanya tidak saling tumpang tindih.
+			if nextWindowStart := nextStart.Add(-earlyCheckInWindow); nextWindowStart.Before(windowEnd) {
+				windowEnd = nextWindowStart
+			}
+		}
+	}
+	return &shiftSession{shift: sh, anchor: anchor, start: start, end: end, windowStart: windowStart, windowEnd: windowEnd}
+}
+
+// sessionRecords mengembalikan baris absensi milik sesi `sess`: diambil dari
+// tanggal anchor dan anchor+1 (satu-satunya tanggal kalender yang bisa
+// ditempati sesi lintas tengah malam), lalu difilter ke jendela
+// [windowStart, windowEnd) sesi tersebut supaya baris milik sesi tetangga
+// tidak ikut terbawa.
+func (s *AttendanceService) sessionRecords(ctx context.Context, userID string, sess *shiftSession, loc *time.Location) ([]domain.Attendance, error) {
+	day1, err := s.repo.ListByUserDate(ctx, userID, sess.anchor, loc)
+	if err != nil {
+		return nil, err
+	}
+	day2, err := s.repo.ListByUserDate(ctx, userID, sess.anchor.AddDate(0, 0, 1), loc)
+	if err != nil {
+		return nil, err
+	}
+	var out []domain.Attendance
+	for _, a := range append(day1, day2...) {
+		if !a.OccurredAt.Before(sess.windowStart) && a.OccurredAt.Before(sess.windowEnd) {
+			out = append(out, a)
+		}
+	}
+	return out, nil
 }
 
 // resolveCrossingSession mencari shift lintas tengah malam yang sedang
 // berlaku pada waktu lokal `now`: baik sesi yang baru mulai malam ini (anchor
-// = hari ini, dipakai saat check-in malam) maupun sesi yang dimulai kemarin
-// dan belum berakhir (anchor = kemarin, dipakai saat check-out pagi). nil
-// berarti tidak ada sesi lintas tengah malam yang relevan saat ini; pemanggil
-// jatuh ke jalur lama (shiftForDate biasa / CUTOFF_HOUR).
+// = hari ini, termasuk datang awal dalam earlyCheckInWindow sebelum
+// start_time) maupun sesi yang dimulai kemarin dan belum ditutup check-out
+// (anchor = kemarin, dipakai saat check-out pagi atau lembur). nil berarti
+// tidak ada sesi lintas tengah malam yang relevan saat ini; pemanggil jatuh
+// ke jalur lama (shiftForDate biasa / CUTOFF_HOUR).
 func (s *AttendanceService) resolveCrossingSession(ctx context.Context, userID string, now time.Time, loc *time.Location) *shiftSession {
 	if s.shifts == nil {
 		return nil
 	}
 	local := now.In(loc)
-	today := local
 
-	if sh := s.shiftOnDate(ctx, userID, today); sh != nil && sh.CrossesMidnight {
-		start, ok1 := clockOnDate(today, sh.StartTime)
-		end, ok2 := clockOnDate(today, sh.EndTime)
-		if ok1 && ok2 && !local.Before(start) {
-			return &shiftSession{shift: sh, anchor: today, start: start, end: end.AddDate(0, 0, 1)}
-		}
+	if sess := s.sessionForAnchor(ctx, userID, local, loc); sess != nil &&
+		!local.Before(sess.windowStart) && local.Before(sess.windowEnd) {
+		return sess
 	}
 
-	yesterday := today.AddDate(0, 0, -1)
-	if sh := s.shiftOnDate(ctx, userID, yesterday); sh != nil && sh.CrossesMidnight {
-		start, ok1 := clockOnDate(yesterday, sh.StartTime)
-		end, ok2 := clockOnDate(today, sh.EndTime)
-		if ok1 && ok2 && s.sessionStillOpen(ctx, userID, yesterday, loc, end, local) {
-			return &shiftSession{shift: sh, anchor: yesterday, start: start, end: end}
+	yesterday := local.AddDate(0, 0, -1)
+	if sess := s.sessionForAnchor(ctx, userID, yesterday, loc); sess != nil && local.Before(sess.windowEnd) {
+		open, err := s.sessionStillOpen(ctx, userID, sess, loc)
+		if err == nil && open {
+			return sess
 		}
 	}
 	return nil
 }
 
-// sessionStillOpen melaporkan apakah sesi malam yang dimulai pada tanggal
-// `day` masih relevan untuk `local`: selama jam masih dalam jendela pagi
-// (<= end_time) selalu relevan; setelah itu, hanya relevan bila check-in hari
-// itu belum dipasangkan dengan check-out (check-out terlambat/lembur, bukan
-// sesi baru yang tidak berhubungan). Mencegah check-in baru di hari lain
-// salah dikira kelanjutan sesi malam yang sudah selesai.
-func (s *AttendanceService) sessionStillOpen(ctx context.Context, userID string, day time.Time, loc *time.Location, end, local time.Time) bool {
-	if !local.After(end) {
-		return true
-	}
-	list, err := s.repo.ListByUserDate(ctx, userID, day, loc)
+// sessionStillOpen melaporkan apakah sesi `sess` belum ditutup check-out:
+// relevan hanya bila sudah ada check-in (tanpa check-in tidak ada sesi untuk
+// dilanjutkan) dan belum ada check-out di dalam jendela sesi itu — termasuk
+// check-out yang tersimpan setelah tengah malam pada tanggal anchor+1.
+// Mencegah check-in/check-out baru pada hari lain salah dikira kelanjutan
+// sesi malam yang sudah selesai (review S4 #64 temuan #4).
+func (s *AttendanceService) sessionStillOpen(ctx context.Context, userID string, sess *shiftSession, loc *time.Location) (bool, error) {
+	list, err := s.sessionRecords(ctx, userID, sess, loc)
 	if err != nil {
-		return false
+		return false, err
 	}
 	checkedIn, checkedOut := false, false
 	for _, a := range list {
@@ -430,31 +508,43 @@ func (s *AttendanceService) sessionStillOpen(ctx context.Context, userID string,
 			checkedOut = true
 		}
 	}
-	return checkedIn && !checkedOut
+	return checkedIn && !checkedOut, nil
+}
+
+// localMidnight mengembalikan tengah malam lokal (00:00) pada tanggal `day`.
+func localMidnight(day time.Time, loc *time.Location) time.Time {
+	return time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, loc)
 }
 
 // attendanceWindow mengembalikan baris absensi yang relevan untuk pencocokan
 // check-in/check-out pada waktu lokal `now`. Tanpa sesi lintas tengah malam
 // yang berlaku, ini hanya baris tanggal kalender hari ini — perilaku lama,
-// tidak berubah. Dengan sesi lintas tengah malam yang berlaku, baris tanggal
-// mulai sesi (anchor) dan tanggal setelahnya digabung, karena check-in malam
-// dan check-out paginya jatuh pada dua tanggal kalender berbeda namun satu
-// sesi shift yang sama.
+// tidak berubah, MINUS baris yang sebenarnya milik sesi lintas tengah malam
+// semalam yang sudah tertutup (lihat sessionForAnchor/temuan #4). Dengan
+// sesi lintas tengah malam yang berlaku saat ini, dikembalikan baris milik
+// sesi itu saja (sessionRecords), bukan seluruh dua hari kalender penuh,
+// karena dua shift malam berturut-turut berbagi tanggal kalender yang sama
+// untuk check-out pagi sesi pertama dan check-in sesi kedua (temuan #1).
 func (s *AttendanceService) attendanceWindow(ctx context.Context, userID string, now time.Time, loc *time.Location) ([]domain.Attendance, error) {
 	today := now.In(loc)
-	sess := s.resolveCrossingSession(ctx, userID, now, loc)
-	if sess == nil {
-		return s.repo.ListByUserDate(ctx, userID, today, loc)
+	if sess := s.resolveCrossingSession(ctx, userID, now, loc); sess != nil {
+		return s.sessionRecords(ctx, userID, sess, loc)
 	}
-	day1, err := s.repo.ListByUserDate(ctx, userID, sess.anchor, loc)
+	list, err := s.repo.ListByUserDate(ctx, userID, today, loc)
 	if err != nil {
 		return nil, err
 	}
-	day2, err := s.repo.ListByUserDate(ctx, userID, sess.anchor.AddDate(0, 0, 1), loc)
-	if err != nil {
-		return nil, err
+	prev := s.sessionForAnchor(ctx, userID, today.AddDate(0, 0, -1), loc)
+	if prev == nil {
+		return list, nil
 	}
-	return append(day1, day2...), nil
+	var filtered []domain.Attendance
+	for _, a := range list {
+		if a.OccurredAt.Before(prev.windowStart) || !a.OccurredAt.Before(prev.windowEnd) {
+			filtered = append(filtered, a)
+		}
+	}
+	return filtered, nil
 }
 
 // clockOnDate menempelkan jam "HH:MM" ke tanggal lokal yang diberikan.

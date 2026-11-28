@@ -219,16 +219,42 @@ func nightFixture(userID string) (*AttendanceService, *fakeAttendanceRepo) {
 	return shiftFixture(userID, nightShift(), true)
 }
 
-func TestShiftCrossMidnightFallsBackToCutoff(t *testing.T) {
+// TestShiftCrossMidnightEarlyArrivalUsesShiftFormula memverifikasi review S4
+// #64 temuan #3: check-in yang datang lebih awal (tapi masih dalam
+// earlyCheckInWindow sebelum start_time) tetap dinilai dari rumus
+// start_time+grace shift malam, BUKAN jatuh ke CUTOFF_HOUR lama — selama
+// belum terlambat dari start_time+grace, statusnya on_time.
+func TestShiftCrossMidnightEarlyArrivalUsesShiftFormula(t *testing.T) {
 	ctx := context.Background()
 	loc := wib
 
-	// 21:50 masih sebelum start_time (22:00): belum ada sesi malam yang
-	// berlaku, jatuh ke CUTOFF_HOUR seperti sebelum S4.
+	// 21:50, 10 menit sebelum start_time (22:00) — datang awal, bukan telat.
 	svc, _ := nightFixture("u-night")
 	att, err := svc.CheckIn(ctx, AttendanceInput{
 		UserID: "u-night", Type: domain.AttendanceCheckIn,
 		Now: time.Date(2026, 8, 14, 21, 50, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn: %v", err)
+	}
+	if att.Status != domain.StatusOnTime {
+		t.Fatalf("cross-midnight check-in 21:50 status = %q, want on_time (datang awal, rumus shift)", att.Status)
+	}
+}
+
+// TestShiftCrossMidnightFallsBackToCutoff memverifikasi batas earlyCheckInWindow:
+// check-in yang jauh lebih awal dari start_time (di luar jendela datang-awal)
+// belum dianggap bagian dari sesi malam, jatuh ke CUTOFF_HOUR seperti sebelum S4.
+func TestShiftCrossMidnightFallsBackToCutoff(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	// 19:00, lebih dari 2 jam sebelum start_time (22:00): di luar
+	// earlyCheckInWindow, belum ada sesi malam yang berlaku.
+	svc, _ := nightFixture("u-night")
+	att, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-night", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 19, 0, 0, 0, loc), Location: loc,
 	})
 	if err != nil {
 		t.Fatalf("CheckIn: %v", err)
@@ -309,29 +335,47 @@ func TestShiftCrossMidnightCheckOutPairsWithYesterday(t *testing.T) {
 	}
 }
 
-// TestShiftCrossMidnightEarlyLeave memverifikasi check-out sebelum end_time
-// (06:00) pada pagi berikutnya ditandai early_leave.
+// TestShiftCrossMidnightEarlyLeave memverifikasi review S4 #64 temuan #5:
+// ambang early-leave untuk shift lintas tengah malam adalah end_time DIKURANGI
+// grace_minutes (proposal §3.3, selaras dengan jalur shift biasa), bukan
+// end_time mentah. Shift malam di sini berakhir 06:00 dengan grace 15 menit,
+// jadi ambangnya 05:45.
 func TestShiftCrossMidnightEarlyLeave(t *testing.T) {
 	ctx := context.Background()
 	loc := wib
 
-	svc, _ := nightFixture("u-night-early")
-	_, err := svc.CheckIn(ctx, AttendanceInput{
-		UserID: "u-night-early", Type: domain.AttendanceCheckIn,
-		Now: time.Date(2026, 8, 14, 22, 5, 0, 0, loc), Location: loc,
-	})
-	if err != nil {
-		t.Fatalf("CheckIn: %v", err)
+	checkInThenOut := func(userID string, checkOutAt time.Time) *domain.Attendance {
+		t.Helper()
+		svc, _ := nightFixture(userID)
+		if _, err := svc.CheckIn(ctx, AttendanceInput{
+			UserID: userID, Type: domain.AttendanceCheckIn,
+			Now: time.Date(2026, 8, 14, 22, 5, 0, 0, loc), Location: loc,
+		}); err != nil {
+			t.Fatalf("CheckIn: %v", err)
+		}
+		co, err := svc.CheckOut(ctx, AttendanceInput{
+			UserID: userID, Type: domain.AttendanceCheckOut,
+			Now: checkOutAt, Location: loc,
+		})
+		if err != nil {
+			t.Fatalf("CheckOut %s: %v", checkOutAt, err)
+		}
+		return co
 	}
-	co, err := svc.CheckOut(ctx, AttendanceInput{
-		UserID: "u-night-early", Type: domain.AttendanceCheckOut,
-		Now: time.Date(2026, 8, 15, 5, 50, 0, 0, loc), Location: loc,
-	})
-	if err != nil {
-		t.Fatalf("CheckOut 05:50: %v", err)
+
+	// 05:40, sebelum ambang 05:45 → early_leave.
+	if co := checkInThenOut("u-night-early", time.Date(2026, 8, 15, 5, 40, 0, 0, loc)); !co.EarlyLeave {
+		t.Fatal("check-out 05:40 (sebelum ambang 05:45) harus early_leave")
 	}
-	if !co.EarlyLeave {
-		t.Fatal("check-out 05:50 (sebelum end 06:00) harus early_leave")
+
+	// Satu detik sebelum ambang → tetap early_leave.
+	if co := checkInThenOut("u-night-early-boundary-before", time.Date(2026, 8, 15, 5, 44, 59, 0, loc)); !co.EarlyLeave {
+		t.Fatal("check-out 05:44:59 (sebelum ambang 05:45) harus early_leave")
+	}
+
+	// Tepat di ambang 05:45 (end 06:00 - grace 15m) → bukan early_leave.
+	if co := checkInThenOut("u-night-ontime-boundary", time.Date(2026, 8, 15, 5, 45, 0, 0, loc)); co.EarlyLeave {
+		t.Fatal("check-out 05:45 (tepat di ambang) tidak boleh early_leave")
 	}
 }
 

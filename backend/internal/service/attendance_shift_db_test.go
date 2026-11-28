@@ -162,14 +162,71 @@ func TestShiftCrossMidnightPersistsAgainstRealSchema(t *testing.T) {
 		t.Fatalf("baris attendances = %d, want 2", n)
 	}
 
-	// Layar Home jam 01:00 keesokan harinya harus tetap melihat sesi yang
-	// sudah ditutup (checked-in dan checked-out) sebagai riwayat sesi
-	// tersebut, bukan hilang karena tanggal kalender sudah berganti.
-	st, err := svc.Today(ctx, u.ID, time.Date(2026, 8, 15, 8, 0, 0, 0, loc), loc)
+	// review S4 #64 temuan #2: atribusi riwayat harus ke tanggal MULAI
+	// shift (14 Agustus) — keduanya (check-in + check-out) muncul di sana,
+	// dengan id dan jenis yang tepat — dan TIDAK muncul lagi saat melihat
+	// tanggal 15 Agustus sendiri (hanya tanggal kalender tempat check-out
+	// paginya jatuh, bukan atribusinya).
+	list14, err := svc.ListByDate(ctx, u.ID, time.Date(2026, 8, 14, 0, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate 14 Agustus: %v", err)
+	}
+	if len(list14) != 2 {
+		t.Fatalf("ListByDate 14 Agustus = %d baris, want 2 (check-in + check-out)", len(list14))
+	}
+	if list14[0].Type != domain.AttendanceCheckIn {
+		t.Fatalf("baris pertama 14 Agustus = %+v, want check_in", list14[0])
+	}
+	if list14[1].Type != domain.AttendanceCheckOut || list14[1].ID != co.ID {
+		t.Fatalf("baris kedua 14 Agustus = %+v, want check_out id=%q", list14[1], co.ID)
+	}
+
+	list15, err := svc.ListByDate(ctx, u.ID, time.Date(2026, 8, 15, 0, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate 15 Agustus: %v", err)
+	}
+	if len(list15) != 0 {
+		t.Fatalf("ListByDate 15 Agustus = %d baris, want 0 (sesi sudah diatribusikan ke 14 Agustus)", len(list15))
+	}
+
+	// review S4 #64 temuan #1/#4: pegawai punya shift malam LAGI pada 15
+	// Agustus (penugasan sebulan penuh). Setelah sesi 14→15 ditutup, sesi
+	// baru 15→16 harus bisa diselesaikan tanpa tertukar dengan sisa sesi
+	// sebelumnya (ErrAlreadyCheckedIn/ErrAlreadyCheckedOut palsu) pada DB
+	// nyata yang sama.
+	ciNext, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: u.ID, Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 15, 22, 0, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn 15 Agustus 22:00 (sesi berikutnya) harus berhasil: %v", err)
+	}
+
+	st, err := svc.Today(ctx, u.ID, time.Date(2026, 8, 15, 22, 1, 0, 0, loc), loc)
 	if err != nil {
 		t.Fatalf("Today: %v", err)
 	}
-	if !st.CheckedIn || !st.CheckedOut {
-		t.Fatalf("Today 08:00 = %+v, want CheckedIn=true CheckedOut=true", st)
+	if !st.CheckedIn || st.CheckedOut {
+		t.Fatalf("Today 15 Agustus 22:01 = %+v, want CheckedIn=true CheckedOut=false (sesi baru, bukan sisa sesi lama)", st)
+	}
+
+	coNext, err := svc.CheckOut(ctx, AttendanceInput{
+		UserID: u.ID, Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 8, 16, 7, 10, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckOut 16 Agustus 07:10 (sesi berikutnya) harus berhasil: %v", err)
+	}
+
+	list15Again, err := svc.ListByDate(ctx, u.ID, time.Date(2026, 8, 15, 0, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate 15 Agustus (setelah sesi kedua): %v", err)
+	}
+	if len(list15Again) != 2 {
+		t.Fatalf("ListByDate 15 Agustus = %d baris, want 2 (check-in + check-out sesi kedua)", len(list15Again))
+	}
+	if list15Again[0].ID != ciNext.ID || list15Again[1].ID != coNext.ID {
+		t.Fatalf("ListByDate 15 Agustus ids = [%q %q], want [%q %q]",
+			list15Again[0].ID, list15Again[1].ID, ciNext.ID, coNext.ID)
 	}
 }
