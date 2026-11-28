@@ -44,7 +44,7 @@ func TestExportAttendance_PaginatesBeyond500Rows(t *testing.T) {
 	seedAttendance(t, ar, u.ID, day, want)
 
 	from := day.Format("2006-01-02")
-	rows, err := svc.ExportAttendance(ctx, loc, from, from)
+	rows, err := svc.ExportAttendance(ctx, CompanyScope(), loc, from, from)
 	if err != nil {
 		t.Fatalf("ExportAttendance: %v", err)
 	}
@@ -91,7 +91,7 @@ func TestExportAttendance_RejectsAboveRowCeiling(t *testing.T) {
 	t.Cleanup(func() { MaxExportRows = prev })
 
 	from := day.Format("2006-01-02")
-	rows, err := svc.ExportAttendance(ctx, loc, from, from)
+	rows, err := svc.ExportAttendance(ctx, CompanyScope(), loc, from, from)
 	if rows != nil {
 		t.Fatalf("tidak boleh ada baris dikembalikan saat melewati plafon, dapat %d", len(rows))
 	}

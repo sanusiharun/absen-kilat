@@ -277,7 +277,7 @@ func TestAdminService_ListAttendances(t *testing.T) {
 	}
 
 	// Unfiltered: all 4, newest first (yesterday last).
-	list, total, err := svc.ListAttendances(ctx, AttendanceFilter{Limit: 100})
+	list, total, err := svc.ListAttendances(ctx, CompanyScope(), AttendanceFilter{Limit: 100})
 	if err != nil {
 		t.Fatalf("ListAttendances: %v", err)
 	}
@@ -292,7 +292,7 @@ func TestAdminService_ListAttendances(t *testing.T) {
 	}
 
 	// Filter by status=late.
-	list, total, err = svc.ListAttendances(ctx, AttendanceFilter{Status: string(domain.StatusLate)})
+	list, total, err = svc.ListAttendances(ctx, CompanyScope(), AttendanceFilter{Status: string(domain.StatusLate)})
 	if err != nil {
 		t.Fatalf("ListAttendances late: %v", err)
 	}
@@ -301,7 +301,7 @@ func TestAdminService_ListAttendances(t *testing.T) {
 	}
 
 	// Filter by type=check_out.
-	list, total, err = svc.ListAttendances(ctx, AttendanceFilter{Type: string(domain.AttendanceCheckOut)})
+	list, total, err = svc.ListAttendances(ctx, CompanyScope(), AttendanceFilter{Type: string(domain.AttendanceCheckOut)})
 	if err != nil {
 		t.Fatalf("ListAttendances check_out: %v", err)
 	}
@@ -310,7 +310,7 @@ func TestAdminService_ListAttendances(t *testing.T) {
 	}
 
 	// Search by name/email substring, case-insensitive.
-	list, total, err = svc.ListAttendances(ctx, AttendanceFilter{Search: "ALICE"})
+	list, total, err = svc.ListAttendances(ctx, CompanyScope(), AttendanceFilter{Search: "ALICE"})
 	if err != nil {
 		t.Fatalf("ListAttendances search: %v", err)
 	}
@@ -320,7 +320,7 @@ func TestAdminService_ListAttendances(t *testing.T) {
 
 	// Date range: only today's records (yesterday excluded).
 	today := now.In(time.Local).Format("2006-01-02")
-	list, total, err = svc.ListAttendances(ctx, AttendanceFilter{From: today, To: today})
+	list, total, err = svc.ListAttendances(ctx, CompanyScope(), AttendanceFilter{From: today, To: today})
 	if err != nil {
 		t.Fatalf("ListAttendances range: %v", err)
 	}
@@ -329,7 +329,7 @@ func TestAdminService_ListAttendances(t *testing.T) {
 	}
 
 	// Pagination: limit 2 offset 0 keeps the total at 4.
-	list, total, err = svc.ListAttendances(ctx, AttendanceFilter{Limit: 2})
+	list, total, err = svc.ListAttendances(ctx, CompanyScope(), AttendanceFilter{Limit: 2})
 	if err != nil {
 		t.Fatalf("ListAttendances page: %v", err)
 	}
@@ -338,7 +338,7 @@ func TestAdminService_ListAttendances(t *testing.T) {
 	}
 
 	// Invalid date → validation error.
-	if _, _, err = svc.ListAttendances(ctx, AttendanceFilter{From: "not-a-date"}); !pkgerrors.IsValidation(err) {
+	if _, _, err = svc.ListAttendances(ctx, CompanyScope(), AttendanceFilter{From: "not-a-date"}); !pkgerrors.IsValidation(err) {
 		t.Fatalf("bad from date: want validation, got %v", err)
 	}
 }
@@ -374,7 +374,7 @@ func TestAdminService_UserReports(t *testing.T) {
 		}
 	}
 
-	reports, err := svc.UserReports(ctx, time.Local, 14)
+	reports, err := svc.UserReports(ctx, CompanyScope(), time.Local, 14)
 	if err != nil {
 		t.Fatalf("UserReports: %v", err)
 	}
@@ -418,7 +418,7 @@ func TestAdminService_UserReports(t *testing.T) {
 	}
 
 	// Default window (days <= 0 → 14) still returns both users.
-	reports, err = svc.UserReports(ctx, time.Local, 0)
+	reports, err = svc.UserReports(ctx, CompanyScope(), time.Local, 0)
 	if err != nil {
 		t.Fatalf("UserReports default: %v", err)
 	}

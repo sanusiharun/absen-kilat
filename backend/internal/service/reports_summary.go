@@ -29,8 +29,11 @@ type ReportSummary struct {
 // memakai zona waktu pemanggil agar batas hari konsisten dengan endpoint lain.
 // Angka berasal langsung dari baris absensi (bukan dummy); lembur belum diikutkan
 // karena modul lembur punya sumber data sendiri.
-func (s *AdminService) SummaryReports(ctx context.Context, loc *time.Location, fromRaw, toRaw string) (*ReportSummary, error) {
-	rows, err := s.ExportAttendance(ctx, loc, fromRaw, toRaw)
+//
+// Ringkasan mewarisi scope pemanggil dari ExportAttendance: supervisor hanya
+// menerima agregat hari yang dihitung dari baris timnya.
+func (s *AdminService) SummaryReports(ctx context.Context, scope ReportScope, loc *time.Location, fromRaw, toRaw string) (*ReportSummary, error) {
+	rows, err := s.ExportAttendance(ctx, scope, loc, fromRaw, toRaw)
 	if err != nil {
 		return nil, err
 	}

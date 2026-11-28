@@ -200,6 +200,19 @@ func (r *UserRepository) CountActive(ctx context.Context) (int, error) {
 	return n, nil
 }
 
+// CountActiveManaged returns the number of active accounts whose manager_id
+// matches managerID (ukuran tim seorang supervisor — preseden yang sama dengan
+// penegakan scope pada antrean approval).
+func (r *UserRepository) CountActiveManaged(ctx context.Context, managerID string) (int, error) {
+	var n int
+	err := r.db.QueryRowContext(ctx,
+		`SELECT COUNT(1) FROM users WHERE is_active = 1 AND manager_id = ?`, managerID).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("repo.UserRepository.CountActiveManaged: %w", err)
+	}
+	return n, nil
+}
+
 // ListAll returns every user, ordered by creation date ascending.
 func (r *UserRepository) ListAll(ctx context.Context) ([]domain.User, error) {
 	return r.ListFiltered(ctx, "", "")

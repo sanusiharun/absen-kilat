@@ -190,13 +190,23 @@ func (r *AttendanceRepository) ListApprovalLogs(ctx context.Context, attendanceI
 }
 
 // CheckInStatusCountsOnDate returns the number of distinct users who
-// checked in within [start, end), split by status (on_time / late).
-func (r *AttendanceRepository) CheckInStatusCountsOnDate(ctx context.Context, start, end time.Time) (present, late int, err error) {
+// checked in within [start, end), split by status (on_time / late). managerID,
+// when non-empty, restricts the count to users whose manager_id matches
+// (supervisor team scoping).
+func (r *AttendanceRepository) CheckInStatusCountsOnDate(ctx context.Context, start, end time.Time, managerID string) (present, late int, err error) {
+	join := ""
+	conds := []string{"a.type = 'check_in'", "a.occurred_at >= ?", "a.occurred_at < ?"}
+	args := []any{formatTime(start), formatTime(end)}
+	if managerID != "" {
+		join = " JOIN users u ON u.id = a.user_id"
+		conds = append(conds, "u.manager_id = ?")
+		args = append(args, managerID)
+	}
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT status, COUNT(DISTINCT user_id)
-		FROM attendances
-		WHERE type = 'check_in' AND occurred_at >= ? AND occurred_at < ?
-		GROUP BY status`, formatTime(start), formatTime(end))
+		SELECT a.status, COUNT(DISTINCT a.user_id)
+		FROM attendances a`+join+`
+		WHERE `+strings.Join(conds, " AND ")+`
+		GROUP BY a.status`, args...)
 	if err != nil {
 		return 0, 0, fmt.Errorf("repo.AttendanceRepository.CheckInStatusCountsOnDate: %w", err)
 	}
@@ -270,7 +280,10 @@ type AdminAttendanceRow struct {
 // AdminAttendanceFilter bounds the admin attendance listing. From is an
 // inclusive start instant and To an exclusive end instant (UTC); zero times
 // mean unbounded. Status/Type/Approval/Search are optional equality/substring
-// filters. Limit is clamped to [1, 500] and Offset to >= 0 by the query.
+// filters. ManagerID, when non-nil, scopes the listing to records owned by
+// users whose manager_id matches (supervisor team scoping — sama dengan
+// preseden antrean approval). Limit is clamped to [1, 500] and Offset to >= 0
+// by the query.
 type AdminAttendanceFilter struct {
 	From           time.Time
 	To             time.Time
@@ -278,6 +291,7 @@ type AdminAttendanceFilter struct {
 	Type           string
 	ApprovalStatus string
 	Search         string
+	ManagerID      *string
 	Limit          int
 	Offset         int
 }
@@ -311,6 +325,11 @@ func (r *AttendanceRepository) ListAdmin(ctx context.Context, f AdminAttendanceF
 		conds = append(conds, "(u.name LIKE ? COLLATE NOCASE OR u.email LIKE ? COLLATE NOCASE)")
 		like := "%" + f.Search + "%"
 		args = append(args, like, like)
+	}
+	// Scope tim: supervisor hanya boleh membaca baris milik bawahannya.
+	if f.ManagerID != nil && *f.ManagerID != "" {
+		conds = append(conds, "u.manager_id = ?")
+		args = append(args, *f.ManagerID)
 	}
 	where := " WHERE " + strings.Join(conds, " AND ")
 
@@ -408,11 +427,19 @@ type UserReportRow struct {
 // users table for display name/email/department and counts distinct
 // check-in dates as "present days". Absent days = working days in range
 // (calendar days, simplistic) minus present days; negative clamped to 0.
+// managerID, when non-empty, restricts the listing to users whose manager_id
+// matches (supervisor team scoping).
 //
 // Every attendance metric is bounded to [start, end) (check_in/check_out
 // counts included), and total worked minutes are the per-day sum of
 // (last check_out - first check_in); a day without a check_out adds zero.
-func (r *AttendanceRepository) UserReports(ctx context.Context, start, end time.Time, workingDays int) ([]UserReportRow, error) {
+func (r *AttendanceRepository) UserReports(ctx context.Context, start, end time.Time, workingDays int, managerID string) ([]UserReportRow, error) {
+	userWhere := ""
+	args := []any{formatTime(start), formatTime(end)}
+	if managerID != "" {
+		userWhere = " WHERE u.manager_id = ?"
+		args = append(args, managerID)
+	}
 	rows, err := r.db.QueryContext(ctx, `
 		WITH daily AS (
 			SELECT
@@ -439,10 +466,10 @@ func (r *AttendanceRepository) UserReports(ctx context.Context, start, end time.
 				ELSE 0 END)) AS INTEGER), 0) AS total_minutes,
 			MAX(CASE WHEN d.ins > 0 THEN d.first_in END) AS last_checkin
 		FROM users u
-		LEFT JOIN daily d ON d.user_id = u.id
+		LEFT JOIN daily d ON d.user_id = u.id`+userWhere+`
 		GROUP BY u.id, u.name, u.email, u.department
 		ORDER BY u.name ASC`,
-		formatTime(start), formatTime(end))
+		args...)
 	if err != nil {
 		return nil, fmt.Errorf("repo.AttendanceRepository.UserReports: query: %w", err)
 	}

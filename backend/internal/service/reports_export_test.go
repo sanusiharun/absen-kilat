@@ -91,7 +91,7 @@ func TestExportAttendance_MatchesDatabaseRows(t *testing.T) {
 	}
 
 	day := inRange.Format("2006-01-02")
-	rows, err := svc.ExportAttendance(ctx, loc, day, day)
+	rows, err := svc.ExportAttendance(ctx, CompanyScope(), loc, day, day)
 	if err != nil {
 		t.Fatalf("ExportAttendance: %v", err)
 	}

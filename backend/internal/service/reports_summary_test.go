@@ -34,7 +34,7 @@ func TestSummaryReports_TotalsMatchRowsAndDays(t *testing.T) {
 	}
 
 	day := base.Format("2006-01-02")
-	sum, err := svc.SummaryReports(ctx, loc, day, day)
+	sum, err := svc.SummaryReports(ctx, CompanyScope(), loc, day, day)
 	if err != nil {
 		t.Fatalf("SummaryReports: %v", err)
 	}
@@ -60,10 +60,10 @@ func TestSummaryReports_TotalsMatchRowsAndDays(t *testing.T) {
 func TestSummaryReports_InvalidRangeRejected(t *testing.T) {
 	ctx := context.Background()
 	svc, _, _ := newAdminTestEnv(t)
-	if _, err := svc.SummaryReports(ctx, time.UTC, "2026-11-10", "2026-11-01"); err == nil {
+	if _, err := svc.SummaryReports(ctx, CompanyScope(), time.UTC, "2026-11-10", "2026-11-01"); err == nil {
 		t.Fatal("from > to harus ditolak")
 	}
-	if _, err := svc.SummaryReports(ctx, time.UTC, "", ""); err == nil {
+	if _, err := svc.SummaryReports(ctx, CompanyScope(), time.UTC, "", ""); err == nil {
 		t.Fatal("rentang kosong harus ditolak")
 	}
 }
