@@ -135,8 +135,13 @@ func TestShiftCheckOutEarlyLeave(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CheckOut: %v", err)
 	}
-	if co.Status != domain.StatusEarlyLeave {
-		t.Fatalf("check-out 16:30 status = %q, want early_leave", co.Status)
+	// Status yang DISIMPAN tetap on_time: CHECK migrasi 001 membatasi
+	// ('on_time','late'). Early-leave dibawa sebagai flag turunan.
+	if co.Status != domain.StatusOnTime {
+		t.Fatalf("check-out 16:30 status tersimpan = %q, want on_time", co.Status)
+	}
+	if !co.EarlyLeave {
+		t.Fatal("check-out 16:30 harus ditandai EarlyLeave (lebih awal dari end_time shift)")
 	}
 
 	// Check-out tepat 17:00 bukan early leave.

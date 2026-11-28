@@ -49,20 +49,22 @@ func (h *AttendanceHandler) RegisterRoutes(r chi.Router) {
 }
 
 type attendanceResponse struct {
-	ID         string   `json:"id"`
-	Type       string   `json:"type"`
-	Status     string   `json:"status"`
-	PhotoURL   string   `json:"photo_url"`
-	Latitude   *float64 `json:"latitude,omitempty"`
-	Longitude  *float64 `json:"longitude,omitempty"`
-	Address    string   `json:"address,omitempty"`
+	ID             string   `json:"id"`
+	Type           string   `json:"type"`
+	Status         string   `json:"status"`
+	PhotoURL       string   `json:"photo_url"`
+	Latitude       *float64 `json:"latitude,omitempty"`
+	Longitude      *float64 `json:"longitude,omitempty"`
+	Address        string   `json:"address,omitempty"`
 	Device         string   `json:"device,omitempty"`
 	IPAddress      string   `json:"ip_address,omitempty"`
 	DistanceM      *int     `json:"distance_m,omitempty"`
 	Source         string   `json:"source"`
 	ApprovalStatus string   `json:"approval_status"`
 	LocationID     string   `json:"location_id,omitempty"`
-	OccurredAt     string   `json:"occurred_at"`
+	// EarlyLeave = check-out lebih awal dari end_time shift (turunan, tidak disimpan).
+	EarlyLeave bool   `json:"early_leave"`
+	OccurredAt string `json:"occurred_at"`
 }
 
 type todayResponse struct {
@@ -233,6 +235,7 @@ func (h *AttendanceHandler) toResponse(a *domain.Attendance) attendanceResponse 
 		Source:         string(a.Source),
 		ApprovalStatus: string(a.ApprovalStatus),
 		LocationID:     a.LocationID,
+		EarlyLeave:     a.EarlyLeave,
 		OccurredAt:     a.OccurredAt.Format(time.RFC3339),
 	}
 	if a.Latitude != nil {

@@ -169,7 +169,8 @@ func (s *AttendanceService) CheckOut(ctx context.Context, in AttendanceInput) (*
 	a := &domain.Attendance{
 		UserID:         in.UserID,
 		Type:           domain.AttendanceCheckOut,
-		Status:         s.checkOutStatus(ctx, in.UserID, now, loc),
+		Status:         domain.StatusOnTime, // CHECK migrasi 001: hanya on_time/late
+		EarlyLeave:     s.isEarlyLeave(ctx, in.UserID, now, loc),
 		PhotoPath:      in.PhotoPath,
 		Latitude:       in.Latitude,
 		Longitude:      in.Longitude,
@@ -217,6 +218,7 @@ func (s *AttendanceService) Today(ctx context.Context, userID string, now time.T
 	if err != nil {
 		return nil, err
 	}
+	s.decorateEarlyLeave(ctx, userID, list, loc)
 	st := &TodayState{Records: list}
 	for _, a := range list {
 		switch a.Type {
@@ -229,9 +231,28 @@ func (s *AttendanceService) Today(ctx context.Context, userID string, now time.T
 	return st, nil
 }
 
+// decorateEarlyLeave mengisi flag turunan EarlyLeave untuk record check_out yang
+// dibaca dari DB (DB tidak menyimpan 'early_leave', lihat catatan di domain).
+func (s *AttendanceService) decorateEarlyLeave(ctx context.Context, userID string, list []domain.Attendance, loc *time.Location) {
+	if s.shifts == nil || len(list) == 0 {
+		return
+	}
+	for i := range list {
+		if list[i].Type != domain.AttendanceCheckOut {
+			continue
+		}
+		list[i].EarlyLeave = s.isEarlyLeave(ctx, userID, list[i].OccurredAt, loc)
+	}
+}
+
 // ListByDate returns records for a specific date.
 func (s *AttendanceService) ListByDate(ctx context.Context, userID string, date time.Time, loc *time.Location) ([]domain.Attendance, error) {
-	return s.repo.ListByUserDate(ctx, userID, date, loc)
+	list, err := s.repo.ListByUserDate(ctx, userID, date, loc)
+	if err != nil {
+		return nil, err
+	}
+	s.decorateEarlyLeave(ctx, userID, list, loc)
+	return list, nil
 }
 
 // Get returns a single attendance record by id.
@@ -259,23 +280,25 @@ func (s *AttendanceService) checkInStatus(ctx context.Context, userID string, no
 	return domain.StatusOnTime
 }
 
-// checkOutStatus menandai early_leave bila check-out sebelum end_time shift.
-// Tanpa shift (atau shift tidak dapat dipakai, lihat shiftForDate) status
-// tetap on_time seperti perilaku lama — dulu status check-out selalu on_time.
-func (s *AttendanceService) checkOutStatus(ctx context.Context, userID string, now time.Time, loc *time.Location) domain.AttendanceStatus {
+// isEarlyLeave melaporkan apakah check-out lebih awal dari end_time shift yang
+// ditugaskan pada tanggal tersebut. Nilai ini TURUNAN dan tidak disimpan:
+// kolom attendances.status dibatasi CHECK ('on_time','late') oleh migrasi 001,
+// sehingga menulis status 'early_leave' akan gagal di DB nyata.
+//
+// Tanpa penugasan shift — atau bila shift tidak dapat dipakai (nonaktif,
+// penugasan ganda, lintas tengah malam yang resolusinya belum ada di S4) —
+// fungsi ini mengembalikan false, yaitu perilaku lama dipertahankan.
+func (s *AttendanceService) isEarlyLeave(ctx context.Context, userID string, now time.Time, loc *time.Location) bool {
 	local := now.In(loc)
 	sh := s.shiftForDate(ctx, userID, local)
 	if sh == nil {
-		return domain.StatusOnTime
+		return false
 	}
 	end, ok := clockOnDate(local, sh.EndTime)
 	if !ok {
-		return domain.StatusOnTime
+		return false
 	}
-	if local.Before(end) {
-		return domain.StatusEarlyLeave
-	}
-	return domain.StatusOnTime
+	return local.Before(end)
 }
 
 // shiftForDate mengembalikan shift yang berlaku untuk pegawai pada tanggal

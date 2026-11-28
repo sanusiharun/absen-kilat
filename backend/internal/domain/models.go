@@ -103,9 +103,10 @@ type AttendanceStatus string
 const (
 	StatusOnTime AttendanceStatus = "on_time"
 	StatusLate   AttendanceStatus = "late"
-	// StatusEarlyLeave dipakai pada check_out yang lebih awal dari end_time
-	// shift yang ditugaskan (S3 EPIC #60).
-	StatusEarlyLeave AttendanceStatus = "early_leave"
+	// CATATAN: 'early_leave' SENGAJA tidak ada di sini. Kolom attendances.status
+	// punya CHECK (status IN ('on_time','late')) di migrasi 001, jadi menulis
+	// 'early_leave' akan ditolak SQLite. Early-leave diturunkan saat baca
+	// (Attendance.EarlyLeave) sampai ada migrasi pelebaran CHECK yang disetujui.
 )
 
 // AttendanceSource records how an attendance was captured.
@@ -149,6 +150,10 @@ type Attendance struct {
 	ApprovedAt      *time.Time
 	RejectionReason string
 	LocationID      string // locations.id the attendance is tied to ("" when none)
+	// EarlyLeave adalah nilai TURUNAN (tidak disimpan): check-out lebih awal dari
+	// end_time shift yang ditugaskan. Kolom status tetap on_time karena CHECK
+	// migrasi 001 hanya mengizinkan on_time/late.
+	EarlyLeave bool
 }
 
 // Location is a geofence point (office/client/field) used for attendance.
