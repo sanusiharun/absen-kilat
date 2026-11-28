@@ -76,11 +76,15 @@ func ParseExportRange(fromRaw, toRaw string, loc *time.Location) (time.Time, tim
 // ExportAttendance mengambil baris kehadiran pada rentang tanggal (inklusif),
 // memakai zona waktu pemanggil agar batas hari konsisten dengan /admin/stats.
 //
+// Scope pemanggil ditegakkan di query: bila scope adalah tim (supervisor),
+// filter ManagerID diteruskan ke ListAdmin sehingga baris di luar tim tidak
+// pernah keluar dari database — bukan dibuang setelah diambil.
+//
 // Seluruh baris pada rentang diambil lewat paginasi (offset bertahap) sehingga
 // tidak ada pemotongan diam-diam pada 500 baris. Bila jumlah baris melebihi
 // MaxExportRows, permintaan ditolak dengan error validasi yang menyebut jumlah
 // baris sebenarnya — klien tidak pernah menerima CSV parsial tanpa penjelasan.
-func (s *AdminService) ExportAttendance(ctx context.Context, loc *time.Location, fromRaw, toRaw string) ([]ExportRow, error) {
+func (s *AdminService) ExportAttendance(ctx context.Context, scope ReportScope, loc *time.Location, fromRaw, toRaw string) ([]ExportRow, error) {
 	from, to, err := ParseExportRange(fromRaw, toRaw, loc)
 	if err != nil {
 		return nil, err
@@ -92,10 +96,11 @@ func (s *AdminService) ExportAttendance(ctx context.Context, loc *time.Location,
 	offset := 0
 	for {
 		rows, total, err := s.attendances.ListAdmin(ctx, repo.AdminAttendanceFilter{
-			From:   start,
-			To:     end,
-			Limit:  exportPageSize,
-			Offset: offset,
+			From:      start,
+			To:        end,
+			ManagerID: scope.ManagerID,
+			Limit:     exportPageSize,
+			Offset:    offset,
 		})
 		if err != nil {
 			return nil, err

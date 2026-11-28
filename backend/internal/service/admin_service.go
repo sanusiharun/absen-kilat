@@ -71,6 +71,8 @@ type TodayStats struct {
 }
 
 // TodayStats computes today's attendance summary in the given location.
+// Dashboard ber-scope ScopeAll di registry, jadi angka tetap seluruh perusahaan
+// (scope laporan tidak berlaku di sini).
 func (s *AdminService) TodayStats(ctx context.Context, loc *time.Location) (*TodayStats, error) {
 	total, err := s.users.CountActive(ctx)
 	if err != nil {
@@ -80,7 +82,7 @@ func (s *AdminService) TodayStats(ctx context.Context, loc *time.Location) (*Tod
 	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).UTC()
 	end := start.Add(24 * time.Hour)
 
-	present, late, err := s.attendances.CheckInStatusCountsOnDate(ctx, start, end)
+	present, late, err := s.attendances.CheckInStatusCountsOnDate(ctx, start, end, "")
 	if err != nil {
 		return nil, err
 	}
@@ -207,8 +209,10 @@ type DayReport struct {
 
 // Trends computes per-day attendance counts for the last days days (inclusive
 // of today). Absent is derived as total active users minus on-time present.
+// Trends mengikuti dashboard (registry: ScopeAll), jadi selalu memakai cakupan
+// perusahaan. Penegakan ScopeTeam hanya berlaku pada menu laporan.
 func (s *AdminService) Trends(ctx context.Context, loc *time.Location, days int) ([]DayTrend, error) {
-	reports, err := s.Reports(ctx, loc, days)
+	reports, err := s.Reports(ctx, CompanyScope(), loc, days)
 	if err != nil {
 		return nil, err
 	}
@@ -222,11 +226,15 @@ func (s *AdminService) Trends(ctx context.Context, loc *time.Location, days int)
 // Reports computes the daily summary for the last days days (inclusive of
 // today). It snapshots the active-user count once, then derives present/late
 // per day from check-in status counts.
-func (s *AdminService) Reports(ctx context.Context, loc *time.Location, days int) ([]DayReport, error) {
+//
+// Scope ditegakkan di query: untuk scope tim (supervisor), "total" adalah
+// jumlah bawahan aktif dan present/late hanya menghitung absensi tim tersebut,
+// sehingga "absent" tidak pernah bercampur dengan data perusahaan.
+func (s *AdminService) Reports(ctx context.Context, scope ReportScope, loc *time.Location, days int) ([]DayReport, error) {
 	if days <= 0 {
 		days = 1
 	}
-	total, err := s.users.CountActive(ctx)
+	total, err := s.activeUsers(ctx, scope)
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +245,7 @@ func (s *AdminService) Reports(ctx context.Context, loc *time.Location, days int
 		start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, loc).UTC()
 		end := start.Add(24 * time.Hour)
 
-		present, late, err := s.attendances.CheckInStatusCountsOnDate(ctx, start, end)
+		present, late, err := s.attendances.CheckInStatusCountsOnDate(ctx, start, end, scope.managerIDValue())
 		if err != nil {
 			return nil, err
 		}
@@ -254,6 +262,15 @@ func (s *AdminService) Reports(ctx context.Context, loc *time.Location, days int
 		})
 	}
 	return out, nil
+}
+
+// activeUsers menghitung populasi pembagi laporan: seluruh akun aktif untuk
+// scope perusahaan, atau hanya bawahan aktif untuk scope tim.
+func (s *AdminService) activeUsers(ctx context.Context, scope ReportScope) (int, error) {
+	if mgr := scope.managerIDValue(); mgr != "" {
+		return s.users.CountActiveManaged(ctx, mgr)
+	}
+	return s.users.CountActive(ctx)
 }
 
 // UserReport is the per-user attendance summary for the dashboard's
@@ -275,7 +292,8 @@ type UserReport struct {
 
 // UserReports aggregates attendance per user over the last `days` calendar
 // days (default 14). Absent days = days in range minus present days.
-func (s *AdminService) UserReports(ctx context.Context, loc *time.Location, days int) ([]UserReport, error) {
+// Untuk scope tim, hanya bawahan supervisor yang muncul sebagai baris.
+func (s *AdminService) UserReports(ctx context.Context, scope ReportScope, loc *time.Location, days int) ([]UserReport, error) {
 	if days <= 0 {
 		days = 14
 	}
@@ -283,7 +301,7 @@ func (s *AdminService) UserReports(ctx context.Context, loc *time.Location, days
 	end := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).Add(24 * time.Hour).UTC()
 	start := end.Add(-time.Duration(days) * 24 * time.Hour)
 
-	rows, err := s.attendances.UserReports(ctx, start, end, days)
+	rows, err := s.attendances.UserReports(ctx, start, end, days, scope.managerIDValue())
 	if err != nil {
 		return nil, err
 	}
@@ -360,12 +378,15 @@ type AttendanceFilter struct {
 
 // ListAttendances returns attendance rows joined with user info, newest
 // first, along with the total number of matching rows (before limit/offset).
-func (s *AdminService) ListAttendances(ctx context.Context, f AttendanceFilter) ([]AdminAttendance, int, error) {
+// Menu `absensi` juga ber-scope ScopeTeam, jadi scope pemanggil diteruskan ke
+// query yang sama dengan jalur laporan.
+func (s *AdminService) ListAttendances(ctx context.Context, scope ReportScope, f AttendanceFilter) ([]AdminAttendance, int, error) {
 	rf := repo.AdminAttendanceFilter{
 		Status:         f.Status,
 		Type:           f.Type,
 		ApprovalStatus: f.ApprovalStatus,
 		Search:         f.Search,
+		ManagerID:      scope.ManagerID,
 		Limit:          f.Limit,
 		Offset:         f.Offset,
 	}

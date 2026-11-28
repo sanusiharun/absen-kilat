@@ -47,7 +47,7 @@ Seed awal (idempoten, sekali): `super_admin` 26 izin · `hr` 24 · `supervisor` 
 | Dashboard | `dashboard` | `GET /admin/stats`, `GET /admin/trends`, `GET /admin/locations/breakdown` |
 | Pengguna | `pengguna` | `GET/POST /admin/users`, `PATCH /admin/users/{id}`, `GET/PATCH /admin/users/{id}/permissions` |
 | Absensi | `absensi` | `GET /admin/attendance`, `PATCH /admin/attendance/{id}` |
-| Laporan | `laporan` | `GET /admin/reports`, `GET /admin/reports/users` |
+| Laporan | `laporan` | `GET /admin/reports`, `GET /admin/reports/users`, `GET /admin/reports/export`, `GET /admin/reports/summary` |
 | Lokasi | `lokasi` | `/admin/locations*`, `/admin/qr*` |
 | Device | `device` | `GET /admin/devices` |
 | Cuti | `cuti` | `/admin/leave*` |
@@ -58,6 +58,15 @@ Seed awal (idempoten, sekali): `super_admin` 26 izin · `hr` 24 · `supervisor` 
 | Profil | `akun-admin` | halaman profil (tidak punya endpoint admin) |
 
 Tabel otoritatif ada di `backend/internal/authz/routes.go`.
+
+## Penegakan scope `team`
+
+Menu `absensi` dan `laporan` ber-scope `team`. Scope diturunkan dari role: `supervisor` dibatasi ke
+bawahan langsungnya (`users.manager_id` = id pemanggil — definisi tim yang sama dengan antrean
+approval), sedangkan `super_admin` dan `hr` melihat seluruh perusahaan. Penegakan ada di
+`internal/service/report_scope.go` dan diteruskan ke query (`AdminAttendanceFilter.ManagerID`,
+`AttendanceRepository.UserReports`, `CheckInStatusCountsOnDate`) — bukan filter setelah data diambil.
+Supervisor tanpa bawahan menerima nol baris.
 
 ## Menambah menu baru (5 langkah)
 
@@ -84,6 +93,7 @@ Tabel otoritatif ada di `backend/internal/authz/routes.go`.
 
 ## Batasan saat ini
 
-- Scope data (`team`/`self`) belum bisa diatur per user; masih mengikuti service yang ada.
+- Scope data (`team`/`self`) belum bisa diatur per user: `laporan`/`absensi` mengikuti role
+  (`supervisor` = `team`), menu lain mengikuti service masing-masing.
 - Role kustom belum ada (backlog #53).
 - Halaman `/qr` tidak muncul sebagai menu terpisah; endpoint-nya ikut kendali menu `lokasi`.

@@ -21,12 +21,12 @@ type adminService interface {
 	ListUsers(ctx context.Context, search, status string) ([]domain.User, error)
 	UpdateUser(ctx context.Context, targetID, actorID string, up service.UserUpdate) (*domain.User, error)
 	Trends(ctx context.Context, loc *time.Location, days int) ([]service.DayTrend, error)
-	Reports(ctx context.Context, loc *time.Location, days int) ([]service.DayReport, error)
-	UserReports(ctx context.Context, loc *time.Location, days int) ([]service.UserReport, error)
-	ExportAttendance(ctx context.Context, loc *time.Location, from, to string) ([]service.ExportRow, error)
-	SummaryReports(ctx context.Context, loc *time.Location, from, to string) (*service.ReportSummary, error)
+	Reports(ctx context.Context, scope service.ReportScope, loc *time.Location, days int) ([]service.DayReport, error)
+	UserReports(ctx context.Context, scope service.ReportScope, loc *time.Location, days int) ([]service.UserReport, error)
+	ExportAttendance(ctx context.Context, scope service.ReportScope, loc *time.Location, from, to string) ([]service.ExportRow, error)
+	SummaryReports(ctx context.Context, scope service.ReportScope, loc *time.Location, from, to string) (*service.ReportSummary, error)
 	Locations(ctx context.Context, limit int) ([]domain.LocationStat, error)
-	ListAttendances(ctx context.Context, f service.AttendanceFilter) ([]service.AdminAttendance, int, error)
+	ListAttendances(ctx context.Context, scope service.ReportScope, f service.AttendanceFilter) ([]service.AdminAttendance, int, error)
 	CreateUser(ctx context.Context, in service.CreateUserInput) (*domain.User, error)
 	Devices(ctx context.Context) ([]domain.DeviceStat, error)
 	GetSettings(ctx context.Context) (*domain.Settings, error)
@@ -272,7 +272,7 @@ func (h *AdminHandler) trends(w http.ResponseWriter, r *http.Request) {
 
 func (h *AdminHandler) reports(w http.ResponseWriter, r *http.Request) {
 	days := parseDays(r, 14)
-	reports, err := h.svc.Reports(r.Context(), time.Local, days)
+	reports, err := h.svc.Reports(r.Context(), reportScope(r), time.Local, days)
 	if err != nil {
 		h.ttpxErr(w, err)
 		return
@@ -296,7 +296,7 @@ func (h *AdminHandler) reports(w http.ResponseWriter, r *http.Request) {
 // window, all bounded to the last ?days= calendar days.
 func (h *AdminHandler) userReports(w http.ResponseWriter, r *http.Request) {
 	days := parseDays(r, 14)
-	reports, err := h.svc.UserReports(r.Context(), time.Local, days)
+	reports, err := h.svc.UserReports(r.Context(), reportScope(r), time.Local, days)
 	if err != nil {
 		h.ttpxErr(w, err)
 		return
@@ -359,7 +359,7 @@ func (h *AdminHandler) attendance(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	list, total, err := h.svc.ListAttendances(r.Context(), service.AttendanceFilter{
+	list, total, err := h.svc.ListAttendances(r.Context(), reportScope(r), service.AttendanceFilter{
 		From:           q.Get("from"),
 		To:             q.Get("to"),
 		Status:         status,
@@ -676,6 +676,14 @@ func parseDays(r *http.Request, def int) int {
 	return n
 }
 
+// reportScope memetakan identitas pemanggil (dari RequireRole/RequireAuth) ke
+// cakupan data laporan. Menu `laporan`/`absensi` dideklarasikan ScopeTeam di
+// authz/registry.go; supervisor dibatasi ke users.manager_id = dirinya,
+// super_admin dan hr tetap seluruh perusahaan.
+func reportScope(r *http.Request) service.ReportScope {
+	return service.ScopeForActor(domain.UserRole(UserRoleFromContext(r.Context())), UserIDFromContext(r.Context()))
+}
+
 // validUserRole reports whether r is one of the four accepted roles.
 func validUserRole(r domain.UserRole) bool {
 	switch r {
@@ -809,7 +817,7 @@ func (h *AdminHandler) reportsExport(w http.ResponseWriter, r *http.Request) {
 	from := r.URL.Query().Get("from")
 	to := r.URL.Query().Get("to")
 
-	rows, err := h.svc.ExportAttendance(r.Context(), time.Local, from, to)
+	rows, err := h.svc.ExportAttendance(r.Context(), reportScope(r), time.Local, from, to)
 	if err != nil {
 		httpx.WriteError(w, err)
 		return
@@ -827,7 +835,7 @@ func (h *AdminHandler) reportsExport(w http.ResponseWriter, r *http.Request) {
 
 // reportsSummary menyajikan ringkasan kehadiran per hari pada rentang tanggal.
 func (h *AdminHandler) reportsSummary(w http.ResponseWriter, r *http.Request) {
-	sum, err := h.svc.SummaryReports(r.Context(), time.Local,
+	sum, err := h.svc.SummaryReports(r.Context(), reportScope(r), time.Local,
 		r.URL.Query().Get("from"), r.URL.Query().Get("to"))
 	if err != nil {
 		httpx.WriteError(w, err)
