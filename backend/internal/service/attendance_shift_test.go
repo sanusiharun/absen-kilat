@@ -205,18 +205,27 @@ func TestShiftFallbackToCutoffWithoutAssignment(t *testing.T) {
 	}
 }
 
-func TestShiftCrossMidnightFallsBackToCutoff(t *testing.T) {
-	ctx := context.Background()
-	loc := wib
-
-	// Shift malam belum didukung S3 (resolusi tanggal = S4 #64). Penugasan
-	// seperti ini harus jatuh ke CUTOFF_HOUR, bukan menebak status.
-	night := domain.Shift{
+func nightShift() domain.Shift {
+	return domain.Shift{
 		ID: "sh-night", Code: "MALAM", Name: "Malam",
 		StartTime: "22:00", EndTime: "06:00", CrossesMidnight: true,
 		GraceMinutes: 15, Active: true,
 	}
-	svc, _ := shiftFixture("u-night", night, true)
+}
+
+// nightFixture membangun service absensi dengan shift malam 22:00-06:00
+// (grace 15 menit) ditugaskan ke userID untuk seluruh Agustus 2026.
+func nightFixture(userID string) (*AttendanceService, *fakeAttendanceRepo) {
+	return shiftFixture(userID, nightShift(), true)
+}
+
+func TestShiftCrossMidnightFallsBackToCutoff(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	// 21:50 masih sebelum start_time (22:00): belum ada sesi malam yang
+	// berlaku, jatuh ke CUTOFF_HOUR seperti sebelum S4.
+	svc, _ := nightFixture("u-night")
 	att, err := svc.CheckIn(ctx, AttendanceInput{
 		UserID: "u-night", Type: domain.AttendanceCheckIn,
 		Now: time.Date(2026, 8, 14, 21, 50, 0, 0, loc), Location: loc,
@@ -226,6 +235,181 @@ func TestShiftCrossMidnightFallsBackToCutoff(t *testing.T) {
 	}
 	if att.Status != domain.StatusLate {
 		t.Fatalf("cross-midnight check-in status = %q, want late from CUTOFF_HOUR 09:00", att.Status)
+	}
+}
+
+// TestShiftCrossMidnightCheckInStatus memverifikasi telat dihitung dari
+// start_time + grace shift malam begitu sesi dimulai (S4 #64), bukan lagi
+// CUTOFF_HOUR.
+func TestShiftCrossMidnightCheckInStatus(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	// 22:10 masih dalam grace 15 menit dari start 22:00 → on_time.
+	svc, _ := nightFixture("u-night-a")
+	att, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-night-a", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 22, 10, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn 22:10: %v", err)
+	}
+	if att.Status != domain.StatusOnTime {
+		t.Fatalf("22:10 status = %q, want on_time", att.Status)
+	}
+
+	// 22:20 sudah lewat 22:00+15m → late, meski CUTOFF_HOUR 09:00 legacy
+	// juga akan menyebutnya late (malam hari selalu "lewat" cutoff jam kantor) —
+	// jadi ini bukan pembeda; pembeda ada di TestShiftCrossMidnightFallsBackToCutoff
+	// (21:50, sebelum shift mulai, tetap pakai cutoff).
+	svc2, _ := nightFixture("u-night-b")
+	att2, err := svc2.CheckIn(ctx, AttendanceInput{
+		UserID: "u-night-b", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 22, 20, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn 22:20: %v", err)
+	}
+	if att2.Status != domain.StatusLate {
+		t.Fatalf("22:20 status = %q, want late", att2.Status)
+	}
+}
+
+// TestShiftCrossMidnightCheckOutPairsWithYesterday adalah invarian utama S4:
+// check-in 23:50 dan check-out 07:10 keesokan harinya harus terpasang sebagai
+// satu sesi (proposal shift-247-s1s2 §3 aturan 4), bukan ditolak sebagai
+// "check-out tanpa check-in".
+func TestShiftCrossMidnightCheckOutPairsWithYesterday(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	svc, repo := nightFixture("u-night-pair")
+	_, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-night-pair", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 23, 50, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn 23:50: %v", err)
+	}
+
+	// Check-out 07:10 keesokan harinya (15 Agustus) → setelah end 06:00, bukan
+	// early leave, dan HARUS berhasil (dipasangkan dengan check-in kemarin).
+	co, err := svc.CheckOut(ctx, AttendanceInput{
+		UserID: "u-night-pair", Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 8, 15, 7, 10, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckOut 07:10 harus berhasil dipasangkan dengan check-in 23:50: %v", err)
+	}
+	if co.EarlyLeave {
+		t.Fatal("check-out 07:10 (setelah end 06:00) tidak boleh early_leave")
+	}
+	if len(repo.records) != 2 {
+		t.Fatalf("records tersimpan = %d, want 2 (check-in + check-out)", len(repo.records))
+	}
+}
+
+// TestShiftCrossMidnightEarlyLeave memverifikasi check-out sebelum end_time
+// (06:00) pada pagi berikutnya ditandai early_leave.
+func TestShiftCrossMidnightEarlyLeave(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	svc, _ := nightFixture("u-night-early")
+	_, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-night-early", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 22, 5, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn: %v", err)
+	}
+	co, err := svc.CheckOut(ctx, AttendanceInput{
+		UserID: "u-night-early", Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 8, 15, 5, 50, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckOut 05:50: %v", err)
+	}
+	if !co.EarlyLeave {
+		t.Fatal("check-out 05:50 (sebelum end 06:00) harus early_leave")
+	}
+}
+
+// TestShiftCrossMidnightNoDuplicateCheckInAcrossMidnight memverifikasi
+// percobaan check-in kedua pada dini hari (sesi malam masih terbuka, belum
+// check-out) ditolak sebagai duplikat — bukan dianggap hari baru.
+func TestShiftCrossMidnightNoDuplicateCheckInAcrossMidnight(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	svc, _ := nightFixture("u-night-dup")
+	_, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-night-dup", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 23, 0, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn 23:00: %v", err)
+	}
+	_, err = svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-night-dup", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 15, 2, 0, 0, 0, loc), Location: loc,
+	})
+	if !errors.Is(err, ErrAlreadyCheckedIn) {
+		t.Fatalf("CheckIn 02:00 kedua = %v, want ErrAlreadyCheckedIn", err)
+	}
+}
+
+// TestShiftCrossMidnightLateCheckoutStillPairs memverifikasi check-out yang
+// terlambat (jauh setelah end_time, mis. lembur) tetap terpasang dengan
+// check-in kemarin selama belum ada check-out — bukan ditolak hanya karena
+// sudah lewat jendela pagi.
+func TestShiftCrossMidnightLateCheckoutStillPairs(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	svc, _ := nightFixture("u-night-late-co")
+	_, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-night-late-co", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 22, 0, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn: %v", err)
+	}
+	// 10:30 pagi: 4.5 jam setelah end_time (06:00), masih harus terpasang.
+	co, err := svc.CheckOut(ctx, AttendanceInput{
+		UserID: "u-night-late-co", Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 8, 15, 10, 30, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckOut 10:30 harus tetap terpasang: %v", err)
+	}
+	if co.EarlyLeave {
+		t.Fatal("check-out 10:30 tidak boleh early_leave")
+	}
+}
+
+// TestShiftCrossMidnightTodayReflectsOpenNightSession memverifikasi layar
+// Home ("Absen Masuk"/"Absen Keluar") tetap melihat sesi malam yang masih
+// terbuka meski tanggal kalender sudah berganti.
+func TestShiftCrossMidnightTodayReflectsOpenNightSession(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	svc, _ := nightFixture("u-night-today")
+	_, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-night-today", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 23, 50, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn: %v", err)
+	}
+
+	st, err := svc.Today(ctx, "u-night-today", time.Date(2026, 8, 15, 1, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("Today: %v", err)
+	}
+	if !st.CheckedIn || st.CheckedOut {
+		t.Fatalf("Today 01:00 (keesokan harinya) = %+v, want CheckedIn=true CheckedOut=false", st)
 	}
 }
 
