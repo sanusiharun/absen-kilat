@@ -1,0 +1,253 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/sanusi/absen-kilat/backend/internal/domain"
+)
+
+// fakeShiftProvider is an in-memory shiftProvider untuk tes S3.
+type fakeShiftProvider struct {
+	assignments []domain.ShiftAssignment
+	shifts      map[string]domain.Shift
+	assignErr   error
+	findErr     error
+}
+
+func (f *fakeShiftProvider) AssignmentsForUser(_ context.Context, userID, from, to string) ([]domain.ShiftAssignment, error) {
+	if f.assignErr != nil {
+		return nil, f.assignErr
+	}
+	var out []domain.ShiftAssignment
+	for _, a := range f.assignments {
+		if a.UserID == userID && a.StartDate <= to && a.EndDate >= from {
+			out = append(out, a)
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeShiftProvider) FindShiftByID(_ context.Context, id string) (*domain.Shift, error) {
+	if f.findErr != nil {
+		return nil, f.findErr
+	}
+	sh, ok := f.shifts[id]
+	if !ok {
+		return nil, domain.ErrShiftNotFound
+	}
+	return &sh, nil
+}
+
+// shiftFixture membangun service absensi dengan cutoff legacy 09:00 dan satu
+// shift 08:00–17:00 (grace 15 menit) yang ditugaskan ke userID pada 14 Agustus
+// 2026.
+func shiftFixture(userID string, sh domain.Shift, assign bool) (*AttendanceService, *fakeAttendanceRepo) {
+	provider := &fakeShiftProvider{
+		shifts: map[string]domain.Shift{sh.ID: sh},
+	}
+	if assign {
+		provider.assignments = []domain.ShiftAssignment{{
+			ID: "asg-1", ShiftID: sh.ID, UserID: userID,
+			StartDate: "2026-08-01", EndDate: "2026-08-31",
+		}}
+	}
+	repo := &fakeAttendanceRepo{}
+	svc := NewAttendanceService(repo, nil, nil, 9, OfficeConfig{}) // cutoff legacy 09:00
+	svc.SetShiftProvider(provider)
+	return svc, repo
+}
+
+func dayShift() domain.Shift {
+	return domain.Shift{
+		ID: "sh-day", Code: "PAGI", Name: "Pagi",
+		StartTime: "08:00", EndTime: "17:00",
+		GraceMinutes: 15, Active: true,
+	}
+}
+
+var wib = time.FixedZone("WIB", 7*3600)
+
+func TestShiftCheckInLateUsesStartPlusGrace(t *testing.T) {
+	ctx := context.Background()
+
+	// 08:10 masih dalam grace 15 menit → on_time, meski cutoff legacy 09:00
+	// juga akan on_time. Kasus pembeda ada di bawah.
+	svc, _ := shiftFixture("u-shift", dayShift(), true)
+	att, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-shift", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 8, 10, 0, 0, wib), Location: wib,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn 08:10: %v", err)
+	}
+	if att.Status != domain.StatusOnTime {
+		t.Fatalf("08:10 status = %q, want on_time", att.Status)
+	}
+
+	// 08:16 sudah lewat 08:00+15m → late, padahal cutoff legacy 09:00
+	// akan menyebutnya on_time. Ini membuktikan shift menang atas cutoff.
+	svc2, _ := shiftFixture("u-shift2", dayShift(), true)
+	att, err = svc2.CheckIn(ctx, AttendanceInput{
+		UserID: "u-shift2", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 8, 16, 0, 0, wib), Location: wib,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn 08:16: %v", err)
+	}
+	if att.Status != domain.StatusLate {
+		t.Fatalf("08:16 status = %q, want late", att.Status)
+	}
+
+	// Tepat di batas grace (08:15) masih on_time.
+	svc3, _ := shiftFixture("u-shift3", dayShift(), true)
+	att, err = svc3.CheckIn(ctx, AttendanceInput{
+		UserID: "u-shift3", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 8, 15, 0, 0, wib), Location: wib,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn 08:15: %v", err)
+	}
+	if att.Status != domain.StatusOnTime {
+		t.Fatalf("08:15 status = %q, want on_time", att.Status)
+	}
+}
+
+func TestShiftCheckOutEarlyLeave(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	// Check-in 07:55 lalu check-out 16:30 → sebelum end 17:00 → early_leave.
+	svc, _ := shiftFixture("u-early", dayShift(), true)
+	_, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-early", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 7, 55, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn: %v", err)
+	}
+	co, err := svc.CheckOut(ctx, AttendanceInput{
+		UserID: "u-early", Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 8, 14, 16, 30, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckOut: %v", err)
+	}
+	// Status yang DISIMPAN tetap on_time: CHECK migrasi 001 membatasi
+	// ('on_time','late'). Early-leave dibawa sebagai flag turunan.
+	if co.Status != domain.StatusOnTime {
+		t.Fatalf("check-out 16:30 status tersimpan = %q, want on_time", co.Status)
+	}
+	if !co.EarlyLeave {
+		t.Fatal("check-out 16:30 harus ditandai EarlyLeave (lebih awal dari end_time shift)")
+	}
+
+	// Check-out tepat 17:00 bukan early leave.
+	svc2, _ := shiftFixture("u-ontime", dayShift(), true)
+	_, _ = svc2.CheckIn(ctx, AttendanceInput{
+		UserID: "u-ontime", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 7, 55, 0, 0, loc), Location: loc,
+	})
+	co2, err := svc2.CheckOut(ctx, AttendanceInput{
+		UserID: "u-ontime", Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 8, 14, 17, 0, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckOut 17:00: %v", err)
+	}
+	if co2.Status != domain.StatusOnTime {
+		t.Fatalf("check-out 17:00 status = %q, want on_time", co2.Status)
+	}
+}
+
+func TestShiftFallbackToCutoffWithoutAssignment(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	// Shift ada di master data, tetapi TIDAK ditugaskan ke user → CUTOFF_HOUR.
+	svc, _ := shiftFixture("u-noasg", dayShift(), false)
+
+	onTime, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-noasg", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 8, 30, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn 08:30: %v", err)
+	}
+	if onTime.Status != domain.StatusOnTime {
+		t.Fatalf("fallback 08:30 status = %q, want on_time (cutoff 09:00)", onTime.Status)
+	}
+
+	svc2, _ := shiftFixture("u-noasg2", dayShift(), false)
+	lateAtt, err := svc2.CheckIn(ctx, AttendanceInput{
+		UserID: "u-noasg2", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 9, 30, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn 09:30: %v", err)
+	}
+	if lateAtt.Status != domain.StatusLate {
+		t.Fatalf("fallback 09:30 status = %q, want late (cutoff 09:00)", lateAtt.Status)
+	}
+
+	// Check-out tanpa shift mempertahankan status lama: on_time.
+	co, err := svc2.CheckOut(ctx, AttendanceInput{
+		UserID: "u-noasg2", Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 8, 14, 12, 0, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckOut: %v", err)
+	}
+	if co.Status != domain.StatusOnTime {
+		t.Fatalf("fallback check-out status = %q, want on_time", co.Status)
+	}
+}
+
+func TestShiftCrossMidnightFallsBackToCutoff(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	// Shift malam belum didukung S3 (resolusi tanggal = S4 #64). Penugasan
+	// seperti ini harus jatuh ke CUTOFF_HOUR, bukan menebak status.
+	night := domain.Shift{
+		ID: "sh-night", Code: "MALAM", Name: "Malam",
+		StartTime: "22:00", EndTime: "06:00", CrossesMidnight: true,
+		GraceMinutes: 15, Active: true,
+	}
+	svc, _ := shiftFixture("u-night", night, true)
+	att, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-night", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 21, 50, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn: %v", err)
+	}
+	if att.Status != domain.StatusLate {
+		t.Fatalf("cross-midnight check-in status = %q, want late from CUTOFF_HOUR 09:00", att.Status)
+	}
+}
+
+func TestShiftProviderErrorFallsBackToCutoff(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	provider := &fakeShiftProvider{
+		assignErr: errors.New("db down"),
+		shifts:    map[string]domain.Shift{},
+	}
+	svc := NewAttendanceService(&fakeAttendanceRepo{}, nil, nil, 9, OfficeConfig{})
+	svc.SetShiftProvider(provider)
+
+	att, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-err", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 8, 30, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckIn should not fail on shift lookup error: %v", err)
+	}
+	if att.Status != domain.StatusOnTime {
+		t.Fatalf("status = %q, want on_time from CUTOFF_HOUR", att.Status)
+	}
+}
