@@ -71,6 +71,20 @@ Semua kolom baru **nullable** atau punya default → data lama tetap valid, tida
 
 Penegakan di backend (bukan sekadar menyembunyikan menu), mengikuti pola `internal/authz`.
 
+Pada implementasi S5, grup roster menerima akun aktif `super_admin` dan `hr`
+dengan izin `menu.roster.view` untuk GET, `menu.roster.create` untuk POST dan
+`GET /admin/roster/options`, serta `menu.roster.delete` untuk DELETE. Endpoint
+opsi hanya mengirim ID dan nama pegawai aktif, serta ID, kode, dan nama shift
+aktif. Menu mengikuti gate peran dan membutuhkan izin view.
+
+Usulan GET/POST untuk supervisor masih menunggu keputusan owner tentang akses
+dan cakupan pegawai yang boleh dilihat atau ditugaskan. Selama cakupan roster
+masih `ScopeAll`, override izin supervisor tidak membuka menu atau endpoint
+roster.
+
+Unassign mengembalikan HTTP 409 selama ada check-in yang masih terbuka di
+[jendela sesi shift lintas tengah malam](shift-crossing-session-rule.md).
+
 ## 5. Rencana migrasi bertahap
 
 | Langkah | Isi | Risiko |

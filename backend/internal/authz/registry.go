@@ -55,6 +55,10 @@ var menus = []Menu{
 	// Shift (EPIC #60): master data jadwal kerja 24/7. Soft delete lewat
 	// PATCH {active:false}, karena itu tidak ada ActionDelete.
 	{Key: "shift", Label: "Shift", Href: "/shift", Actions: []Action{ActionView, ActionCreate, ActionUpdate}, Scope: ScopeAll},
+	// Roster (EPIC #60 S5): penugasan shift ke pegawai per rentang tanggal.
+	// Unassign adalah penghapusan baris penugasan sungguhan (bukan master data
+	// shift), jadi ActionDelete dipakai di sini, berbeda dari menu "shift".
+	{Key: "roster", Label: "Roster", Href: "/roster", Actions: []Action{ActionView, ActionCreate, ActionDelete}, Scope: ScopeAll},
 	{Key: "device", Label: "Device", Href: "/device", Actions: []Action{ActionView}, Scope: ScopeAll},
 	{Key: "cuti", Label: "Cuti", Href: "/cuti", Actions: []Action{ActionView, ActionApprove}, Scope: ScopeTeam},
 	{Key: "lembur", Label: "Lembur", Href: "/lembur", Actions: []Action{ActionView, ActionApprove}, Scope: ScopeTeam},
