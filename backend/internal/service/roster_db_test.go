@@ -162,6 +162,55 @@ func TestRosterUnassignBeyondWindowKeepsOpenSessionSQLite(t *testing.T) {
 	}
 }
 
+// Guard tidak boleh berlebihan: di dalam jendela tapi belum ada check-in, atau sesi
+// sudah ditutup check-out, unassign HARUS diizinkan (review PR #97 putaran 5).
+func TestRosterUnassignAllowedInsideWindowWithoutOpenSessionSQLite(t *testing.T) {
+	ctx := context.Background()
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "night-allow.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	users, shifts := repo.NewUserRepository(pool), repo.NewShiftRepository(pool)
+	user := addUser(t, users, "allow@test.dev", domain.RoleEmployee)
+	shift := &domain.Shift{Code: "NIGHT3", Name: "Night 3", StartTime: "22:00", EndTime: "06:00", CrossesMidnight: true, Active: true}
+	if err := shifts.CreateShift(ctx, shift); err != nil {
+		t.Fatal(err)
+	}
+	roster := NewRosterService(shifts, users)
+	loc := time.FixedZone("WIB", 7*3600)
+
+	// (a) di tengah jendela, tanpa check-in sama sekali -> boleh dihapus
+	first, err := roster.AssignRoster(ctx, RosterInput{ShiftID: shift.ID, UserIDs: []string{user.ID}, StartDate: "2026-09-01", EndDate: "2026-09-01"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	roster.now = func() time.Time { return time.Date(2026, 9, 1, 23, 0, 0, 0, loc) }
+	if err := roster.DeleteRoster(ctx, first[0].ID); err != nil {
+		t.Fatalf("unassign dalam jendela tanpa check-in harus boleh: %v", err)
+	}
+
+	// (b) di dalam jendela, check-in lalu check-out -> setelah check-out boleh dihapus
+	second, err := roster.AssignRoster(ctx, RosterInput{ShiftID: shift.ID, UserIDs: []string{user.ID}, StartDate: "2026-09-02", EndDate: "2026-09-02"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	attendance := NewAttendanceService(repo.NewAttendanceRepository(pool), nil, nil, 9, OfficeConfig{})
+	attendance.SetShiftProvider(shifts)
+	if _, err := attendance.CheckIn(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 9, 2, 22, 5, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := attendance.CheckOut(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 9, 3, 6, 5, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatal(err)
+	}
+	roster.now = func() time.Time { return time.Date(2026, 9, 3, 6, 30, 0, 0, loc) }
+	if err := roster.DeleteRoster(ctx, second[0].ID); err != nil {
+		t.Fatalf("unassign setelah check-out di dalam jendela harus boleh: %v", err)
+	}
+}
+
 func TestRosterOptionsListsOnlyActiveRecordsSQLite(t *testing.T) {
 	ctx := context.Background()
 	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "options.db"))
