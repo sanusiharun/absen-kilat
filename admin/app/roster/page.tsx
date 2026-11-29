@@ -3,6 +3,7 @@
 // Halaman roster (EPIC #60 S5, tiket #65): penugasan shift bulk per rentang
 // tanggal. Endpoint yang dipakai (lihat backend/internal/transport/roster_handler.go):
 //   GET    /admin/roster?shift_id=&user_id=&from=&to= -> { roster: [...] }
+//   GET    /admin/roster/options                      -> { shifts, users }
 //   POST   /admin/roster  { shift_id, user_ids[], start_date, end_date } -> 201 { assignments }
 //   DELETE /admin/roster/{id}                          -> 200 { deleted }
 // Aturan bentrok (dua penugasan beririsan untuk pegawai yang sama) SENGAJA
@@ -18,8 +19,8 @@ import { Icon } from "@/components/icons";
 import { Card, CardHeader, ErrorBanner, Spinner, inputCls } from "@/components/ui";
 import { Select } from "@/components/fields";
 
-type Shift = { id: string; code: string; name: string; active: boolean };
-type UserOption = { id: string; name: string; is_active: boolean };
+type Shift = { id: string; code: string; name: string };
+type UserOption = { id: string; name: string };
 type RosterEntry = {
   id: string;
   shift_id: string;
@@ -40,6 +41,12 @@ export default function RosterPage() {
   const [users, setUsers] = useState<UserOption[]>([]);
   const [filterShift, setFilterShift] = useState("");
   const [loading, setLoading] = useState(true);
+  const [permissions, setPermissions] = useState<string[] | null>(null);
+  const [optionsLoading, setOptionsLoading] = useState(false);
+  const [optionsError, setOptionsError] = useState("");
+  const canView = permissions?.includes("menu.roster.view") ?? false;
+  const canCreate = permissions?.includes("menu.roster.create") ?? false;
+  const canDelete = canView && (permissions?.includes("menu.roster.delete") ?? false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -73,8 +80,7 @@ export default function RosterPage() {
     setLoading(true);
     setError("");
     try {
-      const q = filterShift ? `?shift_id=${encodeURIComponent(filterShift)}` : "";
-      const d = await api<{ roster: RosterEntry[] }>(`/admin/roster${q}`);
+      const d = await api<{ roster: RosterEntry[] }>("/admin/roster");
       setRoster(d.roster ?? []);
     } catch (err) {
       if (!handleAuthFailure(err)) {
@@ -83,42 +89,67 @@ export default function RosterPage() {
     } finally {
       setLoading(false);
     }
-  }, [handleAuthFailure, router, filterShift]);
+  }, [handleAuthFailure, router]);
 
-  const loadOptions = useCallback(async () => {
-    try {
-      const [sd, ud] = await Promise.all([
-        api<{ shifts: Shift[] }>("/admin/shifts?all=false"),
-        api<{ users: UserOption[] }>("/admin/users?status=active"),
-      ]);
-      setShifts(sd.shifts ?? []);
-      setUsers(ud.users ?? []);
-    } catch (err) {
-      if (handleAuthFailure(err)) return;
-      setShifts([]);
-      setUsers([]);
+  const loadPermissions = useCallback(async () => {
+    if (!getToken()) {
+      router.replace("/login");
+      return;
     }
-  }, [handleAuthFailure]);
+    try {
+      const data = await api<{ role: string; permissions: string[] }>("/me/permissions");
+      const allowedRole = data.role === "super_admin" || data.role === "hr";
+      setPermissions(allowedRole ? data.permissions : []);
+    } catch (err) {
+      if (!handleAuthFailure(err)) {
+        setError(err instanceof Error ? err.message : "Gagal memuat izin roster.");
+      }
+    }
+  }, [handleAuthFailure, router]);
+
+  async function loadOptions() {
+    setOptionsLoading(true);
+    setOptionsError("");
+    setShifts([]);
+    setUsers([]);
+    try {
+      const data = await api<{ shifts: Shift[]; users: UserOption[] }>("/admin/roster/options");
+      setShifts(data.shifts);
+      setUsers(data.users);
+    } catch (err) {
+      handleAuthFailure(err);
+      setOptionsError(err instanceof Error ? err.message : "Gagal memuat pilihan penugasan.");
+    } finally {
+      setOptionsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- memuat izin dari server.
+    void loadPermissions();
+  }, [loadPermissions]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja.
-    load();
-  }, [load]);
+    if (canView) void load();
+  }, [canView, load]);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- data pendukung dimuat sekali di awal.
-    loadOptions();
-  }, [loadOptions]);
+  const shiftOptions = useMemo(() => {
+    const choices = new Map(roster.map((entry) => [
+      entry.shift_id,
+      { value: entry.shift_id, label: `${entry.shift_code} — ${entry.shift_name}` },
+    ]));
+    return [{ value: "", label: "Semua shift" }, ...choices.values()];
+  }, [roster]);
 
-  const shiftOptions = useMemo(
-    () => [{ value: "", label: "Semua shift" }, ...shifts.map((s) => ({ value: s.id, label: `${s.code} — ${s.name}` }))],
-    [shifts],
-  );
+  const selectedShift = shiftOptions.some((option) => option.value === filterShift) ? filterShift : "";
+  const visibleRoster = selectedShift ? roster.filter((entry) => entry.shift_id === selectedShift) : roster;
 
   function openAssign() {
     setForm(EMPTY_FORM);
     setFormError("");
     setModalOpen(true);
+    void loadOptions();
   }
 
   function toggleUser(id: string) {
@@ -129,6 +160,7 @@ export default function RosterPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!canCreate || optionsLoading || optionsError) return;
     setFormError("");
     if (!form.shift_id) {
       setFormError("Shift wajib dipilih.");
@@ -155,7 +187,7 @@ export default function RosterPage() {
       });
       setSuccess(`Roster ditambahkan untuk ${form.user_ids.length} pegawai.`);
       setModalOpen(false);
-      load();
+      if (canView) void load();
     } catch (err) {
       if (handleAuthFailure(err)) {
         setModalOpen(false);
@@ -193,83 +225,94 @@ export default function RosterPage() {
         </div>
       )}
 
-      <Card>
-        <CardHeader
-          title="Daftar Roster"
-          subtitle="Penugasan shift yang aktif maupun yang sudah lewat"
-          right={
-            <div className="flex flex-wrap items-center gap-3">
-              <Select
-                value={filterShift}
-                onChange={(e) => setFilterShift(e.target.value)}
-                options={shiftOptions}
-                className="w-56"
-              />
-              <button
-                type="button"
-                onClick={openAssign}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
-              >
-                <Icon name="plus" className="h-4 w-4" />
-                Tugaskan Shift
-              </button>
-            </div>
-          }
-        />
-
-        <div className="overflow-x-auto">
-          {loading ? (
-            <Spinner label="Memuat roster..." />
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                  <th className="px-6 py-3">Pegawai</th>
-                  <th className="px-6 py-3">Shift</th>
-                  <th className="px-6 py-3">Mulai</th>
-                  <th className="px-6 py-3">Selesai</th>
-                  <th className="px-6 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {roster.map((r) => (
-                  <tr
-                    key={r.id}
-                    className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
-                  >
-                    <td className="px-6 py-3 font-medium text-slate-900 dark:text-slate-100">{r.user_name}</td>
-                    <td className="px-6 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
-                      {r.shift_code} — {r.shift_name}
-                    </td>
-                    <td className="px-6 py-3 text-slate-600 dark:text-slate-300">{r.start_date}</td>
-                    <td className="px-6 py-3 text-slate-600 dark:text-slate-300">{r.end_date}</td>
-                    <td className="px-6 py-3 text-right">
-                      <button
-                        type="button"
-                        disabled={busyId === r.id}
-                        onClick={() => unassign(r)}
-                        className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
-                      >
-                        {busyId === r.id ? "Memproses..." : "Hapus"}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {roster.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
-                      <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Belum ada penugasan roster</p>
-                      <p className="mt-1 text-xs">Tambahkan lewat tombol &quot;Tugaskan Shift&quot;.</p>
-                    </td>
-                  </tr>
+      {!permissions && !error && <Spinner label="Memuat izin roster..." />}
+      {permissions && !canView && !canCreate && <ErrorBanner message="Anda tidak memiliki akses roster." />}
+      {(canView || canCreate) && (
+        <Card>
+          <CardHeader
+            title={canView ? "Daftar Roster" : "Penugasan Shift"}
+            subtitle={canView ? "Penugasan shift yang aktif maupun yang sudah lewat" : undefined}
+            right={
+              <div className="flex flex-wrap items-center gap-3">
+                {canView && (
+                  <Select
+                    value={selectedShift}
+                    onChange={(e) => setFilterShift(e.target.value)}
+                    options={shiftOptions}
+                    className="w-56"
+                  />
                 )}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </Card>
+                {canCreate && (
+                  <button
+                    type="button"
+                    onClick={openAssign}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+                  >
+                    <Icon name="plus" className="h-4 w-4" />
+                    Tugaskan Shift
+                  </button>
+                )}
+              </div>
+            }
+          />
 
-      {modalOpen && (
+          {canView && (
+            <div className="overflow-x-auto">
+              {loading ? (
+                <Spinner label="Memuat roster..." />
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                      <th className="px-6 py-3">Pegawai</th>
+                      <th className="px-6 py-3">Shift</th>
+                      <th className="px-6 py-3">Mulai</th>
+                      <th className="px-6 py-3">Selesai</th>
+                      {canDelete && <th className="px-6 py-3 text-right">Aksi</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleRoster.map((r) => (
+                      <tr
+                        key={r.id}
+                        className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
+                      >
+                        <td className="px-6 py-3 font-medium text-slate-900 dark:text-slate-100">{r.user_name}</td>
+                        <td className="px-6 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
+                          {r.shift_code} — {r.shift_name}
+                        </td>
+                        <td className="px-6 py-3 text-slate-600 dark:text-slate-300">{r.start_date}</td>
+                        <td className="px-6 py-3 text-slate-600 dark:text-slate-300">{r.end_date}</td>
+                        {canDelete && (
+                          <td className="px-6 py-3 text-right">
+                            <button
+                              type="button"
+                              disabled={busyId === r.id}
+                              onClick={() => unassign(r)}
+                              className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
+                            >
+                              {busyId === r.id ? "Memproses..." : "Hapus"}
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                    {visibleRoster.length === 0 && (
+                      <tr>
+                        <td colSpan={canDelete ? 5 : 4} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
+                          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Belum ada penugasan roster</p>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {canCreate && modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 dark:bg-slate-950/70">
           <div className="my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 dark:ring-1 dark:ring-slate-800">
             <div className="mb-4 flex items-center justify-between">
@@ -285,6 +328,15 @@ export default function RosterPage() {
             </div>
 
             <form onSubmit={submit} noValidate className="space-y-4">
+              {optionsLoading && <Spinner label="Memuat pilihan penugasan..." />}
+              {optionsError && (
+                <>
+                  <ErrorBanner message={optionsError} />
+                  <button type="button" onClick={loadOptions} className="text-sm font-semibold text-indigo-600">
+                    Muat ulang pilihan
+                  </button>
+                </>
+              )}
               <div>
                 <label htmlFor="r-shift" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
                   Shift
@@ -331,7 +383,7 @@ export default function RosterPage() {
                   Pegawai ({form.user_ids.length} dipilih)
                 </span>
                 <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-slate-700">
-                  {users.length === 0 && (
+                  {!optionsLoading && !optionsError && users.length === 0 && (
                     <p className="px-2 py-1 text-xs text-slate-400 dark:text-slate-500">Tidak ada pegawai aktif.</p>
                   )}
                   {users.map((u) => (
@@ -367,7 +419,7 @@ export default function RosterPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || optionsLoading || !!optionsError}
                   className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}

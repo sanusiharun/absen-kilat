@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/sanusi/absen-kilat/backend/internal/authz"
 	"github.com/sanusi/absen-kilat/backend/internal/domain"
 	"github.com/sanusi/absen-kilat/backend/internal/service"
 	pkgerrors "github.com/sanusi/absen-kilat/backend/pkg/errors"
@@ -25,6 +27,10 @@ type fakeRosterService struct {
 	lastShiftID, lastUserID, lastFrom, lastTo string
 	lastIn                                    service.RosterInput
 	lastDeleteID                              string
+}
+
+func (f *fakeRosterService) Options(context.Context) (domain.RosterOptions, error) {
+	return domain.RosterOptions{}, f.err
 }
 
 func (f *fakeRosterService) AssignRoster(_ context.Context, in service.RosterInput) ([]domain.ShiftAssignment, error) {
@@ -50,7 +56,7 @@ func (f *fakeRosterService) DeleteRoster(_ context.Context, id string) error {
 
 func rosterRouter(svc rosterService) http.Handler {
 	r := chi.NewRouter()
-	NewRosterHandler(svc).RegisterRoutes(r)
+	NewRosterHandler(svc).registerRoutes(r)
 	return r
 }
 
@@ -158,4 +164,103 @@ func TestRosterHandler_DeleteMapsNotFound(t *testing.T) {
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404 (%s)", rec.Code, rec.Body.String())
 	}
+}
+
+type rosterTestTokenParser struct{}
+
+func (rosterTestTokenParser) ParseAccessToken(token string) (string, error) { return token, nil }
+
+func TestRosterRoutesAndMenuPermissions(t *testing.T) {
+	actions := []authz.Action{authz.ActionView, authz.ActionCreate, authz.ActionDelete}
+	for _, role := range []domain.UserRole{domain.RoleSuperAdmin, domain.RoleHR, domain.RoleSupervisor, domain.RoleEmployee} {
+		for _, denied := range []authz.Action{"", authz.ActionView, authz.ActionCreate, authz.ActionDelete} {
+			t.Run(string(role)+"/deny="+string(denied), func(t *testing.T) {
+				users := stubUserFetcher{user: &domain.User{ID: "u1", Role: role, IsActive: true}}
+				set := authz.Set{}
+				for _, action := range actions {
+					if action != denied {
+						set[authz.Permission("roster", action)] = true
+					}
+				}
+				resolver := authz.NewResolver(rosterTestPermissionStore{set: set})
+				router := chi.NewRouter()
+				router.Route("/api/v1", func(r chi.Router) {
+					r.Use(RequireAuth(rosterTestTokenParser{}))
+					NewRosterHandler(&fakeRosterService{}).RegisterAdminRoutes(r, users, resolver)
+					NewAccessHandler(resolver, users, nil).RegisterRoutes(r)
+				})
+				request := func(method, path, body string, authenticated bool) *httptest.ResponseRecorder {
+					req := httptest.NewRequest(method, "/api/v1"+path, strings.NewReader(body))
+					if authenticated {
+						req.Header.Set("Authorization", "Bearer u1")
+					}
+					rec := httptest.NewRecorder()
+					router.ServeHTTP(rec, req)
+					return rec
+				}
+
+				eligible := role == domain.RoleSuperAdmin || role == domain.RoleHR
+				for _, route := range []struct {
+					method, path, body string
+					action             authz.Action
+					status             int
+				}{
+					{http.MethodGet, "/admin/roster", "", authz.ActionView, http.StatusOK},
+					{http.MethodGet, "/admin/roster/options", "", authz.ActionCreate, http.StatusOK},
+					{http.MethodPost, "/admin/roster", `{"shift_id":"s1","user_ids":["u1"],"start_date":"2026-12-01","end_date":"2026-12-01"}`, authz.ActionCreate, http.StatusCreated},
+					{http.MethodDelete, "/admin/roster/a1", "", authz.ActionDelete, http.StatusOK},
+				} {
+					want := route.status
+					if !eligible || route.action == denied {
+						want = http.StatusForbidden
+					}
+					if rec := request(route.method, route.path, route.body, true); rec.Code != want {
+						t.Errorf("%s %s = %d, want %d: %s", route.method, route.path, rec.Code, want, rec.Body)
+					}
+					if rec := request(route.method, route.path, route.body, false); rec.Code != http.StatusUnauthorized {
+						t.Errorf("unauthenticated %s %s = %d", route.method, route.path, rec.Code)
+					}
+				}
+
+				rec := request(http.MethodGet, "/me/permissions", "", true)
+				var response struct {
+					Data struct{ Menus []menuAccess }
+				}
+				if rec.Code != http.StatusOK {
+					t.Fatalf("menu status = %d: %s", rec.Code, rec.Body)
+				}
+				if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+					t.Fatal(err)
+				}
+				if !eligible || denied == authz.ActionView {
+					if len(response.Data.Menus) != 0 {
+						t.Fatalf("ineligible roster menu: %+v", response.Data.Menus)
+					}
+					return
+				}
+				if len(response.Data.Menus) != 1 || response.Data.Menus[0].Key != "roster" {
+					t.Fatalf("roster menu missing: %+v", response.Data.Menus)
+				}
+				var want []string
+				for _, action := range actions {
+					if action != denied {
+						want = append(want, string(action))
+					}
+				}
+				if got := response.Data.Menus[0].Actions; !slices.Equal(got, want) {
+					t.Errorf("roster menu actions = %v, want %v", got, want)
+				}
+			})
+		}
+	}
+}
+
+type rosterTestPermissionStore struct{ set authz.Set }
+
+func (s rosterTestPermissionStore) RolePermissions(context.Context, string) ([]string, error) {
+	return s.set.Sorted(), nil
+}
+
+func (rosterTestPermissionStore) UserOverrides(context.Context, string) ([]string, []string, error) {
+	return nil, nil, nil
 }

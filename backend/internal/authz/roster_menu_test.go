@@ -44,6 +44,7 @@ func TestRoutes_RosterEndpointsAreMapped(t *testing.T) {
 		method, pattern, want string
 	}{
 		{"GET", "/admin/roster", "menu.roster.view"},
+		{"GET", "/admin/roster/options", "menu.roster.create"},
 		{"POST", "/admin/roster", "menu.roster.create"},
 		{"DELETE", "/admin/roster/{id}", "menu.roster.delete"},
 	}

@@ -14,6 +14,7 @@ import (
 
 // rosterService is the subset of service.RosterService used by the handler.
 type rosterService interface {
+	Options(ctx context.Context) (domain.RosterOptions, error)
 	AssignRoster(ctx context.Context, in service.RosterInput) ([]domain.ShiftAssignment, error)
 	ListRoster(ctx context.Context, shiftID, userID, from, to string) ([]domain.RosterEntry, error)
 	DeleteRoster(ctx context.Context, id string) error
@@ -27,10 +28,22 @@ type RosterHandler struct {
 // NewRosterHandler creates a RosterHandler.
 func NewRosterHandler(svc rosterService) *RosterHandler { return &RosterHandler{svc: svc} }
 
-// RegisterRoutes mounts the roster routes. The caller is expected to guard
-// them with RequireAuth + RequireRole + the menu permission middleware.
-func (h *RosterHandler) RegisterRoutes(r chi.Router) {
+var rosterRoles = []domain.UserRole{domain.RoleSuperAdmin, domain.RoleHR}
+
+// RegisterAdminRoutes requires the roster role gate and the permission for each method.
+// Supervisor roster scope is pending owner confirmation.
+func (h *RosterHandler) RegisterAdminRoutes(r chi.Router, users userFetcher, resolver permissionResolver) {
+	r.Group(func(r chi.Router) {
+		r.Use(RequireRole(users, rosterRoles...))
+		r.Use(Authorize(users, resolver))
+		h.registerRoutes(r)
+	})
+}
+
+// registerRoutes mounts the roster routes inside the authorization group.
+func (h *RosterHandler) registerRoutes(r chi.Router) {
 	r.Get("/admin/roster", h.list)
+	r.Get("/admin/roster/options", h.options)
 	r.Post("/admin/roster", h.create)
 	r.Delete("/admin/roster/{id}", h.delete)
 }
@@ -93,6 +106,15 @@ func (h *RosterHandler) list(w http.ResponseWriter, r *http.Request) {
 		out = append(out, toRosterEntryResponse(&list[i]))
 	}
 	httpx.WriteOK(w, map[string]any{"roster": out})
+}
+
+func (h *RosterHandler) options(w http.ResponseWriter, r *http.Request) {
+	options, err := h.svc.Options(r.Context())
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	httpx.WriteOK(w, options)
 }
 
 func (h *RosterHandler) create(w http.ResponseWriter, r *http.Request) {

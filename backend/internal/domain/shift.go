@@ -42,6 +42,23 @@ type RosterEntry struct {
 	UserName  string
 }
 
+// RosterOptions contains the minimal data required by the assignment form.
+type RosterOptions struct {
+	Shifts []RosterShiftOption `json:"shifts"`
+	Users  []RosterUserOption  `json:"users"`
+}
+
+type RosterShiftOption struct {
+	ID   string `json:"id"`
+	Code string `json:"code"`
+	Name string `json:"name"`
+}
+
+type RosterUserOption struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 // ShiftRepository menyimpan shift dan penugasannya.
 type ShiftRepository interface {
 	CreateShift(ctx context.Context, s *Shift) error
@@ -70,3 +87,6 @@ var ErrShiftCodeExists = fmt.Errorf("kode shift sudah dipakai")
 
 // ErrAssignmentNotFound dikembalikan bila penugasan roster tidak ada.
 var ErrAssignmentNotFound = fmt.Errorf("penugasan roster tidak ditemukan")
+
+// ErrAssignmentSessionOpen indicates an overnight check-in is awaiting checkout.
+var ErrAssignmentSessionOpen = fmt.Errorf("sesi shift lintas tengah malam masih berjalan")

@@ -45,6 +45,7 @@ var routes = []RouteRule{
 
 	// Roster (EPIC #60 S5): penugasan shift bulk per rentang tanggal.
 	{"GET", "/admin/roster", Permission("roster", ActionView)},
+	{"GET", "/admin/roster/options", Permission("roster", ActionCreate)},
 	{"POST", "/admin/roster", Permission("roster", ActionCreate)},
 	{"DELETE", "/admin/roster/{id}", Permission("roster", ActionDelete)},
 

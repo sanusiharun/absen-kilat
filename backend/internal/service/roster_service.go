@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/sanusi/absen-kilat/backend/internal/domain"
 	pkgerrors "github.com/sanusi/absen-kilat/backend/pkg/errors"
@@ -12,10 +13,11 @@ import (
 
 // rosterStore is the subset of the shift repository used by RosterService.
 type rosterStore interface {
+	RosterOptions(ctx context.Context) (domain.RosterOptions, error)
 	FindShiftByID(ctx context.Context, id string) (*domain.Shift, error)
-	CreateAssignment(ctx context.Context, a *domain.ShiftAssignment) error
+	CreateAssignments(ctx context.Context, assignments []domain.ShiftAssignment) error
 	ListAssignments(ctx context.Context, shiftID, userID, from, to string) ([]domain.RosterEntry, error)
-	DeleteAssignment(ctx context.Context, id string) error
+	DeleteAssignmentAt(ctx context.Context, id string, now time.Time) error
 }
 
 // RosterService assigns shifts to employees over a date range (EPIC #60 S5).
@@ -25,11 +27,12 @@ type rosterStore interface {
 type RosterService struct {
 	shifts rosterStore
 	users  UserLookup
+	now    func() time.Time
 }
 
 // NewRosterService creates a RosterService.
 func NewRosterService(shifts rosterStore, users UserLookup) *RosterService {
-	return &RosterService{shifts: shifts, users: users}
+	return &RosterService{shifts: shifts, users: users, now: time.Now}
 }
 
 // RosterInput carries one bulk roster assignment: one shift, one date range,
@@ -79,11 +82,10 @@ func (s *RosterService) AssignRoster(ctx context.Context, in RosterInput) ([]dom
 
 	out := make([]domain.ShiftAssignment, 0, len(userIDs))
 	for _, uid := range userIDs {
-		a := &domain.ShiftAssignment{ShiftID: shiftID, UserID: uid, StartDate: start, EndDate: end}
-		if err := s.shifts.CreateAssignment(ctx, a); err != nil {
-			return nil, err
-		}
-		out = append(out, *a)
+		out = append(out, domain.ShiftAssignment{ShiftID: shiftID, UserID: uid, StartDate: start, EndDate: end})
+	}
+	if err := s.shifts.CreateAssignments(ctx, out); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -94,11 +96,19 @@ func (s *RosterService) ListRoster(ctx context.Context, shiftID, userID, from, t
 	return s.shifts.ListAssignments(ctx, shiftID, userID, from, to)
 }
 
+// Options returns selectors for the roster assignment form.
+func (s *RosterService) Options(ctx context.Context) (domain.RosterOptions, error) {
+	return s.shifts.RosterOptions(ctx)
+}
+
 // DeleteRoster removes one roster assignment (unassign).
 func (s *RosterService) DeleteRoster(ctx context.Context, id string) error {
-	if err := s.shifts.DeleteAssignment(ctx, id); err != nil {
+	if err := s.shifts.DeleteAssignmentAt(ctx, id, s.now()); err != nil {
 		if errors.Is(err, domain.ErrAssignmentNotFound) {
 			return pkgerrors.NotFound("roster", id)
+		}
+		if errors.Is(err, domain.ErrAssignmentSessionOpen) {
+			return pkgerrors.ConflictMessage("roster", "id", id, err.Error())
 		}
 		return err
 	}

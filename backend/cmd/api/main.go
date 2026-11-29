@@ -200,6 +200,7 @@ func main() {
 			overtimeHandler.RegisterRoutes(r)
 			projectHandler.RegisterRoutes(r)
 			accessHandler.RegisterRoutes(r)
+			rosterHandler.RegisterAdminRoutes(r, profileSvc, accessResolver)
 
 			// Admin dashboard: auth + role check (super_admin | hr), then the
 			// fine-grained menu permission for each route.
@@ -213,7 +214,6 @@ func main() {
 				overtimeHandler.RegisterAdminRoutes(r)
 				projectHandler.RegisterAdminRoutes(r)
 				shiftHandler.RegisterRoutes(r)
-				rosterHandler.RegisterRoutes(r)
 				accessHandler.RegisterAdminRoutes(r)
 			})
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/sanusi/absen-kilat/backend/internal/domain"
 	pkgerrors "github.com/sanusi/absen-kilat/backend/pkg/errors"
@@ -19,6 +20,10 @@ type fakeRosterStore struct {
 	deleteErr   error
 }
 
+func (f *fakeRosterStore) RosterOptions(context.Context) (domain.RosterOptions, error) {
+	return domain.RosterOptions{}, nil
+}
+
 func (f *fakeRosterStore) FindShiftByID(_ context.Context, id string) (*domain.Shift, error) {
 	s, ok := f.shifts[id]
 	if !ok {
@@ -27,13 +32,15 @@ func (f *fakeRosterStore) FindShiftByID(_ context.Context, id string) (*domain.S
 	return &s, nil
 }
 
-func (f *fakeRosterStore) CreateAssignment(_ context.Context, a *domain.ShiftAssignment) error {
+func (f *fakeRosterStore) CreateAssignments(_ context.Context, assignments []domain.ShiftAssignment) error {
 	if f.createErr != nil {
 		return f.createErr
 	}
-	f.nextID++
-	a.ID = "assign-" + string(rune('0'+f.nextID))
-	f.assignments = append(f.assignments, *a)
+	for i := range assignments {
+		f.nextID++
+		assignments[i].ID = "assign-" + string(rune('0'+f.nextID))
+	}
+	f.assignments = append(f.assignments, assignments...)
 	return nil
 }
 
@@ -51,7 +58,7 @@ func (f *fakeRosterStore) ListAssignments(_ context.Context, shiftID, userID, fr
 	return out, nil
 }
 
-func (f *fakeRosterStore) DeleteAssignment(_ context.Context, id string) error {
+func (f *fakeRosterStore) DeleteAssignmentAt(_ context.Context, id string, _ time.Time) error {
 	if f.deleteErr != nil {
 		return f.deleteErr
 	}

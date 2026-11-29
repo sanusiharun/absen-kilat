@@ -1,0 +1,149 @@
+package service
+
+import (
+	"context"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/sanusi/absen-kilat/backend/internal/db"
+	"github.com/sanusi/absen-kilat/backend/internal/domain"
+	"github.com/sanusi/absen-kilat/backend/internal/repo"
+	pkgerrors "github.com/sanusi/absen-kilat/backend/pkg/errors"
+)
+
+func TestRosterBulkSQLite(t *testing.T) {
+	ctx := context.Background()
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "roster.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	users, shifts := repo.NewUserRepository(pool), repo.NewShiftRepository(pool)
+	first := addUser(t, users, "first@test.dev", domain.RoleEmployee)
+	second := addUser(t, users, "second@test.dev", domain.RoleEmployee)
+	shift := &domain.Shift{Code: "DAY", Name: "Day", StartTime: "08:00", EndTime: "17:00", Active: true}
+	if err := shifts.CreateShift(ctx, shift); err != nil {
+		t.Fatal(err)
+	}
+	// The trigger only fails when the first insert is already visible to the second.
+	if _, err := pool.ExecContext(ctx, `CREATE TRIGGER reject_second BEFORE INSERT ON shift_assignments
+		WHEN (SELECT COUNT(*) FROM shift_assignments) = 1 BEGIN
+			SELECT RAISE(ABORT, 'second insert rejected');
+		END`); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := NewRosterService(shifts, users)
+	input := RosterInput{ShiftID: shift.ID, UserIDs: []string{first.ID, second.ID}, StartDate: "2026-08-10", EndDate: "2026-08-10"}
+	if _, err := svc.AssignRoster(ctx, input); err == nil {
+		t.Fatal("expected the second insert to fail")
+	}
+	if rows, err := svc.ListRoster(ctx, "", "", "", ""); err != nil || len(rows) != 0 {
+		t.Fatalf("failed batch left rows: %+v, err=%v", rows, err)
+	}
+	if _, err := pool.ExecContext(ctx, `DROP TRIGGER reject_second`); err != nil {
+		t.Fatal(err)
+	}
+	if rows, err := svc.AssignRoster(ctx, input); err != nil || len(rows) != 2 {
+		t.Fatalf("one-day batch: %+v, err=%v", rows, err)
+	}
+	for _, tc := range []struct {
+		from, to string
+		count    int
+	}{
+		{"2026-08-01", "2026-08-10", 2},
+		{"2026-08-10", "2026-08-31", 2},
+		{"2026-08-01", "2026-08-09", 0},
+		{"2026-08-11", "2026-08-31", 0},
+	} {
+		rows, err := svc.ListRoster(ctx, shift.ID, "", tc.from, tc.to)
+		if err != nil || len(rows) != tc.count {
+			t.Errorf("range [%s,%s]: got %d, want %d, err=%v", tc.from, tc.to, len(rows), tc.count, err)
+		}
+	}
+
+	input.UserIDs = []string{first.ID}
+	input.StartDate, input.EndDate = "2026-08-20", "2026-08-25"
+	if _, err := svc.AssignRoster(ctx, input); err != nil {
+		t.Fatal(err)
+	}
+	for _, day := range []string{input.StartDate, input.EndDate} {
+		rows, err := svc.ListRoster(ctx, shift.ID, first.ID, day, day)
+		if err != nil || len(rows) != 1 || rows[0].StartDate != input.StartDate || rows[0].EndDate != input.EndDate {
+			t.Errorf("range crossing %s: got %+v, err=%v", day, rows, err)
+		}
+	}
+}
+
+func TestRosterUnassignKeepsOpenNightShiftSQLite(t *testing.T) {
+	ctx := context.Background()
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "night.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	users, shifts := repo.NewUserRepository(pool), repo.NewShiftRepository(pool)
+	user := addUser(t, users, "night@test.dev", domain.RoleEmployee)
+	shift := &domain.Shift{Code: "NIGHT", Name: "Night", StartTime: "22:00", EndTime: "06:00", CrossesMidnight: true, Active: true}
+	if err := shifts.CreateShift(ctx, shift); err != nil {
+		t.Fatal(err)
+	}
+	roster := NewRosterService(shifts, users)
+	assignments, err := roster.AssignRoster(ctx, RosterInput{ShiftID: shift.ID, UserIDs: []string{user.ID}, StartDate: "2026-08-14", EndDate: "2026-08-14"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	attendance := NewAttendanceService(repo.NewAttendanceRepository(pool), nil, nil, 9, OfficeConfig{})
+	attendance.SetShiftProvider(shifts)
+	loc := time.FixedZone("WIB", 7*3600)
+	checkIn := time.Date(2026, 8, 14, 22, 5, 0, 0, loc)
+	checkOut := time.Date(2026, 8, 15, 6, 30, 0, 0, loc)
+	if _, err := attendance.CheckIn(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckIn, Now: checkIn, Location: loc}); err != nil {
+		t.Fatal(err)
+	}
+	roster.now = func() time.Time { return checkOut.Add(-time.Minute) }
+	if err := roster.DeleteRoster(ctx, assignments[0].ID); !pkgerrors.IsConflict(err) {
+		t.Fatalf("unassign while open: got %v, want conflict", err)
+	}
+	if _, err := attendance.CheckOut(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckOut, Now: checkOut, Location: loc}); err != nil {
+		t.Fatalf("morning checkout after rejected unassign: %v", err)
+	}
+	roster.now = func() time.Time { return checkOut.Add(time.Minute) }
+	if err := roster.DeleteRoster(ctx, assignments[0].ID); err != nil {
+		t.Fatalf("unassign after checkout: %v", err)
+	}
+}
+
+func TestRosterOptionsListsOnlyActiveRecordsSQLite(t *testing.T) {
+	ctx := context.Background()
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "options.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	users, shifts := repo.NewUserRepository(pool), repo.NewShiftRepository(pool)
+	active := addUser(t, users, "active@test.dev", domain.RoleEmployee)
+	inactive := addUser(t, users, "inactive@test.dev", domain.RoleEmployee)
+	if _, err := pool.ExecContext(ctx, `UPDATE users SET is_active = 0 WHERE id = ?`, inactive.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	day := &domain.Shift{Code: "DAY", Name: "Day", StartTime: "08:00", EndTime: "17:00", Active: true}
+	archived := &domain.Shift{Code: "OLD", Name: "Archived", StartTime: "08:00", EndTime: "17:00"}
+	for _, shift := range []*domain.Shift{day, archived} {
+		if err := shifts.CreateShift(ctx, shift); err != nil {
+			t.Fatal(err)
+		}
+	}
+	options, err := NewRosterService(shifts, users).Options(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (domain.RosterUserOption{ID: active.ID, Name: active.Name}); len(options.Users) != 1 || options.Users[0] != want {
+		t.Errorf("user options = %+v, want [%+v]", options.Users, want)
+	}
+	if want := (domain.RosterShiftOption{ID: day.ID, Code: day.Code, Name: day.Name}); len(options.Shifts) != 1 || options.Shifts[0] != want {
+		t.Errorf("shift options = %+v, want [%+v]", options.Shifts, want)
+	}
+}
