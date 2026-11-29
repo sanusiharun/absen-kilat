@@ -351,13 +351,11 @@ func openRosterSession(ctx context.Context, tx *sql.Tx, now time.Time, userID, f
 			}
 		}
 
-		if now.Before(windowEnd) {
-			return true, nil // di dalam jendela sesi: sesi masih berjalan
-		}
-		// Di luar jendela: sesi tetap dianggap terbuka selama event terakhir sesi ini
-		// adalah check-in yang belum berpasangan check-out.
-		// Batas bawah memakai windowStart: check-in dini (sebelum start_time) juga
-		// milik sesi ini dan harus dihitung sebagai sesi terbuka.
+		// Sesi dianggap TERBUKA hanya bila event terakhir di sesi ini (mulai windowStart,
+		// termasuk check-in dini sebelum start_time) adalah check-in yang belum
+		// berpasangan check-out. Waktu saja tidak cukup: di dalam jendela tapi pegawai
+		// belum check-in berarti tidak ada sesi berjalan yang perlu dilindungi, dan
+		// setelah check-out tersimpan sesi sudah tutup walau jam masih di jendela.
 		open, err := lastRosterEventIsCheckIn(ctx, tx, userID, windowStart, now)
 		if err != nil || open {
 			return open, err
