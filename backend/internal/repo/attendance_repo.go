@@ -284,16 +284,25 @@ type AdminAttendanceRow struct {
 // users whose manager_id matches (supervisor team scoping — sama dengan
 // preseden antrean approval). Limit is clamped to [1, 500] and Offset to >= 0
 // by the query.
+//
+// AfterOccurredAt/AfterID implement keyset pagination over the fixed
+// ORDER BY (occurred_at DESC, id DESC): when AfterOccurredAt is non-empty,
+// only rows strictly after that (occurred_at, id) position are returned.
+// Callers that must page through a large, possibly-mutating result set
+// (streaming export) use this instead of Offset so that inserts/deletes
+// between pages can't shift rows past an OFFSET boundary and skip them.
 type AdminAttendanceFilter struct {
-	From           time.Time
-	To             time.Time
-	Status         string
-	Type           string
-	ApprovalStatus string
-	Search         string
-	ManagerID      *string
-	Limit          int
-	Offset         int
+	From            time.Time
+	To              time.Time
+	Status          string
+	Type            string
+	ApprovalStatus  string
+	Search          string
+	ManagerID       *string
+	Limit           int
+	Offset          int
+	AfterOccurredAt string
+	AfterID         string
 }
 
 // ListAdmin returns attendance rows joined with user name/email, newest
@@ -339,6 +348,15 @@ func (r *AttendanceRepository) ListAdmin(ctx context.Context, f AdminAttendanceF
 		args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("repo.AttendanceRepository.ListAdmin: count: %w", err)
 	}
+
+	// Keyset cursor: diterapkan setelah count supaya total tetap mencerminkan
+	// seluruh hasil filter (dipakai pemanggil untuk plafon), bukan hanya sisa
+	// setelah cursor.
+	if f.AfterOccurredAt != "" {
+		conds = append(conds, "(a.occurred_at < ? OR (a.occurred_at = ? AND a.id < ?))")
+		args = append(args, f.AfterOccurredAt, f.AfterOccurredAt, f.AfterID)
+	}
+	where = " WHERE " + strings.Join(conds, " AND ")
 
 	limit := f.Limit
 	if limit <= 0 {

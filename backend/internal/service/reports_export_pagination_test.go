@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -73,6 +74,69 @@ func TestExportAttendance_PaginatesBeyond500Rows(t *testing.T) {
 	}
 	if len(seen) != 1 {
 		t.Fatalf("data uji seharusnya identik per pengguna, dapat %d varian", len(seen))
+	}
+}
+
+// E1b: paginasi memakai keyset cursor (occurred_at, id), bukan OFFSET, jadi
+// baris yang dihapus setelah flush halaman pertama tidak membuat baris lain
+// "bergeser" melewati batas dan terlewat. Sebelum perbaikan, menghapus satu
+// baris dari halaman pertama membuat baris pertama dari halaman kedua
+// (indeks 500 sebelum hapus) terlewat karena OFFSET=500 dihitung ulang dari
+// nol pada tabel yang sudah menyusut.
+func TestExportAttendance_StableUnderMutationBetweenPages(t *testing.T) {
+	ctx := context.Background()
+	svc, ur, ar, pool := newAdminTestEnvFull(t)
+	loc := time.UTC
+
+	u := addUser(t, ur, "mutate@test.dev", domain.RoleEmployee)
+	day := time.Date(2026, 5, 6, 8, 0, 0, 0, time.UTC)
+	const want = 620
+	ids := make([]string, want)
+	for i := 0; i < want; i++ {
+		att := &domain.Attendance{
+			UserID: u.ID, Type: domain.AttendanceCheckIn, Status: domain.StatusOnTime,
+			OccurredAt: day.Add(time.Duration(i) * time.Second),
+			// Device encodes creation order so a lost row is identifiable: i=0
+			// is oldest / last in the DESC export order, i=619 is newest / first.
+			Device: fmt.Sprintf("row-%d", i),
+		}
+		if err := ar.Create(ctx, att); err != nil {
+			t.Fatalf("seed %d: %v", i, err)
+		}
+		ids[i] = att.ID
+	}
+
+	// The row that a stale-OFFSET bug would skip is the first row of what
+	// should be page two: index 500 in the DESC export order == i=119
+	// (619-500). Deleting an already-delivered page-one row (any i >= 120)
+	// after the first flush shifts the table out from under a bare OFFSET.
+	deletedPageOneID := ids[619]
+	pages := 0
+	seenDevices := map[string]bool{}
+	err := svc.ForEachAttendanceExportPage(ctx, CompanyScope(), loc,
+		day.Format("2006-01-02"), day.Format("2006-01-02"), func(page []ExportRow) error {
+			pages++
+			for _, r := range page {
+				seenDevices[r.Device] = true
+			}
+			if pages == 1 {
+				if _, err := pool.ExecContext(ctx, "DELETE FROM attendances WHERE id = ?", deletedPageOneID); err != nil {
+					t.Fatalf("delete between pages: %v", err)
+				}
+			}
+			return nil
+		})
+	if err != nil {
+		t.Fatalf("ForEachAttendanceExportPage: %v", err)
+	}
+	if pages != 2 {
+		t.Fatalf("pages = %d, want 2", pages)
+	}
+	if !seenDevices["row-119"] {
+		t.Fatalf("row-119 (first row of page two) terlewat — paginasi tidak stabil terhadap penghapusan antar-halaman")
+	}
+	if len(seenDevices) != want {
+		t.Fatalf("baris unik terkumpul = %d, want %d", len(seenDevices), want)
 	}
 }
 

@@ -90,6 +90,15 @@ func (s *AdminService) ExportAttendance(ctx context.Context, scope ReportScope, 
 // ForEachAttendanceExportPage validates the range and row ceiling before
 // delivering the first page. It delivers one empty page for an empty export
 // and stops immediately when the consumer returns an error.
+//
+// Pages are walked with a keyset cursor on (occurred_at, id) rather than
+// OFFSET: OFFSET re-reads the result set from position zero every page, so a
+// row deleted from an earlier page shifts every later row one slot to the
+// left of the OFFSET boundary and that row is silently skipped — the export
+// still finishes with HTTP 200 and a valid-looking CSV missing a row. A
+// keyset cursor instead remembers the last row actually delivered and asks
+// for "rows strictly after this one", which stays correct regardless of
+// inserts/deletes elsewhere in the table.
 func (s *AdminService) ForEachAttendanceExportPage(ctx context.Context, scope ReportScope, loc *time.Location, fromRaw, toRaw string, consume func([]ExportRow) error) error {
 	from, to, err := ParseExportRange(fromRaw, toRaw, loc)
 	if err != nil {
@@ -101,15 +110,21 @@ func (s *AdminService) ForEachAttendanceExportPage(ctx context.Context, scope Re
 		ManagerID: scope.ManagerID,
 		Limit:     exportPageSize,
 	}
+	firstPage := true
 	for {
 		rows, total, err := s.attendances.ListAdmin(ctx, filter)
 		if err != nil {
 			return err
 		}
-		if total > MaxExportRows {
-			return pkgerrors.Validation("range", fmt.Sprintf(
-				"rentang memuat %d baris (plafon %d); persempit rentang tanggal atau filter laporan",
-				total, MaxExportRows))
+		// Plafon diperiksa sekali di halaman pertama: total dihitung sebelum
+		// cursor diterapkan, jadi nilainya tetap mencakup seluruh rentang.
+		if firstPage {
+			if total > MaxExportRows {
+				return pkgerrors.Validation("range", fmt.Sprintf(
+					"rentang memuat %d baris (plafon %d); persempit rentang tanggal atau filter laporan",
+					total, MaxExportRows))
+			}
+			firstPage = false
 		}
 		page := make([]ExportRow, len(rows))
 		for i, row := range rows {
@@ -118,10 +133,12 @@ func (s *AdminService) ForEachAttendanceExportPage(ctx context.Context, scope Re
 		if err := consume(page); err != nil {
 			return err
 		}
-		filter.Offset += len(rows)
-		if len(rows) < exportPageSize || filter.Offset >= total {
+		if len(rows) < exportPageSize {
 			return nil
 		}
+		last := rows[len(rows)-1]
+		filter.AfterOccurredAt = last.OccurredAt
+		filter.AfterID = last.ID
 	}
 }
 

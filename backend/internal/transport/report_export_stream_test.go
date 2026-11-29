@@ -85,6 +85,81 @@ func TestReportsExportFlushesEachPage(t *testing.T) {
 		}
 	}
 
+	t.Run("supervisor scope leaks no rows outside team across multiple pages", func(t *testing.T) {
+		ctx := t.Context()
+		pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "export-scope.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer pool.Close()
+
+		users := repo.NewUserRepository(pool)
+		attendance := repo.NewAttendanceRepository(pool)
+
+		sup := &domain.User{Email: "sup@test.dev", Name: "Sup", PasswordHash: "test", Role: domain.RoleSupervisor}
+		if err := users.Create(ctx, sup); err != nil {
+			t.Fatal(err)
+		}
+		member := &domain.User{Email: "member@test.dev", Name: "Member", PasswordHash: "test", Role: domain.RoleEmployee}
+		if err := users.Create(ctx, member); err != nil {
+			t.Fatal(err)
+		}
+		member.ManagerID = sup.ID
+		if err := users.Update(ctx, member); err != nil {
+			t.Fatal(err)
+		}
+		outsider := &domain.User{Email: "outsider@test.dev", Name: "Outsider", PasswordHash: "test", Role: domain.RoleEmployee}
+		if err := users.Create(ctx, outsider); err != nil {
+			t.Fatal(err)
+		}
+
+		day := time.Date(2026, 5, 4, 8, 0, 0, 0, time.Local)
+		// 510 baris milik tim (lintas dua halaman), plus satu baris di luar tim
+		// pada rentang dan hari yang sama untuk membuktikan scope ditegakkan di
+		// jalur HTTP, bukan hanya di service.
+		for i := range 510 {
+			if err := attendance.Create(ctx, &domain.Attendance{
+				UserID: member.ID, Type: domain.AttendanceCheckIn, Status: domain.StatusOnTime,
+				OccurredAt: day.Add(time.Duration(i) * time.Second),
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := attendance.Create(ctx, &domain.Attendance{
+			UserID: outsider.ID, Type: domain.AttendanceCheckIn, Status: domain.StatusOnTime,
+			OccurredAt: day,
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		handler := NewAdminHandler(service.NewAdminService(users, attendance, nil, nil, ""))
+		req := httptest.NewRequest(http.MethodGet, "/admin/reports/export?from=2026-05-04&to=2026-05-04", nil)
+		ctxReq := context.WithValue(req.Context(), ctxKeyUserID, sup.ID)
+		ctxReq = context.WithValue(ctxReq, ctxKeyUserRole, string(domain.RoleSupervisor))
+		req = req.WithContext(ctxReq)
+		rec := &exportPageRecorder{ResponseRecorder: httptest.NewRecorder()}
+		serve := RequestLogger(slog.Default())(http.HandlerFunc(handler.reportsExport))
+		serve.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("HTTP status = %d, want 200", rec.Code)
+		}
+		if len(rec.flushedAt) != 2 {
+			t.Fatalf("flush count = %d, want 2 (team data must span two pages)", len(rec.flushedAt))
+		}
+		recs, err := csv.NewReader(strings.NewReader(rec.Body.String())).ReadAll()
+		if err != nil {
+			t.Fatalf("CSV tidak valid: %v", err)
+		}
+		if len(recs) != 1+510 {
+			t.Fatalf("baris CSV = %d, want %d (header + tim saja)", len(recs), 1+510)
+		}
+		for _, row := range recs[1:] {
+			if row[3] != member.Email {
+				t.Fatalf("baris di luar tim ikut terekspor lewat HTTP: %q", row[3])
+			}
+		}
+	})
+
 	t.Run("cancellation after first flush aborts the download", func(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
@@ -99,4 +174,53 @@ func TestReportsExportFlushesEachPage(t *testing.T) {
 		}()
 		serve.ServeHTTP(rec, req.WithContext(ctx))
 	})
+}
+
+// Permintaan di atas plafon baris harus ditolak dengan respons validasi
+// sebelum header atau isi CSV dikirim — bukan 200 dengan body yang kemudian
+// terputus (ForEachAttendanceExportPage menolak sebelum consume pertama
+// dipanggil, jadi handler belum pernah menulis header saat error diterima).
+func TestReportsExportRejectsAboveRowCeiling(t *testing.T) {
+	ctx := t.Context()
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "export-ceiling.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	users := repo.NewUserRepository(pool)
+	attendance := repo.NewAttendanceRepository(pool)
+	user := &domain.User{Email: "ceiling@test.dev", Name: "Ceiling", PasswordHash: "test", Role: domain.RoleEmployee}
+	if err := users.Create(ctx, user); err != nil {
+		t.Fatal(err)
+	}
+	day := time.Date(2026, 5, 4, 8, 0, 0, 0, time.Local)
+	for i := range 12 {
+		if err := attendance.Create(ctx, &domain.Attendance{
+			UserID: user.ID, Type: domain.AttendanceCheckIn, Status: domain.StatusOnTime,
+			OccurredAt: day.Add(time.Duration(i) * time.Second),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	prev := service.MaxExportRows
+	service.MaxExportRows = 10
+	t.Cleanup(func() { service.MaxExportRows = prev })
+
+	handler := NewAdminHandler(service.NewAdminService(users, attendance, nil, nil, ""))
+	req := httptest.NewRequest(http.MethodGet, "/admin/reports/export?from=2026-05-04&to=2026-05-04", nil)
+	rec := httptest.NewRecorder()
+	serve := RequestLogger(slog.Default())(http.HandlerFunc(handler.reportsExport))
+	serve.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("HTTP status = %d, want %d (validation, bukan 200 CSV parsial)", rec.Code, http.StatusUnprocessableEntity)
+	}
+	if ct := rec.Header().Get("Content-Type"); strings.Contains(ct, "text/csv") {
+		t.Fatalf("Content-Type = %q, header CSV tidak boleh terkirim sebelum validasi lolos", ct)
+	}
+	if !strings.HasPrefix(rec.Body.String(), "{") {
+		t.Fatalf("body harus berupa envelope error JSON, bukan CSV: %q", rec.Body.String())
+	}
 }
