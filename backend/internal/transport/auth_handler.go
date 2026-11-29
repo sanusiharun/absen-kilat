@@ -3,6 +3,7 @@ package transport
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -278,9 +279,11 @@ func decodeJSON(r *http.Request, v any) error {
 	if err := dec.Decode(v); err != nil {
 		return err
 	}
-	// Reject trailing garbage after the JSON value.
+	// Body must end right after the JSON value: io.EOF is the only
+	// acceptable outcome. Anything else (a second value, or a decode
+	// error from malformed trailing bytes) means trailing junk.
 	var extra any
-	if err := dec.Decode(&extra); err == nil {
+	if err := dec.Decode(&extra); err != io.EOF {
 		return errUnexpectedTrailingJSON
 	}
 	return nil
