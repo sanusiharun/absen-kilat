@@ -3,6 +3,7 @@ package transport
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -23,7 +24,7 @@ type adminService interface {
 	Trends(ctx context.Context, loc *time.Location, days int) ([]service.DayTrend, error)
 	Reports(ctx context.Context, scope service.ReportScope, loc *time.Location, days int) ([]service.DayReport, error)
 	UserReports(ctx context.Context, scope service.ReportScope, loc *time.Location, days int) ([]service.UserReport, error)
-	ExportAttendance(ctx context.Context, scope service.ReportScope, loc *time.Location, from, to string) ([]service.ExportRow, error)
+	ForEachAttendanceExportPage(ctx context.Context, scope service.ReportScope, loc *time.Location, from, to string, consume func([]service.ExportRow) error) error
 	SummaryReports(ctx context.Context, scope service.ReportScope, loc *time.Location, from, to string) (*service.ReportSummary, error)
 	Locations(ctx context.Context, limit int) ([]domain.LocationStat, error)
 	ListAttendances(ctx context.Context, scope service.ReportScope, f service.AttendanceFilter) ([]service.AdminAttendance, int, error)
@@ -817,20 +818,35 @@ func (h *AdminHandler) reportsExport(w http.ResponseWriter, r *http.Request) {
 	from := r.URL.Query().Get("from")
 	to := r.URL.Query().Get("to")
 
-	rows, err := h.svc.ExportAttendance(r.Context(), reportScope(r), time.Local, from, to)
-	if err != nil {
+	controller := http.NewResponseController(w)
+	started := false
+	err := h.svc.ForEachAttendanceExportPage(r.Context(), reportScope(r), time.Local, from, to, func(page []service.ExportRow) error {
+		first := !started
+		if first {
+			filename := "absen-" + from + "_" + to + ".csv"
+			w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+			w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
+			w.WriteHeader(http.StatusOK)
+			started = true
+		}
+		if err := service.WriteAttendanceCSVPage(w, page, first); err != nil {
+			return err
+		}
+		if err := controller.Flush(); err != nil && !errors.Is(err, http.ErrNotSupported) {
+			return err
+		}
+		return nil
+	})
+	if err == nil {
+		return
+	}
+	if !started {
 		httpx.WriteError(w, err)
 		return
 	}
-
-	filename := "absen-" + from + "_" + to + ".csv"
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
-	w.WriteHeader(http.StatusOK)
-	if werr := service.WriteAttendanceCSV(w, rows); werr != nil {
-		// Header sudah terkirim; kegagalan tulis hanya bisa dicatat.
-		slog.Error("reports: gagal menulis CSV", "error", werr)
-	}
+	slog.Error("reports: gagal menyelesaikan CSV", "error", err)
+	// Ending the handler normally would signal a successful download.
+	panic(http.ErrAbortHandler)
 }
 
 // reportsSummary menyajikan ringkasan kehadiran per hari pada rentang tanggal.

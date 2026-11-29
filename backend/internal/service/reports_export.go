@@ -75,50 +75,54 @@ func ParseExportRange(fromRaw, toRaw string, loc *time.Location) (time.Time, tim
 
 // ExportAttendance mengambil baris kehadiran pada rentang tanggal (inklusif),
 // memakai zona waktu pemanggil agar batas hari konsisten dengan /admin/stats.
-//
-// Scope pemanggil ditegakkan di query: bila scope adalah tim (supervisor),
-// filter ManagerID diteruskan ke ListAdmin sehingga baris di luar tim tidak
-// pernah keluar dari database — bukan dibuang setelah diambil.
-//
-// Seluruh baris pada rentang diambil lewat paginasi (offset bertahap) sehingga
-// tidak ada pemotongan diam-diam pada 500 baris. Bila jumlah baris melebihi
-// MaxExportRows, permintaan ditolak dengan error validasi yang menyebut jumlah
-// baris sebenarnya — klien tidak pernah menerima CSV parsial tanpa penjelasan.
 func (s *AdminService) ExportAttendance(ctx context.Context, scope ReportScope, loc *time.Location, fromRaw, toRaw string) ([]ExportRow, error) {
-	from, to, err := ParseExportRange(fromRaw, toRaw, loc)
+	var out []ExportRow
+	err := s.ForEachAttendanceExportPage(ctx, scope, loc, fromRaw, toRaw, func(page []ExportRow) error {
+		out = append(out, page...)
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	start := from.UTC()
-	end := to.AddDate(0, 0, 1).UTC()
+	return out, nil
+}
 
-	var out []ExportRow
-	offset := 0
+// ForEachAttendanceExportPage validates the range and row ceiling before
+// delivering the first page. It delivers one empty page for an empty export
+// and stops immediately when the consumer returns an error.
+func (s *AdminService) ForEachAttendanceExportPage(ctx context.Context, scope ReportScope, loc *time.Location, fromRaw, toRaw string, consume func([]ExportRow) error) error {
+	from, to, err := ParseExportRange(fromRaw, toRaw, loc)
+	if err != nil {
+		return err
+	}
+	filter := repo.AdminAttendanceFilter{
+		From:      from.UTC(),
+		To:        to.AddDate(0, 0, 1).UTC(),
+		ManagerID: scope.ManagerID,
+		Limit:     exportPageSize,
+	}
 	for {
-		rows, total, err := s.attendances.ListAdmin(ctx, repo.AdminAttendanceFilter{
-			From:      start,
-			To:        end,
-			ManagerID: scope.ManagerID,
-			Limit:     exportPageSize,
-			Offset:    offset,
-		})
+		rows, total, err := s.attendances.ListAdmin(ctx, filter)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if total > MaxExportRows {
-			return nil, pkgerrors.Validation("range", fmt.Sprintf(
+			return pkgerrors.Validation("range", fmt.Sprintf(
 				"rentang memuat %d baris (plafon %d); persempit rentang tanggal atau filter laporan",
 				total, MaxExportRows))
 		}
-		for _, r := range rows {
-			out = append(out, newExportRow(r, loc))
+		page := make([]ExportRow, len(rows))
+		for i, row := range rows {
+			page[i] = newExportRow(row, loc)
 		}
-		offset += len(rows)
-		if len(rows) == 0 || len(rows) < exportPageSize || offset >= total {
-			break
+		if err := consume(page); err != nil {
+			return err
+		}
+		filter.Offset += len(rows)
+		if len(rows) < exportPageSize || filter.Offset >= total {
+			return nil
 		}
 	}
-	return out, nil
 }
 
 // newExportRow memetakan satu baris admin ke baris CSV laporan.
@@ -150,9 +154,17 @@ func newExportRow(r repo.AdminAttendanceRow, loc *time.Location) ExportRow {
 // perangkat, alamat IP) tidak bisa menjalankan formula di Excel/Sheets saat
 // laporan dibuka admin.
 func WriteAttendanceCSV(w io.Writer, rows []ExportRow) error {
+	return WriteAttendanceCSVPage(w, rows, true)
+}
+
+// WriteAttendanceCSVPage writes and flushes one page. Only the first page
+// includes the CSV header.
+func WriteAttendanceCSVPage(w io.Writer, rows []ExportRow, includeHeader bool) error {
 	cw := csv.NewWriter(w)
-	if err := cw.Write(AttendanceCSVHeader); err != nil {
-		return fmt.Errorf("reports.WriteAttendanceCSV: header: %w", err)
+	if includeHeader {
+		if err := cw.Write(AttendanceCSVHeader); err != nil {
+			return fmt.Errorf("reports.WriteAttendanceCSV: header: %w", err)
+		}
 	}
 	for _, r := range rows {
 		if err := cw.Write([]string{
