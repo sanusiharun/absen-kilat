@@ -151,12 +151,22 @@ func TestRosterUnassignBeyondWindowKeepsOpenSessionSQLite(t *testing.T) {
 	if err := roster.DeleteRoster(ctx, assignments[0].ID); !pkgerrors.IsConflict(err) {
 		t.Fatalf("unassign %s (lewat end+2h, sesi terbuka): got %v, want conflict", beyond, err)
 	}
-	// Check-out terlambat menutup sesi -> unassign boleh.
+	// KEPUTUSAN OWNER 2026-11-29 (aturan sesi, "Klarifikasi batas jendela"): windowEnd KERAS.
+	// Check-out di luar jendela DITOLAK sebagai pasangan; sesi tetap terbuka + butuh tindakan.
 	late := time.Date(2026, 8, 21, 8, 35, 0, 0, loc)
-	if _, err := attendance.CheckOut(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckOut, Now: late, Location: loc}); err != nil {
-		t.Fatalf("check-out terlambat: %v", err)
+	if _, err := attendance.CheckOut(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckOut, Now: late, Location: loc}); err == nil {
+		t.Fatalf("check-out %s di luar windowEnd (08:00) harus DITOLAK, tetapi diterima", late)
 	}
 	roster.now = func() time.Time { return late.Add(time.Minute) }
+	if err := roster.DeleteRoster(ctx, assignments[0].ID); !pkgerrors.IsConflict(err) {
+		t.Fatalf("unassign setelah check-out ditolak (sesi masih terbuka): got %v, want conflict", err)
+	}
+	// Check-out DI DALAM jendela menutup sesi -> unassign boleh.
+	inside := time.Date(2026, 8, 21, 6, 10, 0, 0, loc)
+	if _, err := attendance.CheckOut(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckOut, Now: inside, Location: loc}); err != nil {
+		t.Fatalf("check-out dalam jendela (06:10): %v", err)
+	}
+	roster.now = func() time.Time { return inside.Add(time.Minute) }
 	if err := roster.DeleteRoster(ctx, assignments[0].ID); err != nil {
 		t.Fatalf("unassign setelah sesi ditutup: %v", err)
 	}

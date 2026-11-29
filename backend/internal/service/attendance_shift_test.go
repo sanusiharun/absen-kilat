@@ -223,12 +223,11 @@ func TestShiftCrossMidnightFallsBackToCutoff(t *testing.T) {
 	ctx := context.Background()
 	loc := wib
 
-	// 21:50 masih sebelum start_time (22:00): belum ada sesi malam yang
-	// berlaku, jatuh ke CUTOFF_HOUR seperti sebelum S4.
+	// 19:59 masih di luar jendela yang mulai pada 20:00.
 	svc, _ := nightFixture("u-night")
 	att, err := svc.CheckIn(ctx, AttendanceInput{
 		UserID: "u-night", Type: domain.AttendanceCheckIn,
-		Now: time.Date(2026, 8, 14, 21, 50, 0, 0, loc), Location: loc,
+		Now: time.Date(2026, 8, 14, 19, 59, 0, 0, loc), Location: loc,
 	})
 	if err != nil {
 		t.Fatalf("CheckIn: %v", err)
@@ -261,7 +260,7 @@ func TestShiftCrossMidnightCheckInStatus(t *testing.T) {
 	// 22:20 sudah lewat 22:00+15m → late, meski CUTOFF_HOUR 09:00 legacy
 	// juga akan menyebutnya late (malam hari selalu "lewat" cutoff jam kantor) —
 	// jadi ini bukan pembeda; pembeda ada di TestShiftCrossMidnightFallsBackToCutoff
-	// (21:50, sebelum shift mulai, tetap pakai cutoff).
+	// (19:59, sebelum jendela dibuka, tetap pakai cutoff).
 	svc2, _ := nightFixture("u-night-b")
 	att2, err := svc2.CheckIn(ctx, AttendanceInput{
 		UserID: "u-night-b", Type: domain.AttendanceCheckIn,
@@ -359,11 +358,7 @@ func TestShiftCrossMidnightNoDuplicateCheckInAcrossMidnight(t *testing.T) {
 	}
 }
 
-// TestShiftCrossMidnightLateCheckoutStillPairs memverifikasi check-out yang
-// terlambat (jauh setelah end_time, mis. lembur) tetap terpasang dengan
-// check-in kemarin selama belum ada check-out — bukan ditolak hanya karena
-// sudah lewat jendela pagi.
-func TestShiftCrossMidnightLateCheckoutStillPairs(t *testing.T) {
+func TestShiftCrossMidnightCheckoutAfterWindowRejected(t *testing.T) {
 	ctx := context.Background()
 	loc := wib
 
@@ -375,16 +370,13 @@ func TestShiftCrossMidnightLateCheckoutStillPairs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CheckIn: %v", err)
 	}
-	// 10:30 pagi: 4.5 jam setelah end_time (06:00), masih harus terpasang.
-	co, err := svc.CheckOut(ctx, AttendanceInput{
+	// Tepat pada 08:00, jendela 06:00 + 2 jam sudah berakhir.
+	_, err = svc.CheckOut(ctx, AttendanceInput{
 		UserID: "u-night-late-co", Type: domain.AttendanceCheckOut,
-		Now: time.Date(2026, 8, 15, 10, 30, 0, 0, loc), Location: loc,
+		Now: time.Date(2026, 8, 15, 8, 0, 0, 0, loc), Location: loc,
 	})
-	if err != nil {
-		t.Fatalf("CheckOut 10:30 harus tetap terpasang: %v", err)
-	}
-	if co.EarlyLeave {
-		t.Fatal("check-out 10:30 tidak boleh early_leave")
+	if !errors.Is(err, ErrCheckOutBeforeCheckIn) {
+		t.Fatalf("CheckOut 08:00 = %v, want ErrCheckOutBeforeCheckIn", err)
 	}
 }
 

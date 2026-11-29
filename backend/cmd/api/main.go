@@ -192,6 +192,10 @@ func main() {
 		r.Group(func(r chi.Router) {
 			r.Use(transport.RequireAuth(authSvc))
 			attendanceHandler.RegisterRoutes(r)
+			// Self-service: every authenticated active employee reads their own
+			// shift. Not admin-menu-gated — Authorize() would require the
+			// "absensi" permission, which ordinary employees never hold.
+			r.Get("/my/shift/today", transport.ShiftTodayHandler(attendanceSvc))
 			profileHandler.RegisterRoutes(r)
 			notificationHandler.RegisterRoutes(r)
 			geocodeHandler.RegisterRoutes(r)
