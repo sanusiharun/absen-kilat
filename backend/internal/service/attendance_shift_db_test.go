@@ -162,14 +162,21 @@ func TestShiftCrossMidnightPersistsAgainstRealSchema(t *testing.T) {
 		t.Fatalf("baris attendances = %d, want 2", n)
 	}
 
-	// Layar Home jam 01:00 keesokan harinya harus tetap melihat sesi yang
-	// sudah ditutup (checked-in dan checked-out) sebagai riwayat sesi
-	// tersebut, bukan hilang karena tanggal kalender sudah berganti.
-	st, err := svc.Today(ctx, u.ID, time.Date(2026, 8, 15, 8, 0, 0, 0, loc), loc)
+	// Riwayat tetap menyimpan pasangan pada tanggal mulai sesi.
+	records, err := svc.ListByDate(ctx, u.ID, time.Date(2026, 8, 14, 12, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate: %v", err)
+	}
+	if len(records) != 2 || records[1].ID != co.ID {
+		t.Fatalf("history = %+v, want check-in and matched check-out", records)
+	}
+
+	// Home beralih ke tanggal kalender setelah check-out sesi malam tersimpan.
+	st, err := svc.Today(ctx, u.ID, time.Date(2026, 8, 15, 7, 11, 0, 0, loc), loc)
 	if err != nil {
 		t.Fatalf("Today: %v", err)
 	}
-	if !st.CheckedIn || !st.CheckedOut {
-		t.Fatalf("Today 08:00 = %+v, want CheckedIn=true CheckedOut=true", st)
+	if st.CheckedIn || st.CheckedOut {
+		t.Fatalf("Today after checkout = %+v, want next day's attendance state", st)
 	}
 }

@@ -84,3 +84,13 @@ func TestShiftTodayRoute(t *testing.T) {
 		})
 	}
 }
+
+func TestShiftTodayWithoutIdentity(t *testing.T) {
+	handler := ShiftTodayHandler(shiftTodayFunc(func(context.Context, string, time.Time, *time.Location) (*domain.Shift, string) {
+		t.Fatal("shift service called without identity")
+		return nil, ""
+	}))
+	if res := do(handler, "/api/v1/my/shift/today?user_id=other"); res.Code != http.StatusUnauthorized {
+		t.Fatalf("status=%d body=%s", res.Code, res.Body)
+	}
+}

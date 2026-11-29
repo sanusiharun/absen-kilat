@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 	"time"
@@ -50,6 +51,7 @@ func TestShiftToday(t *testing.T) {
 		{"after midnight", employee.ID, 15, 2, "2026-08-14"},
 		{"ended", employee.ID, 15, 7, ""},
 		{"other employee", other.ID, 14, 9, ""},
+		{"other employee after midnight", other.ID, 15, 2, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, date := svc.ShiftToday(ctx, tc.userID, time.Date(2026, 8, tc.day, tc.hour, 0, 0, 0, loc).UTC(), loc)
@@ -58,5 +60,103 @@ func TestShiftToday(t *testing.T) {
 				t.Fatalf("got shift=%+v date=%q, want date=%q", got, date, tc.wantDate)
 			}
 		})
+	}
+
+	check := func(at time.Time, want *domain.Shift, wantDate string) {
+		t.Helper()
+		got, date := svc.ShiftToday(ctx, employee.ID, at.UTC(), loc)
+		if date != wantDate || (want == nil && got != nil) || (want != nil && (got == nil || got.ID != want.ID)) {
+			t.Fatalf("at %s: shift=%+v date=%q, want shift=%+v date=%q", at, got, date, want, wantDate)
+		}
+	}
+	at := func(day, hour, minute int) time.Time {
+		return time.Date(2026, 8, day, hour, minute, 0, 0, loc)
+	}
+	input := func(at time.Time) AttendanceInput {
+		return AttendanceInput{UserID: employee.ID, Now: at, Location: loc}
+	}
+	if _, err := svc.CheckOut(ctx, input(at(15, 2, 0))); !errors.Is(err, ErrCheckOutBeforeCheckIn) {
+		t.Fatalf("checkout without check-in: %v", err)
+	}
+	if in, err := svc.CheckIn(ctx, input(at(14, 20, 0))); err != nil || in.Status != domain.StatusOnTime {
+		t.Fatalf("check-in at window start: %+v, %v", in, err)
+	}
+	check(at(15, 2, 0), &night, "2026-08-14")
+	check(at(15, 7, 59), &night, "2026-08-14")
+	check(at(15, 8, 0), nil, "")
+	check(at(15, 8, 1), nil, "")
+	if _, err := svc.CheckOut(ctx, input(at(15, 8, 0))); !errors.Is(err, ErrCheckOutBeforeCheckIn) {
+		t.Fatalf("checkout at exclusive window end: %v", err)
+	}
+	got, date := svc.ShiftToday(ctx, other.ID, at(15, 2, 0), loc)
+	if got != nil || date != "" {
+		t.Fatalf("other employee got shift=%+v date=%q", got, date)
+	}
+
+	day := domain.Shift{Code: "DAY", Name: "Pagi", StartTime: "08:00", EndTime: "17:00", Active: true}
+	if err := shifts.CreateShift(ctx, &day); err != nil {
+		t.Fatal(err)
+	}
+	assign := func(shiftID, date string) {
+		t.Helper()
+		if err := shifts.CreateAssignment(ctx, &domain.ShiftAssignment{
+			UserID: employee.ID, ShiftID: shiftID, StartDate: date, EndDate: date,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assign(night.ID, "2026-08-15")
+	check(at(15, 4, 0), &night, "2026-08-14")
+	if _, err := svc.CheckOut(ctx, input(at(15, 5, 0))); err != nil {
+		t.Fatal(err)
+	}
+	check(at(15, 5, 0), &night, "2026-08-15")
+	check(at(15, 5, 1), &night, "2026-08-15")
+	if _, err := svc.CheckIn(ctx, input(at(15, 20, 0))); err != nil {
+		t.Fatalf("check-in for consecutive shift: %v", err)
+	}
+
+	assign(day.ID, "2026-08-16")
+	check(at(16, 4, 0), &night, "2026-08-15")
+	if _, err := svc.CheckOut(ctx, input(at(16, 5, 0))); err != nil {
+		t.Fatal(err)
+	}
+	check(at(16, 5, 1), &day, "2026-08-16")
+	if _, err := svc.CheckIn(ctx, input(at(16, 7, 30))); err != nil {
+		t.Fatalf("check-in after transition to regular shift: %v", err)
+	}
+	check(at(16, 7, 45), &day, "2026-08-16")
+	if out, err := svc.CheckOut(ctx, input(at(16, 16, 30))); err != nil || !out.EarlyLeave {
+		t.Fatalf("checkout for regular shift: %+v, %v", out, err)
+	}
+
+	long := domain.Shift{Code: "LONG", Name: "Panjang", StartTime: "22:00", EndTime: "21:00", CrossesMidnight: true, Active: true}
+	if err := shifts.CreateShift(ctx, &long); err != nil {
+		t.Fatal(err)
+	}
+	assign(long.ID, "2026-08-17")
+	assign(night.ID, "2026-08-18")
+	if _, err := svc.CheckIn(ctx, input(at(17, 22, 0))); err != nil {
+		t.Fatal(err)
+	}
+	check(at(18, 20, 59), &long, "2026-08-17")
+	check(at(18, 21, 59), &long, "2026-08-17")
+	check(at(18, 22, 0), &night, "2026-08-18")
+	if out, err := svc.CheckOut(ctx, input(at(18, 21, 0))); err != nil || out.EarlyLeave {
+		t.Fatalf("checkout during overlap: %+v, %v", out, err)
+	}
+	check(at(18, 21, 1), &night, "2026-08-18")
+	if _, err := svc.CheckIn(ctx, input(at(18, 21, 1))); err != nil {
+		t.Fatalf("check-in after overlap: %v", err)
+	}
+	check(at(19, 2, 0), &night, "2026-08-18")
+
+	records, err := svc.ListByDate(ctx, employee.ID, at(17, 12, 0), loc)
+	if err != nil || len(records) != 2 || records[1].Type != domain.AttendanceCheckOut || records[1].EarlyLeave {
+		t.Fatalf("history for overlapping shift: %+v, %v", records, err)
+	}
+	records, err = svc.ListByDate(ctx, employee.ID, at(18, 12, 0), loc)
+	if err != nil || len(records) != 1 || records[0].Type != domain.AttendanceCheckIn {
+		t.Fatalf("history for following overnight shift: %+v, %v", records, err)
 	}
 }
