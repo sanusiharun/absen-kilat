@@ -315,9 +315,15 @@ func openRosterSession(ctx context.Context, tx *sql.Tx, now time.Time, userID, f
 			return false, err
 		}
 		windowStart, windowEnd := start.Add(-buffer), end.Add(buffer)
-		if now.Before(windowStart) || !now.Before(windowEnd) {
+		// Sesi belum dimulai -> tidak relevan.
+		if now.Before(windowStart) {
 			continue
 		}
+		// Lewat jendela sesi BUKAN berarti sesi sudah tutup: pegawai bisa check-out
+		// terlambat (lembur). Keputusan buka/tutup diambil di bawah dari data absensi,
+		// bukan hanya dari jam — kalau tidak, unassign bisa menghapus penugasan saat
+		// sesi masih terbuka (temuan review PR #97).
+		_ = windowEnd
 
 		var count int
 		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM shift_assignments
@@ -345,6 +351,13 @@ func openRosterSession(ctx context.Context, tx *sql.Tx, now time.Time, userID, f
 			}
 		}
 
+		if now.Before(windowEnd) {
+			return true, nil // di dalam jendela sesi: sesi masih berjalan
+		}
+		// Di luar jendela: sesi tetap dianggap terbuka selama event terakhir sesi ini
+		// adalah check-in yang belum berpasangan check-out.
+		// Batas bawah memakai windowStart: check-in dini (sebelum start_time) juga
+		// milik sesi ini dan harus dihitung sebagai sesi terbuka.
 		open, err := lastRosterEventIsCheckIn(ctx, tx, userID, windowStart, now)
 		if err != nil || open {
 			return open, err

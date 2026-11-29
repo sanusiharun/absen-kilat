@@ -114,9 +114,51 @@ func TestRosterUnassignKeepsOpenNightShiftSQLite(t *testing.T) {
 	if _, err := attendance.CheckOut(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckOut, Now: checkOut, Location: loc}); err != nil {
 		t.Fatalf("morning checkout after rejected unassign: %v", err)
 	}
-	roster.now = func() time.Time { return checkOut.Add(time.Minute) }
+
+}
+
+// Guard unassign harus menolak penghapusan yang lewat end+2h selama sesi malam masih
+// terbuka (check-in belum berpasangan check-out). Regresi review PR #97 putaran 3.
+func TestRosterUnassignBeyondWindowKeepsOpenSessionSQLite(t *testing.T) {
+	ctx := context.Background()
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "night-beyond.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	users, shifts := repo.NewUserRepository(pool), repo.NewShiftRepository(pool)
+	user := addUser(t, users, "beyond@test.dev", domain.RoleEmployee)
+	shift := &domain.Shift{Code: "NIGHT2", Name: "Night 2", StartTime: "22:00", EndTime: "06:00", CrossesMidnight: true, Active: true}
+	if err := shifts.CreateShift(ctx, shift); err != nil {
+		t.Fatal(err)
+	}
+	roster := NewRosterService(shifts, users)
+	assignments, err := roster.AssignRoster(ctx, RosterInput{ShiftID: shift.ID, UserIDs: []string{user.ID}, StartDate: "2026-08-20", EndDate: "2026-08-20"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	attendance := NewAttendanceService(repo.NewAttendanceRepository(pool), nil, nil, 9, OfficeConfig{})
+	attendance.SetShiftProvider(shifts)
+	loc := time.FixedZone("WIB", 7*3600)
+
+	checkIn := time.Date(2026, 8, 20, 22, 5, 0, 0, loc)
+	if _, err := attendance.CheckIn(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckIn, Now: checkIn, Location: loc}); err != nil {
+		t.Fatal(err)
+	}
+	// 08:30 keesokan hari = lewat end (06:00) + buffer 2 jam, sesi STILL terbuka.
+	beyond := time.Date(2026, 8, 21, 8, 30, 0, 0, loc)
+	roster.now = func() time.Time { return beyond }
+	if err := roster.DeleteRoster(ctx, assignments[0].ID); !pkgerrors.IsConflict(err) {
+		t.Fatalf("unassign %s (lewat end+2h, sesi terbuka): got %v, want conflict", beyond, err)
+	}
+	// Check-out terlambat menutup sesi -> unassign boleh.
+	late := time.Date(2026, 8, 21, 8, 35, 0, 0, loc)
+	if _, err := attendance.CheckOut(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckOut, Now: late, Location: loc}); err != nil {
+		t.Fatalf("check-out terlambat: %v", err)
+	}
+	roster.now = func() time.Time { return late.Add(time.Minute) }
 	if err := roster.DeleteRoster(ctx, assignments[0].ID); err != nil {
-		t.Fatalf("unassign after checkout: %v", err)
+		t.Fatalf("unassign setelah sesi ditutup: %v", err)
 	}
 }
 
