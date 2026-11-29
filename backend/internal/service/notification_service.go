@@ -9,12 +9,13 @@ import (
 
 // NotificationService handles the Notifications feature.
 type NotificationService struct {
-	repo domain.NotificationRepository
+	repo  domain.NotificationRepository
+	prefs domain.NotificationPreferenceRepository
 }
 
 // NewNotificationService creates a NotificationService.
-func NewNotificationService(repo domain.NotificationRepository) *NotificationService {
-	return &NotificationService{repo: repo}
+func NewNotificationService(repo domain.NotificationRepository, prefs domain.NotificationPreferenceRepository) *NotificationService {
+	return &NotificationService{repo: repo, prefs: prefs}
 }
 
 // List returns a user's notifications, newest first.
@@ -45,4 +46,20 @@ func (s *NotificationService) Create(ctx context.Context, userID, title, body st
 		return nil, err
 	}
 	return n, nil
+}
+
+// ReminderPreference returns whether a user has enabled the attendance
+// reminder notification (default disabled).
+func (s *NotificationService) ReminderPreference(ctx context.Context, userID string) (bool, error) {
+	pref, err := s.prefs.Get(ctx, userID)
+	if err != nil {
+		return false, err
+	}
+	return pref.ReminderEnabled, nil
+}
+
+// SetReminderPreference enables or disables the attendance reminder
+// notification for a user.
+func (s *NotificationService) SetReminderPreference(ctx context.Context, userID string, enabled bool) error {
+	return s.prefs.SetReminderEnabled(ctx, userID, enabled)
 }

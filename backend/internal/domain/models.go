@@ -322,3 +322,21 @@ type NotificationRepository interface {
 	// UnreadCount returns how many notifications a user has not read.
 	UnreadCount(ctx context.Context, userID string) (int, error)
 }
+
+// NotificationPreference is a user's opt-in setting for the attendance
+// reminder notification. Absence of a row means the reminder is disabled
+// (default NONAKTIF) for that user.
+type NotificationPreference struct {
+	UserID          string
+	ReminderEnabled bool
+	UpdatedAt       time.Time
+}
+
+// NotificationPreferenceRepository persists per-user reminder preferences.
+type NotificationPreferenceRepository interface {
+	// Get returns the user's preference. If no row exists, it returns the
+	// default (ReminderEnabled=false) without error.
+	Get(ctx context.Context, userID string) (*NotificationPreference, error)
+	// SetReminderEnabled upserts the user's reminder preference.
+	SetReminderEnabled(ctx context.Context, userID string, enabled bool) error
+}

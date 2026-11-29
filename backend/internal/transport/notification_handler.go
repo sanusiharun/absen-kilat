@@ -2,6 +2,7 @@ package transport
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -15,6 +16,8 @@ type notificationService interface {
 	List(ctx context.Context, userID string) ([]domain.Notification, error)
 	UnreadCount(ctx context.Context, userID string) (int, error)
 	MarkRead(ctx context.Context, userID, id string) error
+	ReminderPreference(ctx context.Context, userID string) (bool, error)
+	SetReminderPreference(ctx context.Context, userID string, enabled bool) error
 }
 
 // NotificationHandler wires notification endpoints onto an authenticated router.
@@ -33,6 +36,8 @@ func (h *NotificationHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/notifications/unread-count", h.unreadCount)
 	r.Post("/notifications/{id}/read", h.markRead)
 	r.Post("/notifications/read-all", h.markReadAll)
+	r.Get("/notifications/preferences", h.getPreferences)
+	r.Put("/notifications/preferences", h.setPreferences)
 }
 
 func (h *NotificationHandler) list(w http.ResponseWriter, r *http.Request) {
@@ -72,6 +77,32 @@ func (h *NotificationHandler) markReadAll(w http.ResponseWriter, r *http.Request
 		return
 	}
 	httpx.WriteOK(w, map[string]bool{"ok": true})
+}
+
+func (h *NotificationHandler) getPreferences(w http.ResponseWriter, r *http.Request) {
+	userID := UserIDFromContext(r.Context())
+	enabled, err := h.svc.ReminderPreference(r.Context(), userID)
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	httpx.WriteOK(w, map[string]bool{"reminder_enabled": enabled})
+}
+
+func (h *NotificationHandler) setPreferences(w http.ResponseWriter, r *http.Request) {
+	userID := UserIDFromContext(r.Context())
+	var body struct {
+		ReminderEnabled *bool `json:"reminder_enabled"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.ReminderEnabled == nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
+		return
+	}
+	if err := h.svc.SetReminderPreference(r.Context(), userID, *body.ReminderEnabled); err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	httpx.WriteOK(w, map[string]bool{"reminder_enabled": *body.ReminderEnabled})
 }
 
 // notificationResponse is the wire representation of a notification.
