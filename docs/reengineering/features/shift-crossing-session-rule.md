@@ -23,6 +23,23 @@ pada perhitungan absensi berbasis shift.
    `CHECK (status IN ('on_time','late'))` oleh migrasi 001; early-leave adalah flag turunan
    (`Attendance.EarlyLeave`) yang dihitung memakai sesi asal baris check-out.
 
+## Klarifikasi batas jendela (keputusan owner, 2026-11-29)
+
+Batas `windowEnd` bersifat **mengikat dan keras** — bukan sekadar preferensi pencocokan:
+
+- Check-out yang jatuh **di luar** `windowEnd` **TIDAK dipasangkan** ke sesi asal. Contoh baku:
+  shift 22:00–06:00, check-in 22:05, check-out **08:30** (`windowEnd = 08:00`) ⇒ check-out ditolak
+  sebagai pasangan; sesi tetap **terbuka** dan **ditandai butuh tindakan** (tidak ditutup diam-diam,
+  tidak menyerap baris tanggal berikutnya).
+- Alasan: tanpa batas keras, check-out berhari-hari kemudian akan masuk ke sesi lama dan merusak
+  atribusi hari kalender berikutnya (melanggar aturan 3 dan 4).
+- Konsekuensi pengujian wajib (DB nyata): (a) check-out 06:10 (dalam jendela) → pasangan utuh di
+  tanggal anchor; (b) check-out 08:30 (lewat jendela, sesi terbuka) → **ditolak** dan sesi tetap
+  terbuka + bertanda; (c) pembacaan tanggal setelahnya tidak menampilkan baris sesi malam.
+- Reviewer: nilailah implementasi terhadap teks aturan ini, bukan terhadap preferensi lain. Temuan
+  yang menuntut pemasangan di luar `windowEnd` bertentangan dengan keputusan owner dan bukan blocker
+  yang sah.
+
 Konsekuensi pengujian: setiap aturan di atas wajib punya tes yang memakai DB nyata (bukan fake),
-terutama skenario dua shift malam berturut-turut, transisi sesi malam → shift biasa, dan pembacaan
-ulang setelah check-out.
+terutama skenario dua shift malam berturut-turut, transisi sesi malam → shift biasa, pembacaan
+ulang setelah check-out, dan batas `windowEnd` di atas.
