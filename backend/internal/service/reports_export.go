@@ -155,17 +155,23 @@ func WriteAttendanceCSV(w io.Writer, rows []ExportRow) error {
 		return fmt.Errorf("reports.WriteAttendanceCSV: header: %w", err)
 	}
 	for _, r := range rows {
-		if err := cw.Write([]string{
-			sanitizeCSVCell(r.Date), sanitizeCSVCell(r.NIP), sanitizeCSVCell(r.Name),
-			sanitizeCSVCell(r.Email), sanitizeCSVCell(r.Type), sanitizeCSVCell(r.Status),
-			sanitizeCSVCell(r.ApprovalStatus), sanitizeCSVCell(r.Source),
-			sanitizeCSVCell(r.Device), sanitizeCSVCell(r.IPAddress), sanitizeCSVCell(r.DistanceM),
-		}); err != nil {
+		values := r.values()
+		for i, value := range values {
+			values[i] = sanitizeCSVCell(value)
+		}
+		if err := cw.Write(values); err != nil {
 			return fmt.Errorf("reports.WriteAttendanceCSV: row: %w", err)
 		}
 	}
 	cw.Flush()
 	return cw.Error()
+}
+
+func (r ExportRow) values() []string {
+	return []string{
+		r.Date, r.NIP, r.Name, r.Email, r.Type, r.Status,
+		r.ApprovalStatus, r.Source, r.Device, r.IPAddress, r.DistanceM,
+	}
 }
 
 // sanitizeCSVCell menetralkan CSV formula injection (OWASP): sel yang dimulai
