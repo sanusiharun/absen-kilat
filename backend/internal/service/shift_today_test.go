@@ -180,3 +180,78 @@ func TestShiftToday(t *testing.T) {
 		t.Fatalf("history for following overnight shift: %+v, %v", records, err)
 	}
 }
+
+// erroringShiftProvider simulates a repo-level failure (e.g. connection
+// reset), distinct from the normal "no assignment" case where the repo call
+// succeeds with an empty/typed result.
+type erroringShiftProvider struct {
+	assignmentsErr error
+	findErr        error
+}
+
+func (p erroringShiftProvider) AssignmentsForUser(context.Context, string, string, string) ([]domain.ShiftAssignment, error) {
+	if p.assignmentsErr != nil {
+		return nil, p.assignmentsErr
+	}
+	return []domain.ShiftAssignment{{ShiftID: "any"}}, nil
+}
+
+func (p erroringShiftProvider) FindShiftByID(context.Context, string) (*domain.Shift, error) {
+	return nil, p.findErr
+}
+
+// A real shift-repo failure (AssignmentsForUser or FindShiftByID returning a
+// non-ErrShiftNotFound error) must propagate out of ShiftToday, never be
+// swallowed into a "no shift scheduled" 200.
+func TestShiftToday_RepoErrorPropagates(t *testing.T) {
+	ctx := context.Background()
+	loc := time.FixedZone("WIB", 7*3600)
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "shift-today-err.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	dbErr := errors.New("db: connection reset")
+	for _, tc := range []struct {
+		name string
+		prov erroringShiftProvider
+	}{
+		{"AssignmentsForUser fails", erroringShiftProvider{assignmentsErr: dbErr}},
+		{"FindShiftByID fails", erroringShiftProvider{findErr: dbErr}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := NewAttendanceService(repo.NewAttendanceRepository(pool), nil, nil, 9, OfficeConfig{})
+			svc.SetShiftProvider(tc.prov)
+
+			shift, date, err := svc.ShiftToday(ctx, "u1", time.Date(2026, 8, 14, 9, 0, 0, 0, loc).UTC(), loc)
+			if err == nil {
+				t.Fatalf("got shift=%+v date=%q err=nil, want the repo error propagated", shift, date)
+			}
+			if !errors.Is(err, dbErr) {
+				t.Fatalf("err=%v, want it to wrap %v", err, dbErr)
+			}
+		})
+	}
+}
+
+// FindShiftByID returning domain.ErrShiftNotFound is a normal business
+// outcome (stale assignment pointing at a deleted shift), not a repo
+// failure: it must not propagate as an error.
+func TestShiftToday_ShiftNotFoundIsNotAnError(t *testing.T) {
+	ctx := context.Background()
+	loc := time.FixedZone("WIB", 7*3600)
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "shift-today-notfound.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	svc := NewAttendanceService(repo.NewAttendanceRepository(pool), nil, nil, 9, OfficeConfig{})
+	svc.SetShiftProvider(erroringShiftProvider{findErr: domain.ErrShiftNotFound})
+
+	shift, date, err := svc.ShiftToday(ctx, "u1", time.Date(2026, 8, 14, 9, 0, 0, 0, loc).UTC(), loc)
+	if err != nil || shift != nil || date != "" {
+		t.Fatalf("got shift=%+v date=%q err=%v, want nil shift/date, no error", shift, date, err)
+	}
+}

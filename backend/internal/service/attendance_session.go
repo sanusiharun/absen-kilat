@@ -58,20 +58,43 @@ func (d *attendanceDay) resolveCrossingSession(at time.Time, requireCheckIn bool
 	return best
 }
 
-func (s *AttendanceService) loadAttendanceDay(ctx context.Context, userID string, at time.Time, loc *time.Location, history bool) (*attendanceDay, error) {
+// loadAttendanceDay assembles the user's attendance day. propagateShiftErr
+// controls what happens on a real shift-repo failure (not a plain "no
+// shift" outcome): recording attendance (CheckIn/CheckOut) must stay
+// fail-open and fall back to CUTOFF_HOUR per TestShiftProviderErrorFallsBackToCutoff,
+// while a pure shift query (ShiftToday) must fail closed so the caller sees
+// a 500 instead of a misleading empty schedule.
+func (s *AttendanceService) loadAttendanceDay(ctx context.Context, userID string, at time.Time, loc *time.Location, history, propagateShiftErr bool) (*attendanceDay, error) {
+	shiftOn := func(d time.Time) (*domain.Shift, error) {
+		sh, err := s.shiftOnDate(ctx, userID, d)
+		if err != nil && !propagateShiftErr {
+			return nil, nil
+		}
+		return sh, err
+	}
 	local := at.In(loc)
 	date := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, loc)
-	day := &attendanceDay{shift: s.shiftOnDate(ctx, userID, date)}
+	todayShift, err := shiftOn(date)
+	if err != nil {
+		return nil, err
+	}
+	day := &attendanceDay{shift: todayShift}
 	first, last := date, date
 	if s.shifts != nil {
 		// A late end plus its buffer can reach two dates after the anchor.
 		// An early start can open the next anchor's window on this date.
-		next := s.shiftOnDate(ctx, userID, date.AddDate(0, 0, 2))
+		next, err := shiftOn(date.AddDate(0, 0, 2))
+		if err != nil {
+			return nil, err
+		}
 		for offset := 1; offset >= -2; offset-- {
 			anchor := date.AddDate(0, 0, offset)
 			shift := day.shift
 			if offset != 0 {
-				shift = s.shiftOnDate(ctx, userID, anchor)
+				shift, err = shiftOn(anchor)
+				if err != nil {
+					return nil, err
+				}
 			}
 			session := newShiftSession(anchor, shift, next)
 			next = shift

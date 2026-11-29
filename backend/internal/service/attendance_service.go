@@ -91,7 +91,7 @@ func (s *AttendanceService) SetShiftProvider(p shiftProvider) { s.shifts = p }
 // radius with a photo at an office/client location it is auto-approved.
 func (s *AttendanceService) CheckIn(ctx context.Context, in AttendanceInput) (*domain.Attendance, error) {
 	now, loc := resolveNow(in)
-	day, err := s.loadAttendanceDay(ctx, in.UserID, now, loc, false)
+	day, err := s.loadAttendanceDay(ctx, in.UserID, now, loc, false, false)
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +139,7 @@ func (s *AttendanceService) CheckIn(ctx context.Context, in AttendanceInput) (*d
 // CheckOut records a check-out, requiring a prior check-in on the same day.
 func (s *AttendanceService) CheckOut(ctx context.Context, in AttendanceInput) (*domain.Attendance, error) {
 	now, loc := resolveNow(in)
-	day, err := s.loadAttendanceDay(ctx, in.UserID, now, loc, false)
+	day, err := s.loadAttendanceDay(ctx, in.UserID, now, loc, false, false)
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +213,7 @@ type TodayState struct {
 
 // Today returns the day state and records for the user.
 func (s *AttendanceService) Today(ctx context.Context, userID string, now time.Time, loc *time.Location) (*TodayState, error) {
-	day, err := s.loadAttendanceDay(ctx, userID, now, loc, false)
+	day, err := s.loadAttendanceDay(ctx, userID, now, loc, false, false)
 	if err != nil {
 		return nil, err
 	}
@@ -232,7 +232,7 @@ func (s *AttendanceService) Today(ctx context.Context, userID string, now time.T
 
 // ListByDate returns attendance attributed to the requested local date.
 func (s *AttendanceService) ListByDate(ctx context.Context, userID string, date time.Time, loc *time.Location) ([]domain.Attendance, error) {
-	day, err := s.loadAttendanceDay(ctx, userID, date, loc, true)
+	day, err := s.loadAttendanceDay(ctx, userID, date, loc, true, false)
 	if err != nil {
 		return nil, err
 	}
@@ -276,7 +276,7 @@ func isEarlyLeave(shift *domain.Shift, session *shiftSession, local time.Time) b
 // ShiftToday returns an ongoing overnight shift or the shift scheduled for
 // the local calendar day, together with its starting date.
 func (s *AttendanceService) ShiftToday(ctx context.Context, userID string, now time.Time, loc *time.Location) (*domain.Shift, string, error) {
-	day, err := s.loadAttendanceDay(ctx, userID, now, loc, false)
+	day, err := s.loadAttendanceDay(ctx, userID, now, loc, false, true)
 	if err != nil {
 		return nil, "", err
 	}
@@ -290,23 +290,35 @@ func (s *AttendanceService) ShiftToday(ctx context.Context, userID string, now t
 }
 
 // shiftOnDate mengembalikan shift yang ditugaskan pada tanggal lokal
-// tertentu, apa adanya (termasuk yang lintas tengah malam). nil bila tidak
-// ada penugasan, penugasan lebih dari satu (bentrok belum diatur — lihat
-// domain.ShiftRepository), shift nonaktif, atau data shift tidak terbaca.
-func (s *AttendanceService) shiftOnDate(ctx context.Context, userID string, day time.Time) *domain.Shift {
+// tertentu, apa adanya (termasuk yang lintas tengah malam). Shift nil (tanpa
+// error) berarti kondisi bisnis normal: tidak ada penugasan, penugasan lebih
+// dari satu (bentrok belum diatur — lihat domain.ShiftRepository), shift
+// nonaktif, atau shift tidak ditemukan (domain.ErrShiftNotFound). Error
+// repo asli (bukan ErrShiftNotFound) dikembalikan apa adanya agar caller
+// tidak keliru menganggap kegagalan DB sebagai "tidak ada shift".
+func (s *AttendanceService) shiftOnDate(ctx context.Context, userID string, day time.Time) (*domain.Shift, error) {
 	if s.shifts == nil {
-		return nil
+		return nil, nil
 	}
 	d := day.Format("2006-01-02")
 	asg, err := s.shifts.AssignmentsForUser(ctx, userID, d, d)
-	if err != nil || len(asg) != 1 {
-		return nil
+	if err != nil {
+		return nil, err
+	}
+	if len(asg) != 1 {
+		return nil, nil
 	}
 	sh, err := s.shifts.FindShiftByID(ctx, asg[0].ShiftID)
-	if err != nil || sh == nil || !sh.Active {
-		return nil
+	if err != nil {
+		if err == domain.ErrShiftNotFound {
+			return nil, nil
+		}
+		return nil, err
 	}
-	return sh
+	if sh == nil || !sh.Active {
+		return nil, nil
+	}
+	return sh, nil
 }
 
 // clockOnDate menempelkan jam "HH:MM" ke tanggal lokal yang diberikan.
