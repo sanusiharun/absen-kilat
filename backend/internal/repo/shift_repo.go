@@ -170,6 +170,57 @@ func (r *ShiftRepository) AssignmentsForUser(ctx context.Context, userID, from, 
 	return out, rows.Err()
 }
 
+// ListAssignments mengembalikan penugasan roster dengan nama shift dan
+// pegawai yang sudah di-join, disaring opsional per shift/user dan beririsan
+// dengan [from, to] bila diisi (string kosong = tidak membatasi sisi itu).
+func (r *ShiftRepository) ListAssignments(ctx context.Context, shiftID, userID, from, to string) ([]domain.RosterEntry, error) {
+	rows, err := r.db.QueryContext(ctx,
+		`SELECT a.id, a.shift_id, COALESCE(a.user_id,''), a.start_date, a.end_date, a.source,
+		        a.created_by, a.created_at, s.code, s.name, COALESCE(u.name,'')
+		   FROM shift_assignments a
+		   JOIN shifts s ON s.id = a.shift_id
+		   LEFT JOIN users u ON u.id = a.user_id
+		  WHERE (? = '' OR a.shift_id = ?)
+		    AND (? = '' OR a.user_id = ?)
+		    AND (? = '' OR a.end_date >= ?)
+		    AND (? = '' OR a.start_date <= ?)
+		  ORDER BY a.start_date, s.code`,
+		shiftID, shiftID, userID, userID, from, from, to, to)
+	if err != nil {
+		return nil, fmt.Errorf("shift.ListAssignments: %w", err)
+	}
+	defer rows.Close()
+
+	var out []domain.RosterEntry
+	for rows.Next() {
+		var e domain.RosterEntry
+		var createdAt string
+		if err := rows.Scan(&e.ID, &e.ShiftID, &e.UserID, &e.StartDate, &e.EndDate, &e.Source,
+			&e.CreatedBy, &createdAt, &e.ShiftCode, &e.ShiftName, &e.UserName); err != nil {
+			return nil, fmt.Errorf("shift.ListAssignments: scan: %w", err)
+		}
+		e.CreatedAt, _ = time.Parse(time.RFC3339, createdAt)
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+// DeleteAssignment menghapus satu baris penugasan roster (unassign).
+func (r *ShiftRepository) DeleteAssignment(ctx context.Context, id string) error {
+	res, err := r.db.ExecContext(ctx, `DELETE FROM shift_assignments WHERE id = ?`, id)
+	if err != nil {
+		return fmt.Errorf("shift.DeleteAssignment: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("shift.DeleteAssignment: rows affected: %w", err)
+	}
+	if n == 0 {
+		return domain.ErrAssignmentNotFound
+	}
+	return nil
+}
+
 func nullable(s string) any {
 	if s == "" {
 		return nil

@@ -33,6 +33,15 @@ type ShiftAssignment struct {
 	CreatedAt time.Time
 }
 
+// RosterEntry adalah ShiftAssignment dengan nama shift dan pegawai yang sudah
+// di-join, dipakai khusus untuk tampilan roster admin (GET /admin/roster).
+type RosterEntry struct {
+	ShiftAssignment
+	ShiftCode string
+	ShiftName string
+	UserName  string
+}
+
 // ShiftRepository menyimpan shift dan penugasannya.
 type ShiftRepository interface {
 	CreateShift(ctx context.Context, s *Shift) error
@@ -42,9 +51,14 @@ type ShiftRepository interface {
 	// CreateAssignment menyimpan penugasan apa adanya. Aturan penolakan rentang
 	// bertumpuk sengaja TIDAK diterapkan: proposal shift-247-s1s2 §3 menyatakan
 	// aturan bentrok belum disetujui owner, sehingga menebaknya = mengarang aturan
-	// bisnis. Validasi bentrok menyusul di roster (#65) setelah keputusan owner.
+	// bisnis. Roster (#65) mewarisi keputusan yang sama sampai owner memutuskan.
 	CreateAssignment(ctx context.Context, a *ShiftAssignment) error
 	AssignmentsForUser(ctx context.Context, userID, from, to string) ([]ShiftAssignment, error)
+	// ListAssignments mengembalikan penugasan untuk roster admin, disaring
+	// opsional per shift/user dan beririsan dengan [from, to] bila diisi.
+	ListAssignments(ctx context.Context, shiftID, userID, from, to string) ([]RosterEntry, error)
+	// DeleteAssignment menghapus satu baris penugasan (unassign dari roster).
+	DeleteAssignment(ctx context.Context, id string) error
 }
 
 // ErrShiftNotFound dikembalikan bila shift tidak ada.
@@ -53,3 +67,6 @@ var ErrShiftNotFound = fmt.Errorf("shift tidak ditemukan")
 // ErrShiftCodeExists dikembalikan bila kode shift sudah dipakai (tanpa memandang
 // huruf besar/kecil).
 var ErrShiftCodeExists = fmt.Errorf("kode shift sudah dipakai")
+
+// ErrAssignmentNotFound dikembalikan bila penugasan roster tidak ada.
+var ErrAssignmentNotFound = fmt.Errorf("penugasan roster tidak ditemukan")

@@ -119,6 +119,10 @@ func main() {
 	shiftHandler := transport.NewShiftHandler(shiftSvc)
 	attendanceSvc.SetShiftProvider(shiftRepo)
 
+	// Roster (EPIC #60 S5): penugasan shift bulk per rentang tanggal.
+	rosterSvc := service.NewRosterService(shiftRepo, userRepo)
+	rosterHandler := transport.NewRosterHandler(rosterSvc)
+
 	// Access control: menu registry lives in code (internal/authz), assignments
 	// in the database (role template + per-user overrides).
 	accessRepo := repo.NewAccessRepository(pool)
@@ -209,6 +213,7 @@ func main() {
 				overtimeHandler.RegisterAdminRoutes(r)
 				projectHandler.RegisterAdminRoutes(r)
 				shiftHandler.RegisterRoutes(r)
+				rosterHandler.RegisterRoutes(r)
 				accessHandler.RegisterAdminRoutes(r)
 			})
 

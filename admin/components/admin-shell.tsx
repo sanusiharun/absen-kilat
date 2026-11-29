@@ -36,6 +36,7 @@ const MENU_ICONS: Record<string, IconName> = {
   laporan: "chart-bar",
   lokasi: "map-pin",
   shift: "clock",
+  roster: "calendar",
   device: "device",
   cuti: "calendar",
   lembur: "calendar-check",
