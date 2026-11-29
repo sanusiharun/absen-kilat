@@ -1,0 +1,89 @@
+package service
+
+import (
+	"archive/zip"
+	"encoding/xml"
+	"io"
+)
+
+const spreadsheetNS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+const relationshipNS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+const packageRelationshipNS = "http://schemas.openxmlformats.org/package/2006/relationships"
+
+// WriteAttendanceXLSX writes a single-sheet workbook with the CSV column layout.
+func WriteAttendanceXLSX(w io.Writer, rows []ExportRow) error {
+	book := zip.NewWriter(w)
+	parts := []struct{ path, content string }{
+		{"[Content_Types].xml", `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+</Types>`},
+		{"_rels/.rels", `<Relationships xmlns="` + packageRelationshipNS + `">
+<Relationship Id="rId1" Type="` + relationshipNS + `/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`},
+		{"xl/workbook.xml", `<workbook xmlns="` + spreadsheetNS + `" xmlns:r="` + relationshipNS + `">
+<sheets><sheet name="Kehadiran" sheetId="1" r:id="rId1"/></sheets>
+</workbook>`},
+		{"xl/_rels/workbook.xml.rels", `<Relationships xmlns="` + packageRelationshipNS + `">
+<Relationship Id="rId1" Type="` + relationshipNS + `/worksheet" Target="worksheets/sheet1.xml"/>
+</Relationships>`},
+	}
+	for _, part := range parts {
+		entry, err := book.Create(part.path)
+		if err != nil {
+			return err
+		}
+		if _, err := io.WriteString(entry, part.content); err != nil {
+			return err
+		}
+	}
+	sheet, err := book.Create("xl/worksheets/sheet1.xml")
+	if err != nil {
+		return err
+	}
+	if err := writeAttendanceSheet(sheet, rows); err != nil {
+		return err
+	}
+	return book.Close()
+}
+
+type attendanceXLSXCell struct {
+	Type string `xml:"t,attr"`
+	Text struct {
+		Space string `xml:"xml:space,attr"`
+		Value string `xml:",chardata"`
+	} `xml:"is>t"`
+}
+
+func writeAttendanceSheet(w io.Writer, rows []ExportRow) error {
+	if _, err := io.WriteString(w, `<worksheet xmlns="`+spreadsheetNS+`"><sheetData>`); err != nil {
+		return err
+	}
+	encoder := xml.NewEncoder(w)
+	row := struct {
+		XMLName xml.Name             `xml:"row"`
+		Cells   []attendanceXLSXCell `xml:"c"`
+	}{Cells: make([]attendanceXLSXCell, len(AttendanceCSVHeader))}
+	for i := range row.Cells {
+		// Inline strings keep identifiers and formula-looking input as literal text.
+		row.Cells[i].Type = "inlineStr"
+		row.Cells[i].Text.Space = "preserve"
+	}
+	writeRow := func(values []string) error {
+		for i, value := range values {
+			row.Cells[i].Text.Value = value
+		}
+		return encoder.Encode(row)
+	}
+	if err := writeRow(AttendanceCSVHeader); err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if err := writeRow(r.values()); err != nil {
+			return err
+		}
+	}
+	_, err := io.WriteString(w, "</sheetData></worksheet>")
+	return err
+}
