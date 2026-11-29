@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,8 +37,8 @@ func TestRosterBulkSQLite(t *testing.T) {
 
 	svc := NewRosterService(shifts, users)
 	input := RosterInput{ShiftID: shift.ID, UserIDs: []string{first.ID, second.ID}, StartDate: "2026-08-10", EndDate: "2026-08-10"}
-	if _, err := svc.AssignRoster(ctx, input); err == nil {
-		t.Fatal("expected the second insert to fail")
+	if _, err := svc.AssignRoster(ctx, input); err == nil || !strings.Contains(err.Error(), "second insert rejected") {
+		t.Fatalf("expected the second insert to fail via trigger, got %v", err)
 	}
 	if rows, err := svc.ListRoster(ctx, "", "", "", ""); err != nil || len(rows) != 0 {
 		t.Fatalf("failed batch left rows: %+v, err=%v", rows, err)
@@ -97,14 +98,18 @@ func TestRosterUnassignKeepsOpenNightShiftSQLite(t *testing.T) {
 	attendance := NewAttendanceService(repo.NewAttendanceRepository(pool), nil, nil, 9, OfficeConfig{})
 	attendance.SetShiftProvider(shifts)
 	loc := time.FixedZone("WIB", 7*3600)
-	checkIn := time.Date(2026, 8, 14, 22, 5, 0, 0, loc)
+	// Exercise the inclusive opening boundary with the fractional timestamp
+	// produced by the real attendance writer.
+	checkIn := time.Date(2026, 8, 14, 20, 0, 0, 500_000_000, loc)
 	checkOut := time.Date(2026, 8, 15, 6, 30, 0, 0, loc)
 	if _, err := attendance.CheckIn(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckIn, Now: checkIn, Location: loc}); err != nil {
 		t.Fatal(err)
 	}
-	roster.now = func() time.Time { return checkOut.Add(-time.Minute) }
-	if err := roster.DeleteRoster(ctx, assignments[0].ID); !pkgerrors.IsConflict(err) {
-		t.Fatalf("unassign while open: got %v, want conflict", err)
+	for _, now := range []time.Time{checkIn, checkOut.Add(-time.Minute)} {
+		roster.now = func() time.Time { return now }
+		if err := roster.DeleteRoster(ctx, assignments[0].ID); !pkgerrors.IsConflict(err) {
+			t.Fatalf("unassign at %s while open: got %v, want conflict", now, err)
+		}
 	}
 	if _, err := attendance.CheckOut(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckOut, Now: checkOut, Location: loc}); err != nil {
 		t.Fatalf("morning checkout after rejected unassign: %v", err)

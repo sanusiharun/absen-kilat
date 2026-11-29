@@ -345,20 +345,48 @@ func openRosterSession(ctx context.Context, tx *sql.Tx, now time.Time, userID, f
 			}
 		}
 
-		// Use the last event: an earlier checkout cannot close a later check-in.
-		var kind string
-		err = tx.QueryRowContext(ctx, `SELECT type FROM attendances
-			WHERE user_id = ? AND occurred_at >= ? AND occurred_at <= ?
-			ORDER BY occurred_at DESC, CASE type WHEN 'check_out' THEN 0 ELSE 1 END
-			LIMIT 1`, userID, fmtTime(windowStart.UTC()), fmtTime(now.UTC())).Scan(&kind)
-		if err != nil && err != sql.ErrNoRows {
-			return false, err
-		}
-		if kind == string(domain.AttendanceCheckIn) {
-			return true, nil
+		open, err := lastRosterEventIsCheckIn(ctx, tx, userID, windowStart, now)
+		if err != nil || open {
+			return open, err
 		}
 	}
 	return false, nil
+}
+
+func lastRosterEventIsCheckIn(ctx context.Context, tx *sql.Tx, userID string, start, now time.Time) (bool, error) {
+	// Prefilter by whole UTC seconds using the indexed column. RFC3339Nano
+	// omits trailing zeroes, so strings within a second can sort out of order.
+	const secondLayout = "2006-01-02T15:04:05"
+	rows, err := tx.QueryContext(ctx, `SELECT type, occurred_at FROM attendances
+		WHERE user_id = ? AND occurred_at >= ? AND occurred_at < ?`,
+		userID, start.UTC().Format(secondLayout), now.UTC().Add(time.Second).Format(secondLayout))
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+
+	var latest time.Time
+	var checkedIn bool
+	for rows.Next() {
+		var kind, timestamp string
+		if err := rows.Scan(&kind, &timestamp); err != nil {
+			return false, err
+		}
+		occurredAt, err := time.Parse(time.RFC3339Nano, timestamp)
+		if err != nil {
+			return false, err
+		}
+		if occurredAt.Before(start) || occurredAt.After(now) || occurredAt.Before(latest) {
+			continue
+		}
+		// When timestamps tie, an open check-in takes precedence.
+		if occurredAt.After(latest) {
+			checkedIn = false
+		}
+		latest = occurredAt
+		checkedIn = checkedIn || kind == string(domain.AttendanceCheckIn)
+	}
+	return checkedIn, rows.Err()
 }
 
 func nullable(s string) any {

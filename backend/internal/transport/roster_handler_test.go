@@ -166,6 +166,14 @@ func TestRosterHandler_DeleteMapsNotFound(t *testing.T) {
 	}
 }
 
+func TestRosterHandler_DeleteMapsOpenSessionConflict(t *testing.T) {
+	svc := &fakeRosterService{err: pkgerrors.ConflictMessage("roster", "id", "a1", domain.ErrAssignmentSessionOpen.Error())}
+	rec := doRoster(t, rosterRouter(svc), http.MethodDelete, "/admin/roster/a1", "")
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), domain.ErrAssignmentSessionOpen.Error()) {
+		t.Fatalf("open overnight session: got %d (%s), want 409 with session error", rec.Code, rec.Body)
+	}
+}
+
 type rosterTestTokenParser struct{}
 
 func (rosterTestTokenParser) ParseAccessToken(token string) (string, error) { return token, nil }

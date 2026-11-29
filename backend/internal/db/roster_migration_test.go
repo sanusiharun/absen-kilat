@@ -20,9 +20,11 @@ func TestRosterPermissionsFreshAndUpgrade(t *testing.T) {
 			defer pool.Close()
 			access := repo.NewAccessRepository(pool)
 			if path == "upgrade" {
-				// Simulate an installation already seeded before roster was available.
-				if _, err := pool.ExecContext(ctx, `INSERT INTO access_seed VALUES (1, datetime('now'));
-					DELETE FROM role_permissions WHERE permission_key LIKE 'menu.roster.%';
+				if seeded, err := access.SeedDefaults(ctx); err != nil || !seeded {
+					t.Fatalf("SeedDefaults before upgrade = %v, %v", seeded, err)
+				}
+				// Reconstruct the pre-roster permission state with the seed marker and other grants intact.
+				if _, err := pool.ExecContext(ctx, `DELETE FROM role_permissions WHERE permission_key LIKE 'menu.roster.%';
 					DELETE FROM schema_migrations WHERE version = '020_seed_roster_permissions.sql';`); err != nil {
 					t.Fatal(err)
 				}
