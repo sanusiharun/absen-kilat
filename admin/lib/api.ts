@@ -155,10 +155,10 @@ async function errorMessage(res: Response): Promise<string> {
   return `Request failed (${res.status})`;
 }
 
-export async function api<T = unknown>(
+export async function apiResponse(
   path: string,
   options: RequestInit & { auth?: boolean } = {}
-): Promise<T> {
+): Promise<Response> {
   const useAuth = options.auth !== false;
 
   // Perbarui lebih dulu kalau access token hampir habis, supaya user tidak
@@ -182,5 +182,13 @@ export async function api<T = unknown>(
   }
 
   if (!res.ok) throw new Error(await errorMessage(res));
+  return res;
+}
+
+export async function api<T = unknown>(
+  path: string,
+  options: RequestInit & { auth?: boolean } = {}
+): Promise<T> {
+  const res = await apiResponse(path, options);
   return (await res.json()).data;
 }

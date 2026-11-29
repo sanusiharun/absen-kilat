@@ -65,6 +65,9 @@ func (h *AccessHandler) myPermissions(w http.ResponseWriter, r *http.Request) {
 
 	menus := make([]menuAccess, 0, len(authz.Menus()))
 	for _, m := range authz.Menus() {
+		if m.Key == "roster" && !roleIn(u.Role, rosterRoles) {
+			continue
+		}
 		if !set.Has(authz.Permission(m.Key, authz.ActionView)) {
 			continue
 		}

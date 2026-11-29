@@ -136,6 +136,100 @@ func TestShiftRepository_AssignmentInvalidRangeRejected(t *testing.T) {
 	}
 }
 
+// ListAssignments (roster #65) mengembalikan penugasan dengan nama shift dan
+// pegawai yang sudah di-join, disaring per shift/user dan jendela tanggal.
+func TestShiftRepository_ListAssignmentsJoinsAndFilters(t *testing.T) {
+	ctx := context.Background()
+	sr, ur, _ := newShiftRepo(t)
+
+	u1 := &domain.User{Email: "roster1@test.dev", Name: "Budi", PasswordHash: "x", Role: domain.RoleEmployee}
+	u2 := &domain.User{Email: "roster2@test.dev", Name: "Sari", PasswordHash: "x", Role: domain.RoleEmployee}
+	if err := ur.Create(ctx, u1); err != nil {
+		t.Fatalf("create u1: %v", err)
+	}
+	if err := ur.Create(ctx, u2); err != nil {
+		t.Fatalf("create u2: %v", err)
+	}
+	s1 := &domain.Shift{Code: "PAGI", Name: "Shift Pagi", StartTime: "08:00", EndTime: "16:00", Active: true}
+	s2 := &domain.Shift{Code: "MALAM", Name: "Shift Malam", StartTime: "22:00", EndTime: "06:00", CrossesMidnight: true, Active: true}
+	if err := sr.CreateShift(ctx, s1); err != nil {
+		t.Fatalf("CreateShift s1: %v", err)
+	}
+	if err := sr.CreateShift(ctx, s2); err != nil {
+		t.Fatalf("CreateShift s2: %v", err)
+	}
+
+	if err := sr.CreateAssignment(ctx, &domain.ShiftAssignment{ShiftID: s1.ID, UserID: u1.ID, StartDate: "2026-12-01", EndDate: "2026-12-10"}); err != nil {
+		t.Fatalf("CreateAssignment u1: %v", err)
+	}
+	if err := sr.CreateAssignment(ctx, &domain.ShiftAssignment{ShiftID: s2.ID, UserID: u2.ID, StartDate: "2027-01-01", EndDate: "2027-01-05"}); err != nil {
+		t.Fatalf("CreateAssignment u2: %v", err)
+	}
+
+	all, err := sr.ListAssignments(ctx, "", "", "", "")
+	if err != nil {
+		t.Fatalf("ListAssignments semua: %v", err)
+	}
+	if len(all) != 2 {
+		t.Fatalf("jumlah roster = %d, want 2: %+v", len(all), all)
+	}
+
+	byShift, err := sr.ListAssignments(ctx, s1.ID, "", "", "")
+	if err != nil {
+		t.Fatalf("ListAssignments per shift: %v", err)
+	}
+	if len(byShift) != 1 || byShift[0].ShiftCode != "PAGI" || byShift[0].UserName != "Budi" {
+		t.Fatalf("filter shift tidak sesuai: %+v", byShift)
+	}
+
+	inWindow, err := sr.ListAssignments(ctx, "", "", "2026-12-01", "2026-12-31")
+	if err != nil {
+		t.Fatalf("ListAssignments jendela: %v", err)
+	}
+	if len(inWindow) != 1 || inWindow[0].UserID != u1.ID {
+		t.Fatalf("filter jendela tanggal tidak sesuai: %+v", inWindow)
+	}
+
+	outside, err := sr.ListAssignments(ctx, "", "", "2030-01-01", "2030-01-31")
+	if err != nil {
+		t.Fatalf("ListAssignments jendela kosong: %v", err)
+	}
+	if len(outside) != 0 {
+		t.Fatalf("jendela di luar rentang harus 0 baris, dapat %d", len(outside))
+	}
+}
+
+// DeleteAssignment menghapus satu baris roster; id tak dikenal = ErrAssignmentNotFound.
+func TestShiftRepository_DeleteAssignment(t *testing.T) {
+	ctx := context.Background()
+	sr, ur, _ := newShiftRepo(t)
+
+	u := &domain.User{Email: "unassign@test.dev", Name: "U", PasswordHash: "x", Role: domain.RoleEmployee}
+	if err := ur.Create(ctx, u); err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+	s := &domain.Shift{Code: "SORE", StartTime: "14:00", EndTime: "22:00", Active: true}
+	if err := sr.CreateShift(ctx, s); err != nil {
+		t.Fatalf("CreateShift: %v", err)
+	}
+	a := &domain.ShiftAssignment{ShiftID: s.ID, UserID: u.ID, StartDate: "2026-12-01", EndDate: "2026-12-05"}
+	if err := sr.CreateAssignment(ctx, a); err != nil {
+		t.Fatalf("CreateAssignment: %v", err)
+	}
+
+	if err := sr.DeleteAssignment(ctx, a.ID); err != nil {
+		t.Fatalf("DeleteAssignment: %v", err)
+	}
+	left, err := sr.ListAssignments(ctx, "", "", "", "")
+	if err != nil || len(left) != 0 {
+		t.Fatalf("roster harus kosong setelah delete: %+v (err=%v)", left, err)
+	}
+
+	if err := sr.DeleteAssignment(ctx, a.ID); !errors.Is(err, domain.ErrAssignmentNotFound) {
+		t.Fatalf("delete ulang id yang sudah hilang harus ErrAssignmentNotFound, dapat: %v", err)
+	}
+}
+
 // Migrasi 018 menambah attendances.shift_id + index-nya.
 func TestMigration018_AttendanceShiftColumn(t *testing.T) {
 	ctx := context.Background()
