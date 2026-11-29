@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"log/slog"
@@ -807,10 +808,10 @@ func pct(part, total int) float64 {
 	return float64(part) / float64(total) * 100
 }
 
-// reportsExport menyajikan laporan kehadiran sebagai CSV berentang. Streaming
-// dipakai supaya dataset besar tidak ditahan seluruhnya di memori.
+// reportsExport menyajikan laporan kehadiran sebagai CSV atau XLSX.
 func (h *AdminHandler) reportsExport(w http.ResponseWriter, r *http.Request) {
-	if format := r.URL.Query().Get("format"); format != "" && format != "csv" {
+	format := r.URL.Query().Get("format")
+	if format != "" && format != "csv" && format != "xlsx" {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
@@ -823,7 +824,22 @@ func (h *AdminHandler) reportsExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	filename := "absen-" + from + "_" + to + ".csv"
+	filename := "absen-" + from + "_" + to
+	if format == "xlsx" {
+		var workbook bytes.Buffer
+		if err := service.WriteAttendanceXLSX(&workbook, rows); err != nil {
+			slog.Error("reports: gagal membuat XLSX", "error", err)
+			httpx.WriteHTTPError(w, httpx.ErrInternal)
+			return
+		}
+		w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+		w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`.xlsx"`)
+		if _, err := workbook.WriteTo(w); err != nil {
+			slog.Error("reports: gagal menulis XLSX", "error", err)
+		}
+		return
+	}
+	filename += ".csv"
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
 	w.WriteHeader(http.StatusOK)
