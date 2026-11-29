@@ -278,7 +278,7 @@ func isEarlyLeave(shift *domain.Shift, session *shiftSession, local time.Time) b
 func (s *AttendanceService) ShiftToday(ctx context.Context, userID string, now time.Time, loc *time.Location) (*domain.Shift, string) {
 	day, err := s.loadAttendanceDay(ctx, userID, now, loc, false)
 	if err == nil {
-		if session := day.resolveCrossingSession(now, false); session != nil {
+		if _, session := day.current(now); session != nil {
 			return session.shift, session.anchor.Format(time.DateOnly)
 		}
 	}

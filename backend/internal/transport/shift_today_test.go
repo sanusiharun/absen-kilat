@@ -87,10 +87,25 @@ func TestShiftTodayRoute(t *testing.T) {
 
 func TestShiftTodayWithoutIdentity(t *testing.T) {
 	handler := ShiftTodayHandler(shiftTodayFunc(func(context.Context, string, time.Time, *time.Location) (*domain.Shift, string) {
-		t.Fatal("shift service called without identity")
+		t.Error("shift service called without identity")
 		return nil, ""
 	}))
-	if res := do(handler, "/api/v1/my/shift/today?user_id=other"); res.Code != http.StatusUnauthorized {
-		t.Fatalf("status=%d body=%s", res.Code, res.Body)
+	r := chi.NewRouter()
+	users := stubUserFetcher{user: &domain.User{Role: domain.RoleEmployee, IsActive: true}}
+	perms := stubResolver{set: authz.Set{authz.ViewPermission("absensi"): true}}
+	r.With(RequireAuth(nil), Authorize(users, perms)).Get("/api/v1/my/shift/today", handler)
+
+	for _, tc := range []struct {
+		name    string
+		handler http.Handler
+	}{
+		{"route", r},
+		{"handler", handler},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if res := do(tc.handler, "/api/v1/my/shift/today?user_id=other"); res.Code != http.StatusUnauthorized {
+				t.Fatalf("status=%d body=%s", res.Code, res.Body)
+			}
+		})
 	}
 }

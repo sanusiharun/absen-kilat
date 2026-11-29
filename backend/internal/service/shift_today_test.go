@@ -49,6 +49,7 @@ func TestShiftToday(t *testing.T) {
 	}{
 		{"upcoming", employee.ID, 14, 9, "2026-08-14"},
 		{"after midnight", employee.ID, 15, 2, "2026-08-14"},
+		{"ended at nominal end without check-in", employee.ID, 15, 6, ""},
 		{"ended", employee.ID, 15, 7, ""},
 		{"other employee", other.ID, 14, 9, ""},
 		{"other employee after midnight", other.ID, 15, 2, ""},
@@ -82,6 +83,7 @@ func TestShiftToday(t *testing.T) {
 		t.Fatalf("check-in at window start: %+v, %v", in, err)
 	}
 	check(at(15, 2, 0), &night, "2026-08-14")
+	check(at(15, 6, 0), &night, "2026-08-14")
 	check(at(15, 7, 59), &night, "2026-08-14")
 	check(at(15, 8, 0), nil, "")
 	check(at(15, 8, 1), nil, "")
@@ -150,6 +152,24 @@ func TestShiftToday(t *testing.T) {
 		t.Fatalf("check-in after overlap: %v", err)
 	}
 	check(at(19, 2, 0), &night, "2026-08-18")
+
+	// The next shift's window opens on the previous date. With no shift
+	// assigned on that previous date, only session resolution can find it.
+	early := domain.Shift{Code: "EARLY", Name: "Dini hari", StartTime: "01:00", EndTime: "00:30", CrossesMidnight: true, Active: true}
+	if err := shifts.CreateShift(ctx, &early); err != nil {
+		t.Fatal(err)
+	}
+	assign(early.ID, "2026-08-21")
+	check(at(20, 22, 59), nil, "")
+	check(at(20, 23, 0), &early, "2026-08-21")
+	if _, err := svc.CheckIn(ctx, input(at(20, 23, 0))); err != nil {
+		t.Fatalf("check-in at window start on previous date: %v", err)
+	}
+	state, err := svc.Today(ctx, employee.ID, at(21, 0, 0), loc)
+	if err != nil || !state.CheckedIn || state.CheckedOut {
+		t.Fatalf("attendance for early shift: %+v, %v", state, err)
+	}
+	check(at(21, 0, 0), &early, "2026-08-21")
 
 	records, err := svc.ListByDate(ctx, employee.ID, at(17, 12, 0), loc)
 	if err != nil || len(records) != 2 || records[1].Type != domain.AttendanceCheckOut || records[1].EarlyLeave {
