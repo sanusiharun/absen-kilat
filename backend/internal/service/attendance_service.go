@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/sanusi/absen-kilat/backend/internal/domain"
@@ -331,6 +332,37 @@ func (s *AttendanceService) isEarlyLeave(ctx context.Context, userID string, now
 		return false
 	}
 	return local.Before(end)
+}
+
+// ShiftToday mengembalikan shift yang ditugaskan ke pegawai pada tanggal
+// lokal hari ini, untuk GET /my/shift/today. Berbeda dari shiftOnDate (dipakai
+// internal untuk fallback telat/early-leave, yang sengaja menganggap error
+// repo sebagai "tidak ada shift"), di sini error repo DIKEMBALIKAN apa adanya
+// supaya pemanggil tidak melihat 200 + jadwal kosong saat data sebenarnya
+// gagal dibaca. nil, nil berarti memang tidak ada shift yang berlaku.
+func (s *AttendanceService) ShiftToday(ctx context.Context, userID string, now time.Time, loc *time.Location) (*domain.Shift, error) {
+	if s.shifts == nil {
+		return nil, nil
+	}
+	d := now.In(loc).Format("2006-01-02")
+	asg, err := s.shifts.AssignmentsForUser(ctx, userID, d, d)
+	if err != nil {
+		return nil, err
+	}
+	if len(asg) != 1 {
+		return nil, nil
+	}
+	sh, err := s.shifts.FindShiftByID(ctx, asg[0].ShiftID)
+	if err != nil {
+		if errors.Is(err, domain.ErrShiftNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	if !sh.Active {
+		return nil, nil
+	}
+	return sh, nil
 }
 
 // shiftOnDate mengembalikan shift yang ditugaskan pada tanggal lokal
