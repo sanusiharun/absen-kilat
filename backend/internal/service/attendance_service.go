@@ -91,7 +91,7 @@ func (s *AttendanceService) SetShiftProvider(p shiftProvider) { s.shifts = p }
 // radius with a photo at an office/client location it is auto-approved.
 func (s *AttendanceService) CheckIn(ctx context.Context, in AttendanceInput) (*domain.Attendance, error) {
 	now, loc := resolveNow(in)
-	list, err := s.attendanceWindow(ctx, in.UserID, now, loc)
+	list, err := s.attendanceWindow(ctx, in.UserID, now, loc, true)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +138,7 @@ func (s *AttendanceService) CheckIn(ctx context.Context, in AttendanceInput) (*d
 // CheckOut records a check-out, requiring a prior check-in on the same day.
 func (s *AttendanceService) CheckOut(ctx context.Context, in AttendanceInput) (*domain.Attendance, error) {
 	now, loc := resolveNow(in)
-	list, err := s.attendanceWindow(ctx, in.UserID, now, loc)
+	list, err := s.attendanceWindow(ctx, in.UserID, now, loc, true)
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +168,7 @@ func (s *AttendanceService) CheckOut(ctx context.Context, in AttendanceInput) (*
 		UserID:         in.UserID,
 		Type:           domain.AttendanceCheckOut,
 		Status:         domain.StatusOnTime, // CHECK migrasi 001: hanya on_time/late
-		EarlyLeave:     s.isEarlyLeave(ctx, in.UserID, now, loc),
+		EarlyLeave:     s.isEarlyLeave(ctx, in.UserID, now, loc, true),
 		PhotoPath:      in.PhotoPath,
 		Latitude:       in.Latitude,
 		Longitude:      in.Longitude,
@@ -211,7 +211,7 @@ type TodayState struct {
 
 // Today returns the day state and records for the user.
 func (s *AttendanceService) Today(ctx context.Context, userID string, now time.Time, loc *time.Location) (*TodayState, error) {
-	list, err := s.attendanceWindow(ctx, userID, now, loc)
+	list, err := s.attendanceWindow(ctx, userID, now, loc, false)
 	if err != nil {
 		return nil, err
 	}
@@ -238,7 +238,7 @@ func (s *AttendanceService) decorateEarlyLeave(ctx context.Context, userID strin
 		if list[i].Type != domain.AttendanceCheckOut {
 			continue
 		}
-		list[i].EarlyLeave = s.isEarlyLeave(ctx, userID, list[i].OccurredAt, loc)
+		list[i].EarlyLeave = s.isEarlyLeave(ctx, userID, list[i].OccurredAt, loc, false)
 	}
 }
 
@@ -301,7 +301,7 @@ func (s *AttendanceService) Get(ctx context.Context, id string) (*domain.Attenda
 // existing tidak berubah.
 func (s *AttendanceService) checkInStatus(ctx context.Context, userID string, now time.Time, loc *time.Location) domain.AttendanceStatus {
 	local := now.In(loc)
-	if sess := s.resolveCrossingSession(ctx, userID, now, loc); sess != nil {
+	if sess := s.resolveCrossingSession(ctx, userID, now, loc, true); sess != nil {
 		if local.After(sess.start.Add(time.Duration(sess.shift.GraceMinutes) * time.Minute)) {
 			return domain.StatusLate
 		}
@@ -329,9 +329,15 @@ func (s *AttendanceService) checkInStatus(ctx context.Context, userID string, no
 // Tanpa penugasan shift — atau bila shift tidak dapat dipakai (nonaktif,
 // penugasan ganda, atau data shift tidak terbaca) — fungsi ini mengembalikan
 // false, yaitu perilaku lama dipertahankan.
-func (s *AttendanceService) isEarlyLeave(ctx context.Context, userID string, now time.Time, loc *time.Location) bool {
+//
+// live membedakan konteks pemanggilan (lihat resolveCrossingSession): true
+// saat CheckOut() menghitung EarlyLeave SEBELUM baris disimpan; false saat
+// decorateEarlyLeave menghitung ulang baris yang SUDAH tersimpan (Today/
+// ListByDate, aturan §7) — perbedaannya menentukan apakah sesi yang baru saja
+// ditutup oleh baris check-out itu sendiri masih dianggap sesi asalnya.
+func (s *AttendanceService) isEarlyLeave(ctx context.Context, userID string, now time.Time, loc *time.Location, live bool) bool {
 	local := now.In(loc)
-	if sess := s.resolveCrossingSession(ctx, userID, now, loc); sess != nil {
+	if sess := s.resolveCrossingSession(ctx, userID, now, loc, live); sess != nil {
 		// Proposal §3.3: early-leave diukur dari end_time DIKURANGI grace_minutes
 		// (sama seperti jalur shift biasa seharusnya — lihat S4 review #64).
 		threshold := sess.end.Add(-time.Duration(sess.shift.GraceMinutes) * time.Minute)
@@ -380,14 +386,17 @@ func (s *AttendanceService) shiftForDate(ctx context.Context, userID string, loc
 	return sh
 }
 
-// earlyCheckInWindow membatasi seberapa jauh SEBELUM start_time sebuah
-// check-in masih dianggap bagian dari sesi lintas tengah malam yang akan
-// dimulai malam itu (dipakai rumus telat start_time+grace), bukan jatuh ke
-// CUTOFF_HOUR lama. Proposal shift-247-s1s2 tidak menetapkan nilai ini;
-// 2 jam dipilih sebagai keputusan konservatif sementara — PERLU KONFIRMASI
-// product owner bila nilai yang dimaksud berbeda (lihat review S4 #64 temuan
-// #3). Tanpa batas ini, jam-jam dini hari yang sebenarnya milik sesi KEMARIN
-// bisa salah diklaim sebagai "datang sangat awal" untuk sesi hari ini.
+// earlyCheckInWindow adalah besaran buffer "2 jam" dari aturan sesi §2
+// (docs/reengineering/features/shift-crossing-session-rule.md): dipakai DUA
+// arah — windowStart = start − earlyCheckInWindow (datang awal masih dinilai
+// dari rumus shift, bukan CUTOFF_HOUR) dan windowEnd default = end +
+// earlyCheckInWindow (lembur/telat check-out masih dianggap bagian sesi yang
+// sama) sebelum dipotong oleh start shift lintas tengah malam berikutnya.
+//
+// Batas keras (keputusan owner 2026-11-29, lihat klarifikasi di dokumen
+// aturan): check-out di luar windowEnd TIDAK dipasangkan ke sesi ini, titik
+// — bukan sekadar preferensi pencocokan. Nilai 2 jam sendiri TIDAK diubah
+// oleh keputusan ini dan tidak ditambah toleransi baru.
 const earlyCheckInWindow = 2 * time.Hour
 
 // shiftSession adalah satu sesi shift lintas tengah malam yang telah
@@ -410,7 +419,16 @@ type shiftSession struct {
 // tanggal lokal `anchor`, bila pegawai punya penugasan shift lintas tengah
 // malam pada tanggal itu. nil bila tidak ada penugasan lintas tengah malam
 // pada tanggal tersebut.
+//
+// anchor DITEGASKAN ke tengah malam lokal di awal: resolveCrossingSession
+// memanggil fungsi ini dengan anchor = now (jam berapa pun, bukan hanya
+// 00:00), dan shiftSession.anchor hasilnya dipakai sebagai kunci identitas
+// sesi (sessionRecords membandingkannya via anchor.Equal). Tanpa penegasan
+// ini, dua panggilan pada "tanggal anchor" yang sama tapi jam berbeda akan
+// menghasilkan anchor yang TIDAK Equal satu sama lain — sesi yang sebenarnya
+// sama akan dianggap berbeda identitasnya.
 func (s *AttendanceService) sessionForAnchor(ctx context.Context, userID string, anchor time.Time, loc *time.Location) *shiftSession {
+	anchor = time.Date(anchor.Year(), anchor.Month(), anchor.Day(), 0, 0, 0, 0, loc)
 	sh := s.shiftOnDate(ctx, userID, anchor)
 	if sh == nil || !sh.CrossesMidnight {
 		return nil
@@ -423,26 +441,31 @@ func (s *AttendanceService) sessionForAnchor(ctx context.Context, userID string,
 	end = end.AddDate(0, 0, 1) // end_time jatuh pada tanggal setelah anchor.
 
 	windowStart := start.Add(-earlyCheckInWindow)
-	windowEnd := localMidnight(anchor.AddDate(0, 0, 2), loc) // batas longgar default: akhir tanggal anchor+1.
+	// Aturan §2 (batas keras, keputusan owner 2026-11-29): windowEnd = min(end
+	// + 2 jam, start shift lintas tengah malam BERIKUTNYA) bila ada; jika
+	// tidak ada, end + 2 jam. Shift yang sangat panjang (mis. 22:00-21:00 dua
+	// hari berturut-turut) bisa saja mencapai batas awal sesi berikutnya
+	// SEBELUM end+2h — §5 menyerahkan jam-jam tumpang tindih itu ke sesi asal
+	// lewat prioritas pencocokan di resolveCrossingSession, bukan lewat
+	// pemotongan windowEnd di sini. Check-out yang jatuh DI LUAR windowEnd
+	// TIDAK dipasangkan — lihat resolveCrossingSession/sessionOpenBefore.
+	windowEnd := end.Add(earlyCheckInWindow)
 	if nextSh := s.shiftOnDate(ctx, userID, anchor.AddDate(0, 0, 1)); nextSh != nil && nextSh.CrossesMidnight {
-		if nextStart, ok := clockOnDate(anchor.AddDate(0, 0, 1), nextSh.StartTime); ok {
-			// Besok juga memulai sesi lintas tengah malam baru: hentikan
-			// jendela sesi ini SEBELUM jendela awal sesi berikutnya agar
-			// check-in/check-out keduanya tidak saling tumpang tindih.
-			if nextWindowStart := nextStart.Add(-earlyCheckInWindow); nextWindowStart.Before(windowEnd) {
-				windowEnd = nextWindowStart
-			}
+		if nextStart, ok := clockOnDate(anchor.AddDate(0, 0, 1), nextSh.StartTime); ok && nextStart.Before(windowEnd) {
+			windowEnd = nextStart
 		}
 	}
 	return &shiftSession{shift: sh, anchor: anchor, start: start, end: end, windowStart: windowStart, windowEnd: windowEnd}
 }
 
-// sessionRecords mengembalikan baris absensi milik sesi `sess`: diambil dari
-// tanggal anchor dan anchor+1 (satu-satunya tanggal kalender yang bisa
-// ditempati sesi lintas tengah malam), lalu difilter ke jendela
-// [windowStart, windowEnd) sesi tersebut supaya baris milik sesi tetangga
-// tidak ikut terbawa.
-func (s *AttendanceService) sessionRecords(ctx context.Context, userID string, sess *shiftSession, loc *time.Location) ([]domain.Attendance, error) {
+// rawSessionRecords mengembalikan baris absensi yang jatuh di jendela
+// [windowStart, windowEnd) sesi `sess`, diambil dari tanggal anchor dan
+// anchor+1 (satu-satunya tanggal kalender yang bisa ditempati sesi lintas
+// tengah malam) — TANPA disambiguasi kepemilikan terhadap sesi tetangga yang
+// jendelanya tumpang tindih (aturan §5; lihat sessionRecords). Dipakai
+// HANYA oleh sessionOpenBefore (yang sudah menjadi bagian dari proses
+// disambiguasi itu sendiri) agar tidak rekursif.
+func (s *AttendanceService) rawSessionRecords(ctx context.Context, userID string, sess *shiftSession, loc *time.Location) ([]domain.Attendance, error) {
 	day1, err := s.repo.ListByUserDate(ctx, userID, sess.anchor, loc)
 	if err != nil {
 		return nil, err
@@ -460,47 +483,167 @@ func (s *AttendanceService) sessionRecords(ctx context.Context, userID string, s
 	return out, nil
 }
 
-// resolveCrossingSession mencari shift lintas tengah malam yang sedang
-// berlaku pada waktu lokal `now`: baik sesi yang baru mulai malam ini (anchor
-// = hari ini, termasuk datang awal dalam earlyCheckInWindow sebelum
-// start_time) maupun sesi yang dimulai kemarin dan belum ditutup check-out
-// (anchor = kemarin, dipakai saat check-out pagi atau lembur). nil berarti
-// tidak ada sesi lintas tengah malam yang relevan saat ini; pemanggil jatuh
-// ke jalur lama (shiftForDate biasa / CUTOFF_HOUR).
-func (s *AttendanceService) resolveCrossingSession(ctx context.Context, userID string, now time.Time, loc *time.Location) *shiftSession {
+// sessionRecords mengembalikan baris absensi MILIK sesi `sess`: dimulai dari
+// rawSessionRecords (jendela [windowStart, windowEnd)), lalu setiap baris
+// didisambiguasi ulang terhadap kepemilikannya sendiri — perlu, karena pada
+// shift yang sangat panjang (aturan §5, mis. 22:00-21:00 dua hari
+// berturut-turut) jendela dua sesi bertetangga bisa tumpang tindih, sehingga
+// rawSessionRecords(sess) bisa ikut menangkap baris yang SEBENARNYA milik
+// sesi tetangga (mis. check-out sesi pertama yang jatuh di buffer awal sesi
+// kedua). Baris disimpan hanya bila resolveCrossingSession, dievaluasi pada
+// waktu baris itu sendiri (mode baca, bukan live), benar-benar memilih
+// `sess` — persis aturan prioritas yang sama dipakai untuk memutuskan sesi
+// mana yang berlaku pada suatu waktu (review S4 #64 fix round, temuan #1).
+func (s *AttendanceService) sessionRecords(ctx context.Context, userID string, sess *shiftSession, loc *time.Location) ([]domain.Attendance, error) {
+	raw, err := s.rawSessionRecords(ctx, userID, sess, loc)
+	if err != nil {
+		return nil, err
+	}
+	var out []domain.Attendance
+	for _, a := range raw {
+		owner := s.resolveCrossingSession(ctx, userID, a.OccurredAt, loc, false)
+		if owner != nil && owner.anchor.Equal(sess.anchor) {
+			out = append(out, a)
+		}
+	}
+	return out, nil
+}
+
+// resolveCrossingSession mencari shift lintas tengah malam yang beratribusi
+// untuk waktu lokal `now`, di antara sesi yang dimulai hari ini, kemarin,
+// atau dua hari lalu (windowEnd = end + 2 jam bisa melebar sampai dua hari
+// kalender pada shift yang hampir mengisi 24 jam). Sesi "hari ini" selalu
+// jadi kandidat struktural (dialah sesi yang mulai malam ini) selama
+// jendelanya memuat `now`.
+//
+// Sesi dari hari sebelumnya jadi kandidat KELANJUTAN dengan syarat berbeda
+// menurut `live`:
+//   - live=true (CheckIn/CheckOut MEMPROSES baris baru): sesi itu harus masih
+//     punya check-in tanpa check-out SEBELUM `now` (sessionOpenBefore) —
+//     review S4 #64 temuan #4, mencegah baris baru yang kebetulan jatuh di
+//     buffer end+2h diserap sesi yang sudah ditutup.
+//   - live=false (Today/ListByDate MEMBACA ULANG baris yang sudah tersimpan,
+//     §7): jendela yang memuat `now` sudah cukup, tanpa syarat belum ditutup
+//     — review S4 #64 temuan #3 (fix kedua): sesi yang baru saja ditutup
+//     tetap harus tampil sebagai sesi asal baris itu saat dibaca ulang.
+//
+// Bila beberapa kandidat tumpang tindih pada `now` (shift sangat panjang,
+// mis. 22:00-21:00 dua hari berturut-turut — aturan §5), prioritas tetap: (a)
+// sesi dengan check-in belum berpasangan check-out sebelum `now`, lalu (b)
+// sesi dengan start_time paling dekat ke `now`. sessionOpenBefore memakai
+// `now` sebagai batas (bukan status akhir di DB), sehingga baris check-out
+// itu sendiri tidak membuat sesinya terhitung "tertutup" terhadap dirinya
+// sendiri saat dihitung ulang persis pada waktunya sendiri.
+//
+// Check-out yang jatuh DI LUAR windowEnd sebuah sesi (now >= windowEnd) tidak
+// pernah jadi kandidat sama sekali (lihat filter di bawah) — batas keras
+// keputusan owner 2026-11-29: sesi itu TIDAK dipasangkan, sesi tetap terbuka,
+// pemanggil jatuh ke jalur lama yang akan menolaknya sebagai check-out tanpa
+// check-in pada tanggal kalender saat ini.
+//
+// nil berarti tidak ada sesi lintas tengah malam yang relevan; pemanggil
+// jatuh ke jalur lama (shiftForDate biasa / CUTOFF_HOUR).
+func (s *AttendanceService) resolveCrossingSession(ctx context.Context, userID string, now time.Time, loc *time.Location, live bool) *shiftSession {
 	if s.shifts == nil {
 		return nil
 	}
 	local := now.In(loc)
 
-	if sess := s.sessionForAnchor(ctx, userID, local, loc); sess != nil &&
-		!local.Before(sess.windowStart) && local.Before(sess.windowEnd) {
-		return sess
+	type candidate struct {
+		sess *shiftSession
+		open bool
 	}
-
-	yesterday := local.AddDate(0, 0, -1)
-	if sess := s.sessionForAnchor(ctx, userID, yesterday, loc); sess != nil && local.Before(sess.windowEnd) {
-		open, err := s.sessionStillOpen(ctx, userID, sess, loc)
-		if err == nil && open {
-			return sess
+	var candidates []candidate
+	for daysAgo := 0; daysAgo <= 2; daysAgo++ {
+		anchor := local.AddDate(0, 0, -daysAgo)
+		sess := s.sessionForAnchor(ctx, userID, anchor, loc)
+		if sess == nil || local.Before(sess.windowStart) || !local.Before(sess.windowEnd) {
+			continue
+		}
+		if daysAgo == 0 {
+			candidates = append(candidates, candidate{sess: sess})
+			continue
+		}
+		open, err := s.sessionOpenBefore(ctx, userID, sess, local, loc)
+		if err != nil {
+			continue
+		}
+		if open || !live {
+			candidates = append(candidates, candidate{sess: sess, open: open})
 		}
 	}
-	return nil
+	if len(candidates) == 0 {
+		return nil
+	}
+	if len(candidates) == 1 {
+		return candidates[0].sess
+	}
+
+	closer := func(a, b candidate) bool {
+		da, db := local.Sub(a.sess.start), local.Sub(b.sess.start)
+		if da < 0 {
+			da = -da
+		}
+		if db < 0 {
+			db = -db
+		}
+		return da < db
+	}
+
+	best := candidate{}
+	for _, c := range candidates {
+		if !c.open {
+			continue
+		}
+		if best.sess == nil || closer(c, best) {
+			best = c
+		}
+	}
+	if best.sess != nil {
+		return best.sess
+	}
+
+	best = candidates[0]
+	for _, c := range candidates[1:] {
+		if closer(c, best) {
+			best = c
+		}
+	}
+	return best.sess
 }
 
-// sessionStillOpen melaporkan apakah sesi `sess` belum ditutup check-out:
-// relevan hanya bila sudah ada check-in (tanpa check-in tidak ada sesi untuk
-// dilanjutkan) dan belum ada check-out di dalam jendela sesi itu — termasuk
-// check-out yang tersimpan setelah tengah malam pada tanggal anchor+1.
-// Mencegah check-in/check-out baru pada hari lain salah dikira kelanjutan
-// sesi malam yang sudah selesai (review S4 #64 temuan #4).
-func (s *AttendanceService) sessionStillOpen(ctx context.Context, userID string, sess *shiftSession, loc *time.Location) (bool, error) {
-	list, err := s.sessionRecords(ctx, userID, sess, loc)
+// sessionOpenBefore melaporkan apakah sesi `sess` punya check-in TANPA
+// check-out di antara baris yang terjadi SEBELUM `asOf` (strict) — baris pada
+// atau setelah `asOf`, termasuk baris yang sedang dievaluasi sendiri, tidak
+// dihitung. Lihat resolveCrossingSession untuk alasan memakai `asOf` dan
+// bukan status akhir di DB.
+//
+// Urutan di bawah PENTING untuk menghindari rekursi tanpa henti: filter
+// `OccurredAt.Before(asOf)` dijalankan SEBELUM disambiguasi kepemilikan
+// (bukan sesudah). Baris yang sedang coba diresolusi pemanggil sendiri (mis.
+// check-out yang pas diresolusi lagi pada `asOf` yang sama) punya
+// OccurredAt >= asOf, jadi sudah terbuang sebelum resolveCrossingSession
+// dipanggil lagi untuknya — rekursi hanya pernah terjadi pada baris yang
+// Occurred STRICTLY sebelum `asOf`, jadi setiap level rekursi memakai asOf
+// yang strictly lebih kecil dan pasti berhenti (dibatasi baris paling awal
+// di DB). Disambiguasi kepemilikan (bukan rawSessionRecords mentah) tetap
+// perlu dipertahankan di sini: tanpanya, baris sesi TETANGGA yang jendelanya
+// tumpang tindih (aturan §5, shift sangat panjang) bisa salah dihitung milik
+// `sess` — review S4 #64 fix round.
+func (s *AttendanceService) sessionOpenBefore(ctx context.Context, userID string, sess *shiftSession, asOf time.Time, loc *time.Location) (bool, error) {
+	raw, err := s.rawSessionRecords(ctx, userID, sess, loc)
 	if err != nil {
 		return false, err
 	}
 	checkedIn, checkedOut := false, false
-	for _, a := range list {
+	for _, a := range raw {
+		if !a.OccurredAt.Before(asOf) {
+			continue
+		}
+		owner := s.resolveCrossingSession(ctx, userID, a.OccurredAt, loc, false)
+		if owner == nil || !owner.anchor.Equal(sess.anchor) {
+			continue
+		}
 		switch a.Type {
 		case domain.AttendanceCheckIn:
 			checkedIn = true
@@ -511,23 +654,31 @@ func (s *AttendanceService) sessionStillOpen(ctx context.Context, userID string,
 	return checkedIn && !checkedOut, nil
 }
 
-// localMidnight mengembalikan tengah malam lokal (00:00) pada tanggal `day`.
-func localMidnight(day time.Time, loc *time.Location) time.Time {
-	return time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, loc)
-}
-
-// attendanceWindow mengembalikan baris absensi yang relevan untuk pencocokan
-// check-in/check-out pada waktu lokal `now`. Tanpa sesi lintas tengah malam
-// yang berlaku, ini hanya baris tanggal kalender hari ini — perilaku lama,
-// tidak berubah, MINUS baris yang sebenarnya milik sesi lintas tengah malam
-// semalam yang sudah tertutup (lihat sessionForAnchor/temuan #4). Dengan
-// sesi lintas tengah malam yang berlaku saat ini, dikembalikan baris milik
-// sesi itu saja (sessionRecords), bukan seluruh dua hari kalender penuh,
-// karena dua shift malam berturut-turut berbagi tanggal kalender yang sama
-// untuk check-out pagi sesi pertama dan check-in sesi kedua (temuan #1).
-func (s *AttendanceService) attendanceWindow(ctx context.Context, userID string, now time.Time, loc *time.Location) ([]domain.Attendance, error) {
+// attendanceWindow mengembalikan baris absensi yang relevan untuk waktu lokal
+// `now`. Tanpa sesi lintas tengah malam yang berlaku, ini hanya baris tanggal
+// kalender hari ini — perilaku lama, tidak berubah, MINUS baris yang
+// sebenarnya milik sesi lintas tengah malam semalam yang sudah tertutup
+// (lihat sessionForAnchor/temuan #4). Dengan sesi lintas tengah malam yang
+// berlaku saat ini, dikembalikan baris milik sesi itu saja (sessionRecords),
+// bukan seluruh dua hari kalender penuh, karena dua shift malam berturut-turut
+// berbagi tanggal kalender yang sama untuk check-out pagi sesi pertama dan
+// check-in sesi kedua (temuan #1).
+//
+// `live` diteruskan ke resolveCrossingSession: true saat MEMPROSES check-in/
+// check-out baru (CheckIn/CheckOut — baris belum tersimpan, sesi yang sudah
+// tertutup TIDAK boleh menyerap baris baru, temuan #4); false saat MEMBACA
+// status (Today — sesi yang baru saja ditutup tetap harus tampil, bukan
+// hilang begitu check-out-nya tersimpan, temuan #3).
+//
+// Check-out di luar windowEnd (batas keras, keputusan owner 2026-11-29)
+// membuat resolveCrossingSession mengembalikan nil di sini juga, sehingga
+// jalur lama di bawah berlaku: baris tanggal kalender hari ini saja — yang
+// pada kasus check-out pagi lanjut (tanpa check-in hari itu) membuat
+// CheckOut() menolaknya sebagai ErrCheckOutBeforeCheckIn, PERSIS yang
+// diminta: sesi semalam tetap terbuka, tidak ditutup diam-diam.
+func (s *AttendanceService) attendanceWindow(ctx context.Context, userID string, now time.Time, loc *time.Location, live bool) ([]domain.Attendance, error) {
 	today := now.In(loc)
-	if sess := s.resolveCrossingSession(ctx, userID, now, loc); sess != nil {
+	if sess := s.resolveCrossingSession(ctx, userID, now, loc, live); sess != nil {
 		return s.sessionRecords(ctx, userID, sess, loc)
 	}
 	list, err := s.repo.ListByUserDate(ctx, userID, today, loc)

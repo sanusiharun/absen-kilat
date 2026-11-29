@@ -404,9 +404,10 @@ func TestShiftCrossMidnightNoDuplicateCheckInAcrossMidnight(t *testing.T) {
 }
 
 // TestShiftCrossMidnightLateCheckoutStillPairs memverifikasi check-out yang
-// terlambat (jauh setelah end_time, mis. lembur) tetap terpasang dengan
-// check-in kemarin selama belum ada check-out — bukan ditolak hanya karena
-// sudah lewat jendela pagi.
+// terlambat (lembur, setelah end_time) tetap terpasang dengan check-in
+// kemarin selama masih di dalam buffer windowEnd = end + 2 jam (aturan §2,
+// docs/reengineering/features/shift-crossing-session-rule.md) — bukan
+// ditolak hanya karena sudah lewat end_time mentah.
 func TestShiftCrossMidnightLateCheckoutStillPairs(t *testing.T) {
 	ctx := context.Background()
 	loc := wib
@@ -419,16 +420,77 @@ func TestShiftCrossMidnightLateCheckoutStillPairs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CheckIn: %v", err)
 	}
-	// 10:30 pagi: 4.5 jam setelah end_time (06:00), masih harus terpasang.
+	// 07:30: 1.5 jam setelah end_time (06:00), masih di dalam buffer 2 jam
+	// (§2) → harus tetap terpasang.
 	co, err := svc.CheckOut(ctx, AttendanceInput{
 		UserID: "u-night-late-co", Type: domain.AttendanceCheckOut,
-		Now: time.Date(2026, 8, 15, 10, 30, 0, 0, loc), Location: loc,
+		Now: time.Date(2026, 8, 15, 7, 30, 0, 0, loc), Location: loc,
 	})
 	if err != nil {
-		t.Fatalf("CheckOut 10:30 harus tetap terpasang: %v", err)
+		t.Fatalf("CheckOut 07:30 harus tetap terpasang: %v", err)
 	}
 	if co.EarlyLeave {
-		t.Fatal("check-out 10:30 tidak boleh early_leave")
+		t.Fatal("check-out 07:30 tidak boleh early_leave")
+	}
+}
+
+// TestShiftCrossMidnightCheckoutOutsideWindowEndRejected adalah kasus baku
+// keputusan owner 2026-11-29 (batas keras windowEnd): check-out yang jatuh DI
+// LUAR windowEnd (end + 2 jam = 08:00 untuk shift 22:00-06:00) TIDAK boleh
+// dipasangkan ke sesi malam, meski sesi itu masih terbuka (belum ada
+// check-out). Sesi harus tetap terbuka setelah penolakan — bukan tertutup
+// diam-diam dan bukan menyerap baris check-in/check-out tanggal berikutnya.
+func TestShiftCrossMidnightCheckoutOutsideWindowEndRejected(t *testing.T) {
+	ctx := context.Background()
+	loc := wib
+
+	svc, repo := nightFixture("u-night-late-reject")
+	if _, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u-night-late-reject", Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 22, 5, 0, 0, loc), Location: loc,
+	}); err != nil {
+		t.Fatalf("CheckIn 22:05: %v", err)
+	}
+
+	// 08:30: di luar windowEnd (08:00) → ditolak sebagai pasangan. Tanpa
+	// check-in pada tanggal kalender 15 Agustus sendiri, ini harus muncul
+	// sebagai "check-out tanpa check-in", bukan dipasangkan ke sesi semalam.
+	if _, err := svc.CheckOut(ctx, AttendanceInput{
+		UserID: "u-night-late-reject", Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 8, 15, 8, 30, 0, 0, loc), Location: loc,
+	}); err != ErrCheckOutBeforeCheckIn {
+		t.Fatalf("CheckOut 08:30 (di luar windowEnd) = %v, want ErrCheckOutBeforeCheckIn", err)
+	}
+
+	// Sesi semalam tetap terbuka: hanya baris check-in yang tersimpan, TIDAK
+	// ada baris check-out apa pun — check-out tidak "ditutup diam-diam"
+	// dengan cara lain (mis. menyerap baris tanggal berikutnya).
+	if len(repo.records) != 1 {
+		t.Fatalf("records tersimpan = %d, want 1 (hanya check-in, check-out ditolak)", len(repo.records))
+	}
+	if repo.records[0].Type != domain.AttendanceCheckIn {
+		t.Fatalf("satu-satunya baris tersimpan = %+v, want check_in", repo.records[0])
+	}
+
+	// Membaca ulang tanggal anchor (14 Agustus, §1 attendance.date = tanggal
+	// mulai shift) harus menampilkan sesi itu bertanda terbuka: check-in
+	// tanpa check-out — "ditandai butuh tindakan", bukan hilang begitu saja.
+	list14, err := svc.ListByDate(ctx, "u-night-late-reject", time.Date(2026, 8, 14, 0, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate 14 Agustus: %v", err)
+	}
+	if len(list14) != 1 || list14[0].Type != domain.AttendanceCheckIn {
+		t.Fatalf("ListByDate 14 Agustus = %+v, want 1 baris check_in (sesi terbuka)", list14)
+	}
+
+	// Rule 3: pembacaan tanggal berikutnya (15 Agustus) tidak menampilkan
+	// baris sesi malam ini sama sekali.
+	list15, err := svc.ListByDate(ctx, "u-night-late-reject", time.Date(2026, 8, 15, 0, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate 15 Agustus: %v", err)
+	}
+	if len(list15) != 0 {
+		t.Fatalf("ListByDate 15 Agustus = %d baris, want 0", len(list15))
 	}
 }
 
