@@ -64,7 +64,7 @@ export default function AdminShell({
 }: {
   title: string;
   subtitle?: string;
-  actions?: React.ReactNode;
+  actions?: React.ReactNode | ((menus: readonly MenuAccess[]) => React.ReactNode);
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -258,7 +258,7 @@ export default function AdminShell({
             {subtitle && <p className="text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2 md:gap-3">
-            {actions}
+            {typeof actions === "function" ? actions(visibleMenus) : actions}
             {themeToggleBtn}
           </div>
         </header>
