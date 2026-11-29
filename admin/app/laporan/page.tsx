@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api, clearToken, getToken } from "@/lib/api";
+import { api, apiResponse, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Card, CardHeader, Empty, ErrorBanner, LegendRow, Pill, Spinner } from "@/components/ui";
 import { Select, Input } from "@/components/fields";
@@ -47,8 +47,10 @@ export default function LaporanPage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal: AbortSignal) => {
     if (!getToken()) {
       router.replace("/login");
       return;
@@ -57,47 +59,98 @@ export default function LaporanPage() {
     setError("");
     try {
       const [r, t, u] = await Promise.all([
-        api<{ reports: Report[] }>(`/admin/reports?days=${days}`),
-        api<{ trends: Trend[] }>(`/admin/trends?days=${days}`),
-        api<{ reports: UserReport[] }>(`/admin/reports/users?days=${days}`),
+        api<{ reports: Report[] }>(`/admin/reports?days=${days}`, { signal }),
+        api<{ trends: Trend[] }>(`/admin/trends?days=${days}`, { signal }),
+        api<{ reports: UserReport[] }>(`/admin/reports/users?days=${days}`, { signal }),
       ]);
+      if (signal.aborted) return;
       setReports(r.reports);
       setTrends(t.trends);
       setUserReports(u.reports);
     } catch (err) {
+      if (signal.aborted) return;
       setError(err instanceof Error ? err.message : "Gagal memuat laporan");
       if (err instanceof Error && err.message.includes("401")) {
         clearToken();
         router.replace("/login");
       }
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [router, days]);
 
   useEffect(() => {
+    const controller = new AbortController();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja: effect memanggil loader yang menyalakan state loading.
-    load();
+    load(controller.signal);
+    return () => controller.abort();
   }, [load]);
+
+  const from = reports[0]?.date;
+  const to = reports.at(-1)?.date;
+  const canDownload = !loading && !error && reports.length === days && !!from && !!to;
+
+  async function exportCSV() {
+    if (!canDownload || exporting || !from || !to) return;
+    setExporting(true);
+    setExportError("");
+    try {
+      const query = new URLSearchParams({ from, to, format: "csv" });
+      const response = await apiResponse(`/admin/reports/export?${query}`, {
+        headers: { Accept: "text/csv" },
+      });
+      if (response.headers.get("content-type")?.split(";")[0] !== "text/csv") {
+        throw new Error("Respons ekspor bukan berkas CSV.");
+      }
+
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `absen-${from}_${to}.csv`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : "Gagal mengunduh CSV.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <AdminShell
       title="Laporan"
       subtitle="Ringkasan harian presensi karyawan"
-      actions={
-        <Select
-          value={days}
-          onChange={(e) => setDays(Number(e.target.value))}
-          pill
-          options={[
-            { value: "7", label: "7 Hari Terakhir" },
-            { value: "14", label: "14 Hari Terakhir" },
-            { value: "30", label: "30 Hari Terakhir" },
-          ]}
-        />
-      }
+      actions={(menus) => (
+        <>
+          <Select
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+            pill
+            options={[
+              { value: "7", label: "7 Hari Terakhir" },
+              { value: "14", label: "14 Hari Terakhir" },
+              { value: "30", label: "30 Hari Terakhir" },
+            ]}
+          />
+          {menus.some((menu) => menu.key === "laporan" && menu.actions.includes("export")) && (
+            <button
+              type="button"
+              onClick={exportCSV}
+              disabled={!canDownload || exporting}
+              className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {exporting ? "Mengunduh CSV…" : "Ekspor CSV"}
+            </button>
+          )}
+        </>
+      )}
     >
       <ErrorBanner message={error} />
+      <div role="alert">
+        <ErrorBanner message={exportError} />
+      </div>
 
       {/* Trend chart */}
       <Card className="mb-6 p-5">
