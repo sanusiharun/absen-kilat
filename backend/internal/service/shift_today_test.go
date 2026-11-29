@@ -55,19 +55,19 @@ func TestShiftToday(t *testing.T) {
 		{"other employee after midnight", other.ID, 15, 2, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, date := svc.ShiftToday(ctx, tc.userID, time.Date(2026, 8, tc.day, tc.hour, 0, 0, 0, loc).UTC(), loc)
-			if date != tc.wantDate || (tc.wantDate == "" && got != nil) ||
+			got, date, err := svc.ShiftToday(ctx, tc.userID, time.Date(2026, 8, tc.day, tc.hour, 0, 0, 0, loc).UTC(), loc)
+			if err != nil || date != tc.wantDate || (tc.wantDate == "" && got != nil) ||
 				(tc.wantDate != "" && (got == nil || got.ID != night.ID)) {
-				t.Fatalf("got shift=%+v date=%q, want date=%q", got, date, tc.wantDate)
+				t.Fatalf("got shift=%+v date=%q err=%v, want date=%q", got, date, err, tc.wantDate)
 			}
 		})
 	}
 
 	check := func(at time.Time, want *domain.Shift, wantDate string) {
 		t.Helper()
-		got, date := svc.ShiftToday(ctx, employee.ID, at.UTC(), loc)
-		if date != wantDate || (want == nil && got != nil) || (want != nil && (got == nil || got.ID != want.ID)) {
-			t.Fatalf("at %s: shift=%+v date=%q, want shift=%+v date=%q", at, got, date, want, wantDate)
+		got, date, err := svc.ShiftToday(ctx, employee.ID, at.UTC(), loc)
+		if err != nil || date != wantDate || (want == nil && got != nil) || (want != nil && (got == nil || got.ID != want.ID)) {
+			t.Fatalf("at %s: shift=%+v date=%q err=%v, want shift=%+v date=%q", at, got, date, err, want, wantDate)
 		}
 	}
 	at := func(day, hour, minute int) time.Time {
@@ -90,9 +90,9 @@ func TestShiftToday(t *testing.T) {
 	if _, err := svc.CheckOut(ctx, input(at(15, 8, 0))); !errors.Is(err, ErrCheckOutBeforeCheckIn) {
 		t.Fatalf("checkout at exclusive window end: %v", err)
 	}
-	got, date := svc.ShiftToday(ctx, other.ID, at(15, 2, 0), loc)
-	if got != nil || date != "" {
-		t.Fatalf("other employee got shift=%+v date=%q", got, date)
+	got, date, err := svc.ShiftToday(ctx, other.ID, at(15, 2, 0), loc)
+	if err != nil || got != nil || date != "" {
+		t.Fatalf("other employee got shift=%+v date=%q err=%v", got, date, err)
 	}
 
 	day := domain.Shift{Code: "DAY", Name: "Pagi", StartTime: "08:00", EndTime: "17:00", Active: true}

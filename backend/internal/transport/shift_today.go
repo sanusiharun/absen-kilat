@@ -10,7 +10,7 @@ import (
 )
 
 type shiftTodayReader interface {
-	ShiftToday(ctx context.Context, userID string, now time.Time, loc *time.Location) (*domain.Shift, string)
+	ShiftToday(ctx context.Context, userID string, now time.Time, loc *time.Location) (*domain.Shift, string, error)
 }
 
 type shiftTodayResponse struct {
@@ -29,7 +29,11 @@ func ShiftTodayHandler(svc shiftTodayReader) http.HandlerFunc {
 			return
 		}
 
-		shift, date := svc.ShiftToday(r.Context(), userID, time.Now(), time.Local)
+		shift, date, err := svc.ShiftToday(r.Context(), userID, time.Now(), time.Local)
+		if err != nil {
+			httpx.WriteError(w, err)
+			return
+		}
 		out := struct {
 			Date  string              `json:"date,omitempty"`
 			Shift *shiftTodayResponse `json:"shift"`

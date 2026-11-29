@@ -275,17 +275,18 @@ func isEarlyLeave(shift *domain.Shift, session *shiftSession, local time.Time) b
 
 // ShiftToday returns an ongoing overnight shift or the shift scheduled for
 // the local calendar day, together with its starting date.
-func (s *AttendanceService) ShiftToday(ctx context.Context, userID string, now time.Time, loc *time.Location) (*domain.Shift, string) {
+func (s *AttendanceService) ShiftToday(ctx context.Context, userID string, now time.Time, loc *time.Location) (*domain.Shift, string, error) {
 	day, err := s.loadAttendanceDay(ctx, userID, now, loc, false)
-	if err == nil {
-		if _, session := day.current(now); session != nil {
-			return session.shift, session.anchor.Format(time.DateOnly)
-		}
+	if err != nil {
+		return nil, "", err
+	}
+	if _, session := day.current(now); session != nil {
+		return session.shift, session.anchor.Format(time.DateOnly), nil
 	}
 	if day.shift != nil {
-		return day.shift, now.In(loc).Format(time.DateOnly)
+		return day.shift, now.In(loc).Format(time.DateOnly), nil
 	}
-	return nil, ""
+	return nil, "", nil
 }
 
 // shiftOnDate mengembalikan shift yang ditugaskan pada tanggal lokal
