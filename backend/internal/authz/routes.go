@@ -50,6 +50,7 @@ var routes = []RouteRule{
 	{"DELETE", "/admin/roster/{id}", Permission("roster", ActionDelete)},
 
 	// Absensi
+	{"GET", "/my/shift/today", Permission("absensi", ActionView)},
 	{"GET", "/admin/attendance", Permission("absensi", ActionView)},
 	{"PATCH", "/admin/attendance/{id}", Permission("absensi", ActionOverride)},
 

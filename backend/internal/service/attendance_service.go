@@ -333,6 +333,19 @@ func (s *AttendanceService) isEarlyLeave(ctx context.Context, userID string, now
 	return local.Before(end)
 }
 
+// ShiftToday returns an ongoing overnight shift or the shift scheduled for
+// the local calendar day, together with its starting date.
+func (s *AttendanceService) ShiftToday(ctx context.Context, userID string, now time.Time, loc *time.Location) (*domain.Shift, string) {
+	if session := s.resolveCrossingSession(ctx, userID, now, loc); session != nil {
+		return session.shift, session.anchor.Format(time.DateOnly)
+	}
+	day := now.In(loc)
+	if shift := s.shiftOnDate(ctx, userID, day); shift != nil {
+		return shift, day.Format(time.DateOnly)
+	}
+	return nil, ""
+}
+
 // shiftOnDate mengembalikan shift yang ditugaskan pada tanggal lokal
 // tertentu, apa adanya (termasuk yang lintas tengah malam). nil bila tidak
 // ada penugasan, penugasan lebih dari satu (bentrok belum diatur — lihat
