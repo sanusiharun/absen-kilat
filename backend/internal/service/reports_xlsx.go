@@ -4,6 +4,8 @@ import (
 	"archive/zip"
 	"encoding/xml"
 	"io"
+	"regexp"
+	"strings"
 )
 
 const spreadsheetNS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -56,6 +58,33 @@ type attendanceXLSXCell struct {
 	} `xml:"is>t"`
 }
 
+var xlsxEscapePrefix = regexp.MustCompile(`^_x[0-9a-fA-F]{4}_`)
+
+// escapeXLSXText applies ST_Xstring escaping before XML encoding.
+func escapeXLSXText(value string) string {
+	var escaped strings.Builder
+	start := 0
+	for i := 0; i < len(value); i++ {
+		var replacement string
+		switch {
+		case value[i] == '\r':
+			replacement = "_x000D_"
+		case value[i] == '_' && xlsxEscapePrefix.MatchString(value[i:]):
+			replacement = "_x005F_"
+		default:
+			continue
+		}
+		escaped.WriteString(value[start:i])
+		escaped.WriteString(replacement)
+		start = i + 1
+	}
+	if start == 0 {
+		return value
+	}
+	escaped.WriteString(value[start:])
+	return escaped.String()
+}
+
 func writeAttendanceSheet(w io.Writer, rows []ExportRow) error {
 	if _, err := io.WriteString(w, `<worksheet xmlns="`+spreadsheetNS+`"><sheetData>`); err != nil {
 		return err
@@ -72,7 +101,7 @@ func writeAttendanceSheet(w io.Writer, rows []ExportRow) error {
 	}
 	writeRow := func(values []string) error {
 		for i, value := range values {
-			row.Cells[i].Text.Value = value
+			row.Cells[i].Text.Value = escapeXLSXText(value)
 		}
 		return encoder.Encode(row)
 	}
