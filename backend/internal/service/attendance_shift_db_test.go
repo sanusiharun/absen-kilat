@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 	"time"
@@ -1031,5 +1032,125 @@ func TestShiftHistoryAnchorDayKeepsCalendarRowsAndTodayStateFollowsLastRow(t *te
 	}
 	if !sawMorningIn {
 		t.Fatalf("riwayat 2 Des harus memuat check-in kalender 07:00, dapat: %+v", rows)
+	}
+}
+
+// TestShiftCrossMidnightWindowEndHardBoundary mengunci keputusan owner
+// 2026-11-29 (docs/reengineering/features/shift-crossing-session-rule.md,
+// "Klarifikasi batas jendela") terhadap DB nyata, memakai nilai baku dari
+// keputusan: shift 22:00-06:00, check-in 22:05.
+//   - check-out 06:10 (dalam jendela, windowEnd=08:00) -> pasangan utuh pada
+//     tanggal anchor, sesi tertutup.
+//   - check-out 08:30 (DI LUAR jendela) -> DITOLAK sebagai pasangan; sesi
+//     tetap TERBUKA (hanya baris check-in yang tersimpan, tidak ada
+//     checkout yang menutupnya) dan pembacaan tanggal setelahnya tidak
+//     menampilkan baris sesi malam.
+func TestShiftCrossMidnightWindowEndHardBoundary(t *testing.T) {
+	ctx := context.Background()
+	loc := time.FixedZone("WIB", 7*3600)
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "shift-window-boundary.db"))
+	if err != nil {
+		t.Fatalf("db.Open: %v", err)
+	}
+	t.Cleanup(func() { pool.Close() })
+
+	userRepo := repo.NewUserRepository(pool)
+	attRepo := repo.NewAttendanceRepository(pool)
+	shiftRepo := repo.NewShiftRepository(pool)
+
+	sh := &domain.Shift{Code: "MALAM", Name: "Shift Malam", StartTime: "22:00", EndTime: "06:00",
+		CrossesMidnight: true, GraceMinutes: 15, Active: true}
+	if err := shiftRepo.CreateShift(ctx, sh); err != nil {
+		t.Fatalf("CreateShift: %v", err)
+	}
+
+	svc := NewAttendanceService(attRepo, nil, nil, 9, OfficeConfig{})
+	svc.SetShiftProvider(shiftRepo)
+
+	assign := func(userID string) {
+		t.Helper()
+		if err := shiftRepo.CreateAssignment(ctx, &domain.ShiftAssignment{
+			ShiftID: sh.ID, UserID: userID, StartDate: "2026-08-01", EndDate: "2026-08-31",
+		}); err != nil {
+			t.Fatalf("CreateAssignment: %v", err)
+		}
+	}
+
+	// Skenario (a): check-out 06:10 dalam jendela -> pasangan utuh, tertutup.
+	uPaired := addUser(t, userRepo, "window-paired@test.dev", domain.RoleEmployee)
+	assign(uPaired.ID)
+	if _, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: uPaired.ID, Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 22, 5, 0, 0, loc), Location: loc,
+	}); err != nil {
+		t.Fatalf("CheckIn 22:05: %v", err)
+	}
+	co, err := svc.CheckOut(ctx, AttendanceInput{
+		UserID: uPaired.ID, Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 8, 15, 6, 10, 0, 0, loc), Location: loc,
+	})
+	if err != nil {
+		t.Fatalf("CheckOut 06:10 harus berhasil dipasangkan dengan check-in 22:05: %v", err)
+	}
+	if co.EarlyLeave {
+		t.Fatal("check-out 06:10 (setelah end 06:00) tidak boleh early_leave")
+	}
+	records, err := svc.ListByDate(ctx, uPaired.ID, time.Date(2026, 8, 14, 12, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate (paired): %v", err)
+	}
+	if len(records) != 2 || records[0].Type != domain.AttendanceCheckIn || records[1].Type != domain.AttendanceCheckOut {
+		t.Fatalf("history (paired) = %+v, want check-in dan check-out berpasangan pada tanggal anchor", records)
+	}
+	var n int
+	if err := pool.QueryRowContext(ctx,
+		`SELECT COUNT(1) FROM attendances WHERE user_id = ?`, uPaired.ID).Scan(&n); err != nil {
+		t.Fatalf("hitung baris (paired): %v", err)
+	}
+	if n != 2 {
+		t.Fatalf("baris attendances (paired) = %d, want 2", n)
+	}
+
+	// Skenario (b): check-out 08:30 di luar jendela (windowEnd=08:00) -> DITOLAK.
+	uRejected := addUser(t, userRepo, "window-rejected@test.dev", domain.RoleEmployee)
+	assign(uRejected.ID)
+	if _, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: uRejected.ID, Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 8, 14, 22, 5, 0, 0, loc), Location: loc,
+	}); err != nil {
+		t.Fatalf("CheckIn 22:05: %v", err)
+	}
+	if _, err := svc.CheckOut(ctx, AttendanceInput{
+		UserID: uRejected.ID, Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 8, 15, 8, 30, 0, 0, loc), Location: loc,
+	}); !errors.Is(err, ErrCheckOutBeforeCheckIn) {
+		t.Fatalf("CheckOut 08:30 (luar jendela) = %v, want ErrCheckOutBeforeCheckIn", err)
+	}
+
+	// Sesi tetap TERBUKA: hanya baris check-in yang tersimpan, tidak ada
+	// checkout yang menutupnya (tidak "dipasangkan karena sesi masih terbuka").
+	if err := pool.QueryRowContext(ctx,
+		`SELECT COUNT(1) FROM attendances WHERE user_id = ?`, uRejected.ID).Scan(&n); err != nil {
+		t.Fatalf("hitung baris (rejected): %v", err)
+	}
+	if n != 1 {
+		t.Fatalf("baris attendances (rejected) = %d, want 1 (hanya check-in, checkout ditolak)", n)
+	}
+	records, err = svc.ListByDate(ctx, uRejected.ID, time.Date(2026, 8, 14, 12, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate (rejected): %v", err)
+	}
+	if len(records) != 1 || records[0].Type != domain.AttendanceCheckIn {
+		t.Fatalf("history (rejected) = %+v, want hanya check-in (sesi masih terbuka, belum dipasangkan)", records)
+	}
+
+	// Pembacaan tanggal setelahnya (16 Agustus) tidak menampilkan baris sesi
+	// malam yang masih terbuka — tidak diserap diam-diam ke hari berikutnya.
+	records, err = svc.ListByDate(ctx, uRejected.ID, time.Date(2026, 8, 16, 12, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate (hari setelahnya): %v", err)
+	}
+	if len(records) != 0 {
+		t.Fatalf("history (hari setelahnya) = %+v, want kosong (sesi malam tidak diserap ke hari lain)", records)
 	}
 }
