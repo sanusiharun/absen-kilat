@@ -296,7 +296,13 @@ func decodeJSON(r *http.Request, v any) error {
 func decodeJSONOptional(r *http.Request, v any) error {
 	dec := json.NewDecoder(r.Body)
 	if err := dec.Decode(v); err != nil {
-		return nil
+		// Body KOSONG tetap sah (kontrak "opsional"): hanya io.EOF yang ditoleransi.
+		// JSON yang tidak sah TIDAK boleh ditelan diam-diam — itu body rusak, bukan body absen
+		// (review keamanan PR #104 putaran 2: error decode pertama dulu hilang).
+		if err == io.EOF {
+			return nil
+		}
+		return err
 	}
 	var extra any
 	if err := dec.Decode(&extra); err != io.EOF {

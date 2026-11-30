@@ -2,6 +2,7 @@ package transport
 
 import (
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -43,5 +44,35 @@ func TestDecodeJSON_OnlyIOEOFEndsBody(t *testing.T) {
 				t.Fatalf("expected errUnexpectedTrailingJSON, got: %v", err)
 			}
 		})
+	}
+}
+
+// Regression review #104 putaran 2: body opsional yang RUSAK harus 400, sementara body
+// kosong tetap sah. Sebelumnya galat decode pertama ditelan sehingga body rusak diterima.
+func TestDecodeJSONOptional_RejectsMalformedBodyButToleratesEmpty(t *testing.T) {
+	type payload struct {
+		Reason string `json:"reason"`
+	}
+	req := func(body string) *http.Request {
+		return httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+	}
+	var v payload
+	if err := decodeJSONOptional(req(""), &v); err != nil {
+		t.Fatalf("body kosong harus sah, dapat: %v", err)
+	}
+	v = payload{}
+	if err := decodeJSONOptional(req(`not-json`), &v); err == nil {
+		t.Fatal("body rusak harus menghasilkan galat (400), bukan diterima")
+	}
+	v = payload{}
+	if err := decodeJSONOptional(req(`{"reason":"ok"}`), &v); err != nil {
+		t.Fatalf("body valid: %v", err)
+	}
+	if v.Reason != "ok" {
+		t.Fatalf("reason = %q", v.Reason)
+	}
+	v = payload{}
+	if err := decodeJSONOptional(req(`{"reason":"a"}garbage`), &v); !errors.Is(err, errUnexpectedTrailingJSON) {
+		t.Fatalf("trailing junk harus errUnexpectedTrailingJSON, dapat: %v", err)
 	}
 }
