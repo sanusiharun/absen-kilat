@@ -5,12 +5,12 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/sanusi/absen-kilat/backend/internal/domain"
+	"github.com/sanusi/absen-kilat/backend/internal/service"
 	"github.com/sanusi/absen-kilat/backend/pkg/httpx"
 )
 
 type shiftTodayReader interface {
-	ShiftToday(ctx context.Context, userID string, now time.Time, loc *time.Location) (*domain.Shift, string)
+	ShiftToday(ctx context.Context, userID string, now time.Time, loc *time.Location) (*service.ShiftTodayState, error)
 }
 
 type shiftTodayResponse struct {
@@ -29,17 +29,23 @@ func ShiftTodayHandler(svc shiftTodayReader) http.HandlerFunc {
 			return
 		}
 
-		shift, date := svc.ShiftToday(r.Context(), userID, time.Now(), time.Local)
+		state, err := svc.ShiftToday(r.Context(), userID, time.Now(), time.Local)
+		if err != nil {
+			httpx.WriteError(w, err)
+			return
+		}
 		out := struct {
-			Date  string              `json:"date,omitempty"`
-			Shift *shiftTodayResponse `json:"shift"`
-		}{Date: date}
-		if shift != nil {
+			Date              string              `json:"date,omitempty"`
+			Shift             *shiftTodayResponse `json:"shift"`
+			NeedsAction       bool                `json:"needs_action"`
+			NeedsActionReason string              `json:"needs_action_reason,omitempty"`
+		}{Date: state.Date, NeedsAction: state.NeedsAction, NeedsActionReason: state.NeedsActionReason}
+		if state.Shift != nil {
 			out.Shift = &shiftTodayResponse{
-				Name:            shift.Name,
-				StartTime:       shift.StartTime,
-				EndTime:         shift.EndTime,
-				CrossesMidnight: shift.CrossesMidnight,
+				Name:            state.Shift.Name,
+				StartTime:       state.Shift.StartTime,
+				EndTime:         state.Shift.EndTime,
+				CrossesMidnight: state.Shift.CrossesMidnight,
 			}
 		}
 		httpx.WriteOK(w, out)
