@@ -64,8 +64,15 @@ export interface TodayShift {
   crosses_midnight: boolean;
 }
 
+export interface TodayShiftState {
+  date?: string;
+  shift: TodayShift | null;
+  needs_action: boolean;
+  needs_action_reason?: string;
+}
+
 export const shiftApi = {
-  today: () => api.get<{ date?: string; shift: TodayShift | null }>('/my/shift/today'),
+  today: () => api.get<TodayShiftState>('/my/shift/today'),
 };
 
 export interface Notification {

@@ -21,6 +21,7 @@ import {
   locationApi,
   shiftApi,
   TodayShift,
+  TodayShiftState,
 } from '@/src/api/endpoints';
 import { Avatar } from '@/src/components/Avatar';
 import { LocationPicker } from '@/src/components/LocationPicker';
@@ -57,6 +58,7 @@ export default function HomeScreen() {
   const settings = usePublicSettings();
   const [today, setToday] = useState<TodayState | null>(null);
   const [shift, setShift] = useState<TodayShift | null | 'unavailable' | undefined>(undefined);
+  const [shiftState, setShiftState] = useState<TodayShiftState | null>(null);
   const shiftRequest = useRef(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -82,7 +84,10 @@ export default function HomeScreen() {
     if (request !== shiftRequest.current) return;
     try {
       const data = await shiftApi.today();
-      if (request === shiftRequest.current) setShift(data.shift);
+      if (request === shiftRequest.current) {
+        setShift(data.shift);
+        setShiftState(data);
+      }
     } catch (error) {
       if (request !== shiftRequest.current) return;
       const hidden = error instanceof ApiError && (error.status === 403 || error.status === 404);
@@ -224,6 +229,9 @@ export default function HomeScreen() {
                   {shift.start_time} – {shift.end_time}
                   {shift.crosses_midnight ? ' (lintas tengah malam)' : ''}
                 </Text>
+                {shiftState?.needs_action && (
+                  <Text style={styles.actionWarning}>Check-out shift ini perlu ditinjau.</Text>
+                )}
               </>
             )}
           </View>
@@ -404,6 +412,7 @@ const styles = StyleSheet.create({
   statusInfo: { flex: 1 },
   statusLabel: { fontSize: 13, color: colors.textMuted },
   statusTime: { fontSize: 18, fontWeight: '800', color: colors.text, marginTop: 1 },
+  actionWarning: { fontSize: 13, fontWeight: '700', color: colors.danger, marginTop: spacing.xs },
   badge: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
