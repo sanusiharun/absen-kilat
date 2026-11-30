@@ -64,6 +64,7 @@ func main() {
 	locationRepo := repo.NewLocationRepository(pool)
 	settingsRepo := repo.NewSettingsRepository(pool)
 	notificationRepo := repo.NewNotificationRepository(gdb)
+	notificationPrefRepo := repo.NewNotificationPreferenceRepository(gdb)
 	qrTokenRepo := repo.NewQrTokenRepository(pool)
 	settingsSvc := service.NewSettingsService(settingsRepo)
 	refreshRepo := repo.NewRefreshTokenRepository(pool)
@@ -87,7 +88,7 @@ func main() {
 		RadiusM: cfg.AbsenRadiusM,
 	})
 	profileSvc := service.NewProfileService(userRepo)
-	notificationSvc := service.NewNotificationService(notificationRepo)
+	notificationSvc := service.NewNotificationService(notificationRepo, notificationPrefRepo)
 	adminSvc := service.NewAdminService(userRepo, attendanceRepo, locationRepo, settingsSvc, cfg.AdminEmail)
 	qrSvc := service.NewQrService(qrTokenRepo, locationRepo, userRepo, attendanceRepo)
 	appSvc := service.NewAppService(settingsSvc, locationRepo)

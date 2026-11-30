@@ -9,12 +9,13 @@ import (
 
 // NotificationService handles the Notifications feature.
 type NotificationService struct {
-	repo domain.NotificationRepository
+	repo  domain.NotificationRepository
+	prefs domain.NotificationPreferenceRepository
 }
 
 // NewNotificationService creates a NotificationService.
-func NewNotificationService(repo domain.NotificationRepository) *NotificationService {
-	return &NotificationService{repo: repo}
+func NewNotificationService(repo domain.NotificationRepository, prefs domain.NotificationPreferenceRepository) *NotificationService {
+	return &NotificationService{repo: repo, prefs: prefs}
 }
 
 // List returns a user's notifications, newest first.
@@ -45,4 +46,21 @@ func (s *NotificationService) Create(ctx context.Context, userID, title, body st
 		return nil, err
 	}
 	return n, nil
+}
+
+// ReminderPreference returns a user's attendance reminder preference
+// (default disabled, DefaultReminderTime, DefaultReminderTimezone).
+func (s *NotificationService) ReminderPreference(ctx context.Context, userID string) (*domain.NotificationPreference, error) {
+	return s.prefs.Get(ctx, userID)
+}
+
+// UpdateReminderPreference applies a partial update (PATCH semantics): a nil
+// field leaves the stored value unchanged. Callers (transport) are
+// responsible for validating reminderTime/reminderTimezone before calling
+// this, since invalid input must map to HTTP 400, not a generic service error.
+func (s *NotificationService) UpdateReminderPreference(ctx context.Context, userID string, enabled *bool, reminderTime, reminderTimezone *string) (*domain.NotificationPreference, error) {
+	// Delegasi ke repository Patch: satu statement atomik, tanpa baca-tulis ulang.
+	// Versi lama melakukan Get lalu Set seluruh kolom sehingga dua PATCH paralel pada
+	// field berbeda bisa saling menimpa (temuan review PR #102 putaran 3).
+	return s.prefs.Patch(ctx, userID, enabled, reminderTime, reminderTimezone)
 }

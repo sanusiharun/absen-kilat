@@ -322,3 +322,39 @@ type NotificationRepository interface {
 	// UnreadCount returns how many notifications a user has not read.
 	UnreadCount(ctx context.Context, userID string) (int, error)
 }
+
+// DefaultReminderTime is the reminder time applied when a user has never
+// set a preference (rencana E1).
+const DefaultReminderTime = "08:45"
+
+// DefaultReminderTimezone is the IANA zone applied when a user has never set
+// a preference. There is no per-user or server-configured timezone source
+// today, so this mirrors the existing Jakarta-based defaults already used
+// for office geofencing (internal/config.Config.OfficeLat/OfficeLng).
+const DefaultReminderTimezone = "Asia/Jakarta"
+
+// NotificationPreference is a user's attendance reminder setting: whether
+// it's active, and at what local time/timezone it should fire. Absence of a
+// row means the default (disabled, DefaultReminderTime, DefaultReminderTimezone)
+// for that user.
+type NotificationPreference struct {
+	UserID           string
+	ReminderEnabled  bool
+	ReminderTime     string // HH:mm
+	ReminderTimezone string // IANA, e.g. "Asia/Jakarta"
+	UpdatedAt        time.Time
+}
+
+// NotificationPreferenceRepository persists per-user reminder preferences.
+type NotificationPreferenceRepository interface {
+	// Get returns the user's preference. If no row exists, it returns the
+	// default (disabled, DefaultReminderTime, DefaultReminderTimezone)
+	// without error.
+	Get(ctx context.Context, userID string) (*NotificationPreference, error)
+	// Set upserts the user's full reminder preference (enabled, time, timezone).
+	Set(ctx context.Context, userID string, pref NotificationPreference) error
+	// Patch menerapkan partial update ATOMIK: hanya kolom yang tidak nil yang berubah,
+	// dalam SATU statement (upsert + COALESCE). Ini mencegah lost-update ketika dua
+	// PATCH paralel menyentuh field berbeda (review PR #102 putaran 3).
+	Patch(ctx context.Context, userID string, enabled *bool, reminderTime, reminderTimezone *string) (*NotificationPreference, error)
+}
