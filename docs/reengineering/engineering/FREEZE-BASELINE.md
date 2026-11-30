@@ -163,4 +163,29 @@ Setelah baseline ini divalidasi (ChatGPT) dan disetujui owner: **hold product de
 
 Bahan Extract yang sudah terbukti di AbsenKilat: `branch_preflight.py` (branch-aware dispatch), `resource_lifecycle.py` + monitor (resource lifecycle), `executor_failover.py` (executor ladder), `worker_dispatch.sh` (dispatch/queue/backlog), `coord.py` (task state + report dedup), pola acceptance script (deterministik, tanpa LLM).
 
+---
+
+## 9. Reconciliation log (diisi saat freeze dimulai, 2026-11-30)
+
+Tindakan nyata yang dilakukan pada fase stabilisasi:
+
+| # | Temuan | Tindakan | Bukti |
+|---|---|---|---|
+| 1 | 12 worktree dengan commit belum di-push | dipetakan; yang punya PR dipush ke branch PR-nya | `feat/reminder-pref` `cddfed9..b31119c`; `fix/decodejson-ioeof-strict` `8d472cd..f789968` |
+| 2 | Fix #102 tertinggal di worktree (4 commit) | cherry-pick commit fix ke branch PR + tes penuh | `b31119c`, semua paket `ok` |
+| 3 | #104 hanya memperbaiki helper, 19 call site masih decoder lama | **blocker** dari review keamanan; fix round dijalankan (base = head PR) | `preflight_ok base=f789968 mode=corrective` |
+| 4 | #96 fix round pertama menghasilkan 0 commit walau worker mengklaim tuntas | diklaim tidak responsif terhadap 2 temuan putaran 4 → item dikembalikan ke antrean, **tidak di-merge** | `committed=0`, `test_rc=0` |
+| 5 | Freeze perlu ditegakkan tanpa menghentikan corrective | guard di `worker_dispatch.sh`: item non-allowlist → exit 23 + status `blocked` | uji: `issue:37` ditolak, `decodejson-ioeof-strict` lolos setelah allowlist |
+| 6 | Baseline doc butuh jalur validasi independen | PR #105 merged (`89cd478`) + permintaan validasi ke ChatGPT di PR | komentar `7268594211` |
+
+### Keputusan checkpoint (bukan merge)
+
+- **#96** — 2 temuan putaran 4 **masih terbuka**: (a) check-in shift biasa pukul **07:00** setelah check-out malam 06:10 dapat tersimpan lewat jalur kalender lalu dibuang filter saat check-out berikutnya; (b) pembacaan sesi hanya anchor & anchor+1 padahal resolver mendukung anchor+2 (shift 23:00–22:30). Kode saat ini **tidak di-merge**; main tetap pada perilaku S4 yang sudah ada.
+- **#98** — kerja pemulihan (penanda `needs_action`) tersimpan di `wip/pr-review98-recovered`; belum digabung karena divergen 4 ahead / 6 behind.
+- **#99** — konflik nyata dengan #101 (`admin_handler.go`), menunggu penyelesaian manual.
+
+### Status PR saat dokumen ini diperbarui
+
+`#96` 10a7679 (checkpoint) · `#98` 314444c4 (checkpoint) · `#99` d04c24f (conflict) · `#102` b31119c (fix round 3 berjalan) · `#104` f789968 (fix round keamanan berjalan, **butuh approval owner**).
+
 **Credit Scoring tidak dimulai.**
