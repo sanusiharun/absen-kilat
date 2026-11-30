@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"regexp"
 	"time"
@@ -112,8 +113,20 @@ type setReminderRequest struct {
 
 func (h *NotificationHandler) setReminder(w http.ResponseWriter, r *http.Request) {
 	userID := UserIDFromContext(r.Context())
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxReminderBodyBytes))
+	if err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
+		return
+	}
+	// Nama field duplikat membuat validasi bisa dilewati: {"reminder_time":null,"reminder_time":"07:15"}
+	// hanya menyisakan nilai terakhir, sehingga null yang eksplisit hilang. Tolak sebagai 400
+	// (review PR #102 putaran 4).
+	if hasDuplicateJSONKeys(body) {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
+		return
+	}
 	var req setReminderRequest
-	if err := decodeJSON(r, &req); err != nil {
+	if err := decodeJSONBytes(body, &req); err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
@@ -157,6 +170,57 @@ func (h *NotificationHandler) setReminder(w http.ResponseWriter, r *http.Request
 }
 
 // validReminderTime reports whether s is a valid zero-padded "HH:mm" (00:00-23:59) time.
+// maxReminderBodyBytes membatasi body preferensi reminder (payload kecil, 3 field).
+const maxReminderBodyBytes = 4 << 10
+
+// decodeJSONBytes menerapkan aturan yang sama dengan decodeJSON (hanya satu nilai JSON,
+// tidak ada trailing) tetapi bekerja pada byte yang sudah dibaca, supaya handler bisa
+// memeriksa body mentah (mis. nama field duplikat) sebelum unmarshal.
+func decodeJSONBytes(body []byte, v any) error {
+	dec := json.NewDecoder(bytes.NewReader(body))
+	if err := dec.Decode(v); err != nil {
+		return err
+	}
+	var extra any
+	if err := dec.Decode(&extra); err == nil {
+		return errUnexpectedTrailingJSON
+	}
+	return nil
+}
+
+// hasDuplicateJSONKeys melaporkan apakah object JSON pada body punya nama field duplikat
+// di level atas. Duplikat membuat "null eksplisit" tidak terlihat (nilai terakhir menang).
+func hasDuplicateJSONKeys(body []byte) bool {
+	dec := json.NewDecoder(bytes.NewReader(body))
+	tok, err := dec.Token()
+	if err != nil {
+		return false // biarkan decodeJSONBytes yang melaporkan galat sintaks
+	}
+	if delim, ok := tok.(json.Delim); !ok || delim != '{' {
+		return false
+	}
+	seen := make(map[string]struct{}, 4)
+	for dec.More() {
+		keyTok, err := dec.Token()
+		if err != nil {
+			return false
+		}
+		key, ok := keyTok.(string)
+		if !ok {
+			return false
+		}
+		if _, dup := seen[key]; dup {
+			return true
+		}
+		seen[key] = struct{}{}
+		var skip json.RawMessage
+		if err := dec.Decode(&skip); err != nil {
+			return false
+		}
+	}
+	return false
+}
+
 // isExplicitNull melaporkan apakah field DIKIRIM dengan nilai JSON null.
 func isExplicitNull(raw json.RawMessage) bool {
 	return len(raw) > 0 && string(bytes.TrimSpace(raw)) == "null"

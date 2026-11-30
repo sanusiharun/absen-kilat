@@ -256,3 +256,22 @@ func TestReminderHandler_AbsentFieldsKeepPatchSemantics(t *testing.T) {
 		t.Fatalf("status = %d, want 200 (%s)", rec.Code, rec.Body.String())
 	}
 }
+
+// NH11: nama field duplikat ditolak 400. Tanpa ini, {"reminder_time":null,"reminder_time":"07:15"}
+// hanya menyisakan nilai terakhir sehingga null eksplisit lolos validasi (review putaran 4).
+func TestReminderHandler_RejectsDuplicateFieldNames(t *testing.T) {
+	cases := []struct{ name, body string }{
+		{"jam null lalu valid", `{"reminder_time":null,"reminder_time":"07:15"}`},
+		{"enabled null lalu valid", `{"reminder_enabled":null,"reminder_enabled":true}`},
+		{"zona duplikat", `{"reminder_timezone":"Asia/Jakarta","reminder_timezone":"Asia/Makassar"}`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			h := reminderRouter(newFakeReminderService())
+			rec := doReminder(h, http.MethodPatch, "/me/reminder", "user-a", c.body)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400 (%s)", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
