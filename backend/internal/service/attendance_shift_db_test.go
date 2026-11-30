@@ -759,3 +759,157 @@ func TestShiftCrossMidnightWindowEndHardBoundaryAgainstRealSchema(t *testing.T) 
 		t.Fatalf("ListByDate 17 Agustus (u2) = %d baris, want 0 (check-out ditolak tidak menyerap tanggal berikutnya)", len(list17u2))
 	}
 }
+
+// TestShiftClosedNightSessionDoesNotClaimLaterCalendarRows — review S4 #64 putaran 4 temuan #1.
+// Shift malam 22:00-06:00 ditutup 06:10. Check-in 07:00 (masih di dalam jendela 08:00) HARUS
+// menjadi baris hari kalender: terlihat di Today, dapat check-out, dan muncul di riwayat tanggal
+// kalender itu — bukan diserap lalu dibuang oleh sesi malam yang sudah ditutup.
+func TestShiftClosedNightSessionDoesNotClaimLaterCalendarRows(t *testing.T) {
+	ctx := context.Background()
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "closed-claim.db"))
+	if err != nil {
+		t.Fatalf("db.Open: %v", err)
+	}
+	defer pool.Close()
+	userRepo := repo.NewUserRepository(pool)
+	attRepo := repo.NewAttendanceRepository(pool)
+	shiftRepo := repo.NewShiftRepository(pool)
+	u := addUser(t, userRepo, "closed-claim@test.dev", domain.RoleEmployee)
+	sh := &domain.Shift{Code: "MALAM-CC", Name: "Shift Malam", StartTime: "22:00", EndTime: "06:00",
+		CrossesMidnight: true, Active: true}
+	if err := shiftRepo.CreateShift(ctx, sh); err != nil {
+		t.Fatalf("CreateShift: %v", err)
+	}
+	if err := shiftRepo.CreateAssignment(ctx, &domain.ShiftAssignment{
+		ShiftID: sh.ID, UserID: u.ID, StartDate: "2026-09-01", EndDate: "2026-09-01"}); err != nil {
+		t.Fatalf("CreateAssignment: %v", err)
+	}
+	svc := NewAttendanceService(attRepo, nil, nil, 9, OfficeConfig{})
+	svc.SetShiftProvider(shiftRepo)
+	loc := time.FixedZone("WIB", 7*3600)
+
+	if _, err := svc.CheckIn(ctx, AttendanceInput{UserID: u.ID, Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 9, 1, 22, 5, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatalf("CheckIn malam: %v", err)
+	}
+	if _, err := svc.CheckOut(ctx, AttendanceInput{UserID: u.ID, Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 9, 2, 6, 10, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatalf("CheckOut pagi: %v", err)
+	}
+	// Check-in 07:00 — sesi malam SUDAH ditutup, jadi ini baris kalender 2 September.
+	if _, err := svc.CheckIn(ctx, AttendanceInput{UserID: u.ID, Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 9, 2, 7, 0, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatalf("CheckIn 07:00 harus diterima sebagai baris kalender: %v", err)
+	}
+	today, err := svc.Today(ctx, u.ID, time.Date(2026, 9, 2, 7, 5, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("Today: %v", err)
+	}
+	var sawMorning bool
+	for _, a := range today.Records {
+		if a.Type == domain.AttendanceCheckIn && a.OccurredAt.In(loc).Hour() == 7 {
+			sawMorning = true
+		}
+	}
+	if !sawMorning {
+		t.Fatalf("Today 07:05 harus memuat check-in 07:00 (baris kalender), dapat: %+v", today.Records)
+	}
+	// Check-out 07:10 memasangkan baris 07:00 (bukan sesi malam).
+	if _, err := svc.CheckOut(ctx, AttendanceInput{UserID: u.ID, Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 9, 2, 7, 10, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatalf("CheckOut 07:10 harus memasangkan check-in 07:00: %v", err)
+	}
+	// Riwayat: tanggal kalender 2 September memuat baris 07:00 & 07:10, bukan baris sesi malam.
+	day2, err := svc.ListByDate(ctx, u.ID, time.Date(2026, 9, 2, 0, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate 2 Sep: %v", err)
+	}
+	var morningIn, morningOut int
+	for _, a := range day2 {
+		if a.OccurredAt.In(loc).Hour() == 7 {
+			if a.Type == domain.AttendanceCheckIn {
+				morningIn++
+			} else {
+				morningOut++
+			}
+		}
+		if a.OccurredAt.In(loc).Hour() == 22 {
+			t.Fatalf("riwayat 2 Sep tidak boleh memuat baris sesi malam: %+v", a)
+		}
+	}
+	if morningIn != 1 || morningOut != 1 {
+		t.Fatalf("riwayat 2 Sep harus memuat 1 check-in & 1 check-out jam 07:00, dapat in=%d out=%d (%+v)",
+			morningIn, morningOut, day2)
+	}
+	// Riwayat tanggal anchor tetap memuat pasangan sesi malam saja.
+	day1, err := svc.ListByDate(ctx, u.ID, time.Date(2026, 9, 1, 0, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate 1 Sep: %v", err)
+	}
+	if len(day1) != 2 {
+		t.Fatalf("riwayat tanggal anchor harus 2 baris (check-in malam + check-out pagi), dapat %d: %+v", len(day1), day1)
+	}
+}
+
+// TestShiftLongCrossMidnightCheckOutOnAnchorPlusTwo — review S4 #64 putaran 4 temuan #2.
+// Shift 23:00-22:30 (hampir 24 jam) tanpa shift malam berikutnya: windowEnd = 00:30 pada anchor+2.
+// Check-out 00:15 (anchor+2) diterima dan harus tampil TEPAT SEKALI pada riwayat tanggal anchor.
+func TestShiftLongCrossMidnightCheckOutOnAnchorPlusTwo(t *testing.T) {
+	ctx := context.Background()
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "anchor-plus-two.db"))
+	if err != nil {
+		t.Fatalf("db.Open: %v", err)
+	}
+	defer pool.Close()
+	userRepo := repo.NewUserRepository(pool)
+	attRepo := repo.NewAttendanceRepository(pool)
+	shiftRepo := repo.NewShiftRepository(pool)
+	u := addUser(t, userRepo, "anchor-plus-two@test.dev", domain.RoleEmployee)
+	sh := &domain.Shift{Code: "PANJANG", Name: "Shift Panjang", StartTime: "23:00", EndTime: "22:30",
+		CrossesMidnight: true, Active: true}
+	if err := shiftRepo.CreateShift(ctx, sh); err != nil {
+		t.Fatalf("CreateShift: %v", err)
+	}
+	if err := shiftRepo.CreateAssignment(ctx, &domain.ShiftAssignment{
+		ShiftID: sh.ID, UserID: u.ID, StartDate: "2026-10-01", EndDate: "2026-10-01"}); err != nil {
+		t.Fatalf("CreateAssignment: %v", err)
+	}
+	svc := NewAttendanceService(attRepo, nil, nil, 9, OfficeConfig{})
+	svc.SetShiftProvider(shiftRepo)
+	loc := time.FixedZone("WIB", 7*3600)
+
+	if _, err := svc.CheckIn(ctx, AttendanceInput{UserID: u.ID, Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 10, 1, 23, 5, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatalf("CheckIn: %v", err)
+	}
+	if _, err := svc.CheckOut(ctx, AttendanceInput{UserID: u.ID, Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 10, 3, 0, 15, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatalf("CheckOut anchor+2 (00:15, sebelum windowEnd 00:30): %v", err)
+	}
+	// Riwayat tanggal anchor: check-in + check-out, masing-masing tepat satu.
+	anchorRows, err := svc.ListByDate(ctx, u.ID, time.Date(2026, 10, 1, 0, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate anchor: %v", err)
+	}
+	var ins, outs int
+	for _, a := range anchorRows {
+		if a.Type == domain.AttendanceCheckIn {
+			ins++
+		} else {
+			outs++
+		}
+	}
+	if ins != 1 || outs != 1 {
+		t.Fatalf("riwayat anchor harus memuat 1 check-in & 1 check-out, dapat in=%d out=%d (%+v)", ins, outs, anchorRows)
+	}
+	// Dan TIDAK berduplikat pada tanggal anchor+2.
+	plusTwo, err := svc.ListByDate(ctx, u.ID, time.Date(2026, 10, 3, 0, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate anchor+2: %v", err)
+	}
+	for _, a := range plusTwo {
+		if a.Type == domain.AttendanceCheckOut {
+			t.Fatalf("check-out sesi panjang tidak boleh tampil di anchor+2 (harus di tanggal anchor): %+v", a)
+		}
+	}
+}
