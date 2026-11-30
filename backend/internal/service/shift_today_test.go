@@ -24,11 +24,15 @@ func TestShiftTodayAndNeedsActionSQLite(t *testing.T) {
 	shifts := repo.NewShiftRepository(pool)
 	employee := addUser(t, users, "scheduled@test.dev", domain.RoleEmployee)
 	other := addUser(t, users, "isolated@test.dev", domain.RoleEmployee)
+	closed := addUser(t, users, "closed@test.dev", domain.RoleEmployee)
 	night := domain.Shift{Code: "NIGHT", Name: "Malam", StartTime: "22:00", EndTime: "06:00", CrossesMidnight: true, Active: true}
 	if err := shifts.CreateShift(ctx, &night); err != nil {
 		t.Fatal(err)
 	}
 	if err := shifts.CreateAssignment(ctx, &domain.ShiftAssignment{UserID: employee.ID, ShiftID: night.ID, StartDate: "2026-08-14", EndDate: "2026-08-14"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := shifts.CreateAssignment(ctx, &domain.ShiftAssignment{UserID: closed.ID, ShiftID: night.ID, StartDate: "2026-08-14", EndDate: "2026-08-14"}); err != nil {
 		t.Fatal(err)
 	}
 	svc := NewAttendanceService(repo.NewAttendanceRepository(pool), nil, nil, 9, OfficeConfig{})
@@ -51,6 +55,16 @@ func TestShiftTodayAndNeedsActionSQLite(t *testing.T) {
 	isolated, err := svc.ShiftToday(ctx, other.ID, at(15, 8, 30), loc)
 	if err != nil || isolated.NeedsAction || isolated.Shift != nil {
 		t.Fatalf("isolated state=%+v err=%v", isolated, err)
+	}
+	if _, err := svc.CheckIn(ctx, AttendanceInput{UserID: closed.ID, Now: at(14, 22, 5), Location: loc}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CheckOut(ctx, AttendanceInput{UserID: closed.ID, Now: at(15, 6, 10), Location: loc}); err != nil {
+		t.Fatal(err)
+	}
+	closedState, err := svc.ShiftToday(ctx, closed.ID, at(15, 8, 30), loc)
+	if err != nil || closedState.NeedsAction {
+		t.Fatalf("closed state=%+v err=%v", closedState, err)
 	}
 }
 
