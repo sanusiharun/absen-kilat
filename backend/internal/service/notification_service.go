@@ -48,18 +48,33 @@ func (s *NotificationService) Create(ctx context.Context, userID, title, body st
 	return n, nil
 }
 
-// ReminderPreference returns whether a user has enabled the attendance
-// reminder notification (default disabled).
-func (s *NotificationService) ReminderPreference(ctx context.Context, userID string) (bool, error) {
-	pref, err := s.prefs.Get(ctx, userID)
-	if err != nil {
-		return false, err
-	}
-	return pref.ReminderEnabled, nil
+// ReminderPreference returns a user's attendance reminder preference
+// (default disabled, DefaultReminderTime, DefaultReminderTimezone).
+func (s *NotificationService) ReminderPreference(ctx context.Context, userID string) (*domain.NotificationPreference, error) {
+	return s.prefs.Get(ctx, userID)
 }
 
-// SetReminderPreference enables or disables the attendance reminder
-// notification for a user.
-func (s *NotificationService) SetReminderPreference(ctx context.Context, userID string, enabled bool) error {
-	return s.prefs.SetReminderEnabled(ctx, userID, enabled)
+// UpdateReminderPreference applies a partial update (PATCH semantics): a nil
+// field leaves the stored value unchanged. Callers (transport) are
+// responsible for validating reminderTime/reminderTimezone before calling
+// this, since invalid input must map to HTTP 400, not a generic service error.
+func (s *NotificationService) UpdateReminderPreference(ctx context.Context, userID string, enabled *bool, reminderTime, reminderTimezone *string) (*domain.NotificationPreference, error) {
+	current, err := s.prefs.Get(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	next := *current
+	if enabled != nil {
+		next.ReminderEnabled = *enabled
+	}
+	if reminderTime != nil {
+		next.ReminderTime = *reminderTime
+	}
+	if reminderTimezone != nil {
+		next.ReminderTimezone = *reminderTimezone
+	}
+	if err := s.prefs.Set(ctx, userID, next); err != nil {
+		return nil, err
+	}
+	return &next, nil
 }

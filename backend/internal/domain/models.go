@@ -323,20 +323,34 @@ type NotificationRepository interface {
 	UnreadCount(ctx context.Context, userID string) (int, error)
 }
 
-// NotificationPreference is a user's opt-in setting for the attendance
-// reminder notification. Absence of a row means the reminder is disabled
-// (default NONAKTIF) for that user.
+// DefaultReminderTime is the reminder time applied when a user has never
+// set a preference (rencana E1).
+const DefaultReminderTime = "08:45"
+
+// DefaultReminderTimezone is the IANA zone applied when a user has never set
+// a preference. There is no per-user or server-configured timezone source
+// today, so this mirrors the existing Jakarta-based defaults already used
+// for office geofencing (internal/config.Config.OfficeLat/OfficeLng).
+const DefaultReminderTimezone = "Asia/Jakarta"
+
+// NotificationPreference is a user's attendance reminder setting: whether
+// it's active, and at what local time/timezone it should fire. Absence of a
+// row means the default (disabled, DefaultReminderTime, DefaultReminderTimezone)
+// for that user.
 type NotificationPreference struct {
-	UserID          string
-	ReminderEnabled bool
-	UpdatedAt       time.Time
+	UserID           string
+	ReminderEnabled  bool
+	ReminderTime     string // HH:mm
+	ReminderTimezone string // IANA, e.g. "Asia/Jakarta"
+	UpdatedAt        time.Time
 }
 
 // NotificationPreferenceRepository persists per-user reminder preferences.
 type NotificationPreferenceRepository interface {
 	// Get returns the user's preference. If no row exists, it returns the
-	// default (ReminderEnabled=false) without error.
+	// default (disabled, DefaultReminderTime, DefaultReminderTimezone)
+	// without error.
 	Get(ctx context.Context, userID string) (*NotificationPreference, error)
-	// SetReminderEnabled upserts the user's reminder preference.
-	SetReminderEnabled(ctx context.Context, userID string, enabled bool) error
+	// Set upserts the user's full reminder preference (enabled, time, timezone).
+	Set(ctx context.Context, userID string, pref NotificationPreference) error
 }
