@@ -275,3 +275,23 @@ func TestReminderHandler_RejectsDuplicateFieldNames(t *testing.T) {
 		})
 	}
 }
+
+// NH12: body melebihi batas ditolak (bukan dipotong diam-diam), duplikat case-insensitive
+// ditolak, dan trailing garbage ditolak (review PR #102 putaran 5).
+func TestReminderHandler_RejectsOversizeDupeCaseVariantsAndTrailingGarbage(t *testing.T) {
+	big := `{"reminder_time":"07:15","pad":"` + strings.Repeat("x", 5000) + `"}`
+	cases := []struct{ name, body string }{
+		{"body kebesaran", big},
+		{"duplikat beda huruf", `{"reminder_time":null,"Reminder_Time":"07:15"}`},
+		{"trailing garbage", `{"reminder_time":"07:15"}garbage`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			h := reminderRouter(newFakeReminderService())
+			rec := doReminder(h, http.MethodPatch, "/me/reminder", "user-a", c.body)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400 (%s)", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -113,8 +114,16 @@ type setReminderRequest struct {
 
 func (h *NotificationHandler) setReminder(w http.ResponseWriter, r *http.Request) {
 	userID := UserIDFromContext(r.Context())
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxReminderBodyBytes))
+	// Baca limit+1 byte: kalau melebihi batas berarti payload terlalu besar, TOLAK.
+	// Versi sebelumnya memotong diam-diam di 4096 byte sehingga sisa body hilang tanpa tanda
+	// (review PR #102 putaran 5).
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxReminderBodyBytes+1))
 	if err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
+		return
+	}
+	if len(body) > maxReminderBodyBytes {
+		// Payload preferensi reminder hanya 3 field; body sebesar ini bukan permintaan sah.
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
@@ -181,8 +190,9 @@ func decodeJSONBytes(body []byte, v any) error {
 	if err := dec.Decode(v); err != nil {
 		return err
 	}
-	var extra any
-	if err := dec.Decode(&extra); err == nil {
+	// Setelah nilai pertama, HANYA io.EOF yang sah. Memakai Token() menangkap dua-duanya:
+	// nilai JSON kedua DAN trailing bytes yang rusak secara sintaks (review putaran 5).
+	if _, err := dec.Token(); err != io.EOF {
 		return errUnexpectedTrailingJSON
 	}
 	return nil
@@ -209,10 +219,14 @@ func hasDuplicateJSONKeys(body []byte) bool {
 		if !ok {
 			return false
 		}
-		if _, dup := seen[key]; dup {
+		// encoding/json mencocokkan nama field struct TANPA membedakan huruf besar/kecil,
+		// jadi deteksi duplikat juga harus case-insensitive: {"reminder_time":null,"Reminder_Time":"07:15"}
+		// tetap mengenai field yang sama (review putaran 5).
+		norm := strings.ToLower(key)
+		if _, dup := seen[norm]; dup {
 			return true
 		}
-		seen[key] = struct{}{}
+		seen[norm] = struct{}{}
 		var skip json.RawMessage
 		if err := dec.Decode(&skip); err != nil {
 			return false
