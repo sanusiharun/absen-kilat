@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"sort"
 	"time"
 
 	"github.com/sanusi/absen-kilat/backend/internal/domain"
@@ -261,6 +262,12 @@ func (s *AttendanceService) ListByDate(ctx context.Context, userID string, date 
 	return list, nil
 }
 
+// sortAttendanceByTime mengurutkan baris absensi secara kronologis (stabil),
+// supaya riwayat dan Today selalu tampil berurutan waktu.
+func sortAttendanceByTime(rows []domain.Attendance) {
+	sort.SliceStable(rows, func(i, j int) bool { return rows[i].OccurredAt.Before(rows[j].OccurredAt) })
+}
+
 // rowOwnedBySession melaporkan apakah baris pada waktu `t` benar-benar milik
 // sesi `sess`: di dalam [windowStart, claimEnd]. claimEnd inklusif karena
 // check-out penutup itu sendiri milik sesinya.
@@ -345,6 +352,7 @@ func (s *AttendanceService) dateWindow(ctx context.Context, userID string, date 
 			}
 			rows = append(rows, a)
 		}
+		sortAttendanceByTime(rows)
 		return rows, nil
 	}
 	list, err := s.repo.ListByUserDate(ctx, userID, day, loc)
@@ -836,7 +844,11 @@ func (s *AttendanceService) attendanceWindow(ctx context.Context, userID string,
 		if err != nil {
 			return nil, err
 		}
-		return append(rows, tail...), nil
+		merged := append(rows, tail...)
+		// Urut kronologis: baris kalender sesudah sesi tidak boleh muncul
+		// mendahului/mengikuti secara keliru di UI (review putaran 6 minor).
+		sortAttendanceByTime(merged)
+		return merged, nil
 	}
 	list, err := s.repo.ListByUserDate(ctx, userID, today, loc)
 	if err != nil {
