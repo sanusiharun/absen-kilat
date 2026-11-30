@@ -224,3 +224,35 @@ func TestReminderHandler_RejectsInvalidTimeAndTimezone(t *testing.T) {
 		})
 	}
 }
+
+// NH9: field yang DIKIRIM sebagai null harus ditolak 400 — null bukan nilai sah untuk
+// HH:mm/IANA dan tidak boleh diperlakukan sama dengan "field tidak dikirim".
+// Regresi review PR #102 putaran 3: sebelumnya null menghasilkan 200.
+func TestReminderHandler_RejectsExplicitNullFields(t *testing.T) {
+	cases := []struct{ name, body string }{
+		{"enabled null", `{"reminder_enabled":null}`},
+		{"jam null", `{"reminder_time":null}`},
+		{"zona null", `{"reminder_timezone":null}`},
+		{"jam null bersama field valid", `{"reminder_enabled":true,"reminder_time":null}`},
+		{"zona null bersama field valid", `{"reminder_enabled":true,"reminder_time":"07:15","reminder_timezone":null}`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			h := reminderRouter(newFakeReminderService())
+			rec := doReminder(h, http.MethodPatch, "/me/reminder", "user-a", c.body)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400 (%s)", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
+
+// NH10: field yang TIDAK dikirim tetap 200 dan tidak menghapus nilai lama (patch semantics),
+// supaya perbaikan null tidak merusak perilaku partial update.
+func TestReminderHandler_AbsentFieldsKeepPatchSemantics(t *testing.T) {
+	h := reminderRouter(newFakeReminderService())
+	rec := doReminder(h, http.MethodPatch, "/me/reminder", "user-a", `{"reminder_time":"07:15"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (%s)", rec.Code, rec.Body.String())
+	}
+}

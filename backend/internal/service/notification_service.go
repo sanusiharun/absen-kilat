@@ -59,22 +59,8 @@ func (s *NotificationService) ReminderPreference(ctx context.Context, userID str
 // responsible for validating reminderTime/reminderTimezone before calling
 // this, since invalid input must map to HTTP 400, not a generic service error.
 func (s *NotificationService) UpdateReminderPreference(ctx context.Context, userID string, enabled *bool, reminderTime, reminderTimezone *string) (*domain.NotificationPreference, error) {
-	current, err := s.prefs.Get(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	next := *current
-	if enabled != nil {
-		next.ReminderEnabled = *enabled
-	}
-	if reminderTime != nil {
-		next.ReminderTime = *reminderTime
-	}
-	if reminderTimezone != nil {
-		next.ReminderTimezone = *reminderTimezone
-	}
-	if err := s.prefs.Set(ctx, userID, next); err != nil {
-		return nil, err
-	}
-	return &next, nil
+	// Delegasi ke repository Patch: satu statement atomik, tanpa baca-tulis ulang.
+	// Versi lama melakukan Get lalu Set seluruh kolom sehingga dua PATCH paralel pada
+	// field berbeda bisa saling menimpa (temuan review PR #102 putaran 3).
+	return s.prefs.Patch(ctx, userID, enabled, reminderTime, reminderTimezone)
 }

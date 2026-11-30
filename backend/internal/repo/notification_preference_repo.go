@@ -57,6 +57,42 @@ func (r *NotificationPreferenceRepository) Get(ctx context.Context, userID strin
 	}, nil
 }
 
+// Patch menerapkan partial update secara ATOMIK dalam satu statement.
+// Kolom yang tidak dikirim (nil) dipertahankan: pada INSERT dipakai DEFAULT, pada
+// ON CONFLICT dipakai COALESCE(?, kolom_lama). Dengan begitu dua PATCH paralel untuk
+// field berbeda tidak saling menimpa (tidak ada read-modify-write).
+func (r *NotificationPreferenceRepository) Patch(ctx context.Context, userID string, enabled *bool, reminderTime, reminderTimezone *string) (*domain.NotificationPreference, error) {
+	var enabledArg, enabledUpd any
+	if enabled != nil {
+		enabledArg = boolToInt(*enabled)
+		enabledUpd = boolToInt(*enabled)
+	}
+	var timeArg, tzArg any
+	if reminderTime != nil {
+		timeArg = *reminderTime
+	}
+	if reminderTimezone != nil {
+		tzArg = *reminderTimezone
+	}
+	const stmt = `INSERT INTO notification_preferences
+        (user_id, reminder_enabled, reminder_time, reminder_timezone, updated_at)
+      VALUES (?, COALESCE(?, 0), COALESCE(?, ?), COALESCE(?, ?), ?)
+      ON CONFLICT(user_id) DO UPDATE SET
+        reminder_enabled  = COALESCE(?, notification_preferences.reminder_enabled),
+        reminder_time     = COALESCE(?, notification_preferences.reminder_time),
+        reminder_timezone = COALESCE(?, notification_preferences.reminder_timezone),
+        updated_at        = excluded.updated_at`
+	err := r.db.WithContext(ctx).Exec(stmt,
+		userID,
+		enabledArg, timeArg, domain.DefaultReminderTime, tzArg, domain.DefaultReminderTimezone,
+		formatTime(time.Now().UTC()),
+		enabledUpd, timeArg, tzArg).Error
+	if err != nil {
+		return nil, pkgerrors.Internal(err)
+	}
+	return r.Get(ctx, userID)
+}
+
 func (r *NotificationPreferenceRepository) Set(ctx context.Context, userID string, pref domain.NotificationPreference) error {
 	row := notificationPreferenceRow{
 		UserID:           userID,

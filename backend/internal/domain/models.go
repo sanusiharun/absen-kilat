@@ -353,4 +353,8 @@ type NotificationPreferenceRepository interface {
 	Get(ctx context.Context, userID string) (*NotificationPreference, error)
 	// Set upserts the user's full reminder preference (enabled, time, timezone).
 	Set(ctx context.Context, userID string, pref NotificationPreference) error
+	// Patch menerapkan partial update ATOMIK: hanya kolom yang tidak nil yang berubah,
+	// dalam SATU statement (upsert + COALESCE). Ini mencegah lost-update ketika dua
+	// PATCH paralel menyentuh field berbeda (review PR #102 putaran 3).
+	Patch(ctx context.Context, userID string, enabled *bool, reminderTime, reminderTimezone *string) (*NotificationPreference, error)
 }

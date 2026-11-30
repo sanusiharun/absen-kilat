@@ -1,7 +1,9 @@
 package transport
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"regexp"
 	"time"
@@ -95,10 +97,17 @@ func (h *NotificationHandler) getReminder(w http.ResponseWriter, r *http.Request
 	httpx.WriteOK(w, reminderResponse(pref))
 }
 
+// setReminderRequest memakai json.RawMessage supaya bisa membedakan:
+//   - field TIDAK dikirim (len == 0)      -> jangan ubah nilai lama (patch semantics)
+//   - field dikirim sebagai null          -> TIDAK SAH (bukan HH:mm / IANA) -> 400
+//   - field dikirim dengan nilai          -> validasi lalu terapkan
+//
+// Sebelumnya semua field memakai *bool/*string sehingga null dan absen tidak bisa dibedakan
+// dan null diterima dengan 200 (temuan review PR #102 putaran 3).
 type setReminderRequest struct {
-	ReminderEnabled  *bool   `json:"reminder_enabled"`
-	ReminderTime     *string `json:"reminder_time"`
-	ReminderTimezone *string `json:"reminder_timezone"`
+	ReminderEnabled  json.RawMessage `json:"reminder_enabled"`
+	ReminderTime     json.RawMessage `json:"reminder_time"`
+	ReminderTimezone json.RawMessage `json:"reminder_timezone"`
 }
 
 func (h *NotificationHandler) setReminder(w http.ResponseWriter, r *http.Request) {
@@ -108,19 +117,38 @@ func (h *NotificationHandler) setReminder(w http.ResponseWriter, r *http.Request
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
-	if req.ReminderEnabled == nil && req.ReminderTime == nil && req.ReminderTimezone == nil {
+	if isExplicitNull(req.ReminderEnabled) || isExplicitNull(req.ReminderTime) || isExplicitNull(req.ReminderTimezone) {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
-	if req.ReminderTime != nil && !validReminderTime(*req.ReminderTime) {
+	enabled, err := optionalBool(req.ReminderEnabled)
+	if err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
-	if req.ReminderTimezone != nil && !validReminderTimezone(*req.ReminderTimezone) {
+	reminderTime, err := optionalString(req.ReminderTime)
+	if err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
-	pref, err := h.svc.UpdateReminderPreference(r.Context(), userID, req.ReminderEnabled, req.ReminderTime, req.ReminderTimezone)
+	reminderTimezone, err := optionalString(req.ReminderTimezone)
+	if err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
+		return
+	}
+	if enabled == nil && reminderTime == nil && reminderTimezone == nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
+		return
+	}
+	if reminderTime != nil && !validReminderTime(*reminderTime) {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
+		return
+	}
+	if reminderTimezone != nil && !validReminderTimezone(*reminderTimezone) {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
+		return
+	}
+	pref, err := h.svc.UpdateReminderPreference(r.Context(), userID, enabled, reminderTime, reminderTimezone)
 	if err != nil {
 		httpx.WriteError(w, err)
 		return
@@ -129,6 +157,35 @@ func (h *NotificationHandler) setReminder(w http.ResponseWriter, r *http.Request
 }
 
 // validReminderTime reports whether s is a valid zero-padded "HH:mm" (00:00-23:59) time.
+// isExplicitNull melaporkan apakah field DIKIRIM dengan nilai JSON null.
+func isExplicitNull(raw json.RawMessage) bool {
+	return len(raw) > 0 && string(bytes.TrimSpace(raw)) == "null"
+}
+
+// optionalBool mengubah RawMessage menjadi *bool; nil bila field tidak dikirim.
+func optionalBool(raw json.RawMessage) (*bool, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	var v bool
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return nil, err
+	}
+	return &v, nil
+}
+
+// optionalString mengubah RawMessage menjadi *string; nil bila field tidak dikirim.
+func optionalString(raw json.RawMessage) (*string, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	var v string
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return nil, err
+	}
+	return &v, nil
+}
+
 func validReminderTime(s string) bool {
 	return reminderTimePattern.MatchString(s)
 }

@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"sync"
 	"testing"
 
 	"github.com/sanusi/absen-kilat/backend/internal/domain"
@@ -68,5 +69,79 @@ func TestNotificationPreferenceRepository(t *testing.T) {
 	}
 	if pref.ReminderTime != "07:30" || pref.ReminderTimezone != "Asia/Makassar" {
 		t.Fatalf("time/timezone seharusnya tetap tersimpan: %+v", pref)
+	}
+}
+
+// Patch harus ATOMIK dan PARTIAL: dua patch paralel pada field berbeda tidak boleh
+// saling menimpa (regresi review PR #102 putaran 3 — sebelumnya Get lalu Set seluruh kolom).
+func TestNotificationPreferencePatch_ConcurrentDifferentFieldsBothPersist(t *testing.T) {
+	ctx := context.Background()
+	g := openTestGORM(t)
+	if err := g.AutoMigrate(&notificationPreferenceRow{}); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	r := NewNotificationPreferenceRepository(g)
+
+	enabled := true
+	zone := "Asia/Makassar"
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		<-start
+		_, errs[0] = r.Patch(ctx, "user-par", &enabled, nil, nil)
+	}()
+	go func() {
+		defer wg.Done()
+		<-start
+		_, errs[1] = r.Patch(ctx, "user-par", nil, nil, &zone)
+	}()
+	close(start)
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("patch %d: %v", i, err)
+		}
+	}
+	pref, err := r.Get(ctx, "user-par")
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if !pref.ReminderEnabled {
+		t.Fatalf("reminder_enabled hilang (lost update): %+v", pref)
+	}
+	if pref.ReminderTimezone != zone {
+		t.Fatalf("reminder_timezone = %q, want %q (lost update)", pref.ReminderTimezone, zone)
+	}
+	if pref.ReminderTime != domain.DefaultReminderTime {
+		t.Fatalf("reminder_time = %q, harus tetap default %q", pref.ReminderTime, domain.DefaultReminderTime)
+	}
+}
+
+// Patch dengan field yang tidak dikirim harus mempertahankan nilai lama.
+func TestNotificationPreferencePatch_PartialKeepsUnsentFields(t *testing.T) {
+	ctx := context.Background()
+	g := openTestGORM(t)
+	if err := g.AutoMigrate(&notificationPreferenceRow{}); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	r := NewNotificationPreferenceRepository(g)
+
+	timeStr := "07:15"
+	if _, err := r.Patch(ctx, "user-u", nil, &timeStr, nil); err != nil {
+		t.Fatalf("Patch time: %v", err)
+	}
+	zone := "Asia/Jayapura"
+	pref, err := r.Patch(ctx, "user-u", nil, nil, &zone)
+	if err != nil {
+		t.Fatalf("Patch zone: %v", err)
+	}
+	if pref.ReminderTime != timeStr {
+		t.Fatalf("reminder_time = %q, want %q (nilai lama harus dipertahankan)", pref.ReminderTime, timeStr)
+	}
+	if pref.ReminderTimezone != zone {
+		t.Fatalf("reminder_timezone = %q, want %q", pref.ReminderTimezone, zone)
 	}
 }
