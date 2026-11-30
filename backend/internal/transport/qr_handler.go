@@ -2,7 +2,6 @@ package transport
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"time"
 
@@ -57,7 +56,7 @@ func (h *QrHandler) generate(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		LocationID string `json:"location_id"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := decodeJSON(r, &body); err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}

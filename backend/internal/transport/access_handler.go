@@ -1,7 +1,6 @@
 package transport
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -109,8 +108,8 @@ func (h *AccessHandler) patchUserAccess(w http.ResponseWriter, r *http.Request) 
 	var body struct {
 		Changes []service.PermissionChange `json:"changes"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		httpx.WriteHTTPError(w, httpx.NewHTTPError(http.StatusUnprocessableEntity, "VALIDATION_ERROR", "body tidak valid"))
+	if err := decodeJSON(r, &body); err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
 	if len(body.Changes) == 0 {

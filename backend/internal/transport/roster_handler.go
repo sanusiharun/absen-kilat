@@ -2,7 +2,6 @@ package transport
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -124,7 +123,7 @@ func (h *RosterHandler) create(w http.ResponseWriter, r *http.Request) {
 		StartDate string   `json:"start_date"`
 		EndDate   string   `json:"end_date"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := decodeJSON(r, &body); err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}

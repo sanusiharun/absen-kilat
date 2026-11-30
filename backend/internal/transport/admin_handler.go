@@ -3,7 +3,6 @@ package transport
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -186,7 +185,7 @@ func (h *AdminHandler) updateUser(w http.ResponseWriter, r *http.Request) {
 		ManagerID    *string `json:"manager_id"`
 		EmployeeCode *string `json:"employee_code"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := decodeJSON(r, &body); err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
@@ -226,7 +225,7 @@ func (h *AdminHandler) createUser(w http.ResponseWriter, r *http.Request) {
 		Role         string `json:"role"`
 		EmployeeCode string `json:"employee_code"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := decodeJSON(r, &body); err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
@@ -421,7 +420,7 @@ func (h *AdminHandler) overrideAttendance(w http.ResponseWriter, r *http.Request
 		OccurredAt     *string `json:"occurred_at"`
 		Reason         string  `json:"reason"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := decodeJSON(r, &body); err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
@@ -529,7 +528,7 @@ func (h *AdminHandler) putSettings(w http.ResponseWriter, r *http.Request) {
 		Workdays    *[]string `json:"workdays"`
 		PhotoPolicy *string   `json:"photo_policy"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := decodeJSON(r, &body); err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
@@ -578,7 +577,7 @@ func (h *AdminHandler) createLocation(w http.ResponseWriter, r *http.Request) {
 		RadiusM int     `json:"radius_m"`
 		Active  *bool   `json:"active"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := decodeJSON(r, &body); err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
@@ -611,7 +610,7 @@ func (h *AdminHandler) updateLocation(w http.ResponseWriter, r *http.Request) {
 		RadiusM *int     `json:"radius_m"`
 		Active  *bool    `json:"active"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := decodeJSON(r, &body); err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
@@ -783,7 +782,7 @@ func (h *AdminHandler) decideApproval(w http.ResponseWriter, r *http.Request) {
 		Action string `json:"action"`
 		Reason string `json:"reason"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := decodeJSON(r, &body); err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
