@@ -3,6 +3,7 @@ package transport
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -278,9 +279,33 @@ func decodeJSON(r *http.Request, v any) error {
 	if err := dec.Decode(v); err != nil {
 		return err
 	}
-	// Reject trailing garbage after the JSON value.
+	// Body must end right after the JSON value: io.EOF is the only
+	// acceptable outcome. Anything else (a second value, or a decode
+	// error from malformed trailing bytes) means trailing junk.
 	var extra any
-	if err := dec.Decode(&extra); err == nil {
+	if err := dec.Decode(&extra); err != io.EOF {
+		return errUnexpectedTrailingJSON
+	}
+	return nil
+}
+
+// decodeJSONOptional decodes an OPTIONAL JSON body into v. Hanya body KOSONG
+// (io.EOF) yang ditoleransi — v tetap nilai nol. Body yang ada tetapi rusak
+// dikembalikan sebagai galat supaya handler menjawab 400, dan trailing data
+// sesudah nilai pertama ditolak sebagai errUnexpectedTrailingJSON.
+func decodeJSONOptional(r *http.Request, v any) error {
+	dec := json.NewDecoder(r.Body)
+	if err := dec.Decode(v); err != nil {
+		// Body KOSONG tetap sah (kontrak "opsional"): hanya io.EOF yang ditoleransi.
+		// JSON yang tidak sah TIDAK boleh ditelan diam-diam — itu body rusak, bukan body absen
+		// (review keamanan PR #104 putaran 2: error decode pertama dulu hilang).
+		if err == io.EOF {
+			return nil
+		}
+		return err
+	}
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
 		return errUnexpectedTrailingJSON
 	}
 	return nil

@@ -131,6 +131,15 @@ func TestRosterHandler_CreateRejectsMalformedJSON(t *testing.T) {
 	}
 }
 
+// RH3b: trailing JSON setelah body valid harus ditolak 400, bukan diterima.
+func TestRosterHandler_CreateRejectsTrailingJSON(t *testing.T) {
+	body := `{"shift_id":"s1","user_ids":["u1"],"start_date":"2026-12-01","end_date":"2026-12-01"}{"extra":"junk"}`
+	rec := doRoster(t, rosterRouter(&fakeRosterService{}), http.MethodPost, "/admin/roster", body)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 (%s)", rec.Code, rec.Body.String())
+	}
+}
+
 // RH4: error validasi dari service dipetakan ke 422.
 func TestRosterHandler_CreateMapsValidationError(t *testing.T) {
 	svc := &fakeRosterService{err: pkgerrors.Validation("user_ids", "minimal satu pegawai")}

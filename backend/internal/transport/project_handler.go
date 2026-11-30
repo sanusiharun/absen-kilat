@@ -1,7 +1,6 @@
 package transport
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -46,8 +45,8 @@ type createPartnerRequest struct {
 
 func (h *ProjectHandler) createPartner(w http.ResponseWriter, r *http.Request) {
 	var req createPartnerRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		httpx.WriteError(w, err)
+	if err := decodeJSON(r, &req); err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
 	p, err := h.svc.CreatePartner(r.Context(), service.PartnerInput{
@@ -85,8 +84,8 @@ type createProjectRequest struct {
 
 func (h *ProjectHandler) createProject(w http.ResponseWriter, r *http.Request) {
 	var req createProjectRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		httpx.WriteError(w, err)
+	if err := decodeJSON(r, &req); err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
 	p, err := h.svc.CreateProject(r.Context(), service.ProjectInput{
@@ -133,8 +132,8 @@ type createAssignmentRequest struct {
 
 func (h *ProjectHandler) createAssignment(w http.ResponseWriter, r *http.Request) {
 	var req createAssignmentRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		httpx.WriteError(w, err)
+	if err := decodeJSON(r, &req); err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
 	a, err := h.svc.CreateAssignment(r.Context(), service.AssignmentInput{

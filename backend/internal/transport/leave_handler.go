@@ -1,7 +1,6 @@
 package transport
 
 import (
-	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -60,8 +59,8 @@ type applyLeaveRequest struct {
 func (h *LeaveHandler) apply(w http.ResponseWriter, r *http.Request) {
 	uid := UserIDFromContext(r.Context())
 	var body applyLeaveRequest
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		httpx.WriteError(w, pkgerrors.Validation("body", "format JSON tidak valid"))
+	if err := decodeJSON(r, &body); err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
 	body.LeaveType = strings.TrimSpace(body.LeaveType)
@@ -165,7 +164,10 @@ func (h *LeaveHandler) reject(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Reason string `json:"reason"`
 	}
-	_ = json.NewDecoder(r.Body).Decode(&body)
+	if err := decodeJSONOptional(r, &body); err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
+		return
+	}
 	if strings.TrimSpace(body.Reason) == "" {
 		httpx.WriteError(w, pkgerrors.Validation("reason", "alasan penolakan wajib diisi"))
 		return

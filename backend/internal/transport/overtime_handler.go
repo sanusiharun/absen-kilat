@@ -1,7 +1,6 @@
 package transport
 
 import (
-	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -50,8 +49,8 @@ type submitOvertimeRequest struct {
 
 func (h *OvertimeHandler) submit(w http.ResponseWriter, r *http.Request) {
 	var req submitOvertimeRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		httpx.WriteError(w, err)
+	if err := decodeJSON(r, &req); err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
 	o, err := h.svc.Submit(r.Context(), service.SubmitInput{
@@ -129,8 +128,8 @@ type rejectOvertimeRequest struct {
 
 func (h *OvertimeHandler) reject(w http.ResponseWriter, r *http.Request) {
 	var req rejectOvertimeRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		httpx.WriteError(w, err)
+	if err := decodeJSON(r, &req); err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
 	o, err := h.svc.Reject(r.Context(), chi.URLParam(r, "id"), UserIDFromContext(r.Context()), req.Reason)
