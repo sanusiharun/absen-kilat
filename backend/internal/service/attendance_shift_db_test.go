@@ -1154,3 +1154,76 @@ func TestShiftCrossMidnightWindowEndHardBoundary(t *testing.T) {
 		t.Fatalf("history (hari setelahnya) = %+v, want kosong (sesi malam tidak diserap ke hari lain)", records)
 	}
 }
+
+func TestStaleOvernightSessionDoesNotAbsorbNextDayShiftCheckout(t *testing.T) {
+	ctx := context.Background()
+	loc := time.FixedZone("WIB", 7*3600)
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "stale-overnight.db"))
+	if err != nil {
+		t.Fatalf("db.Open: %v", err)
+	}
+	t.Cleanup(func() { pool.Close() })
+
+	user := addUser(t, repo.NewUserRepository(pool), "stale-overnight@test.dev", domain.RoleEmployee)
+	attendanceRepo := repo.NewAttendanceRepository(pool)
+	shiftRepo := repo.NewShiftRepository(pool)
+	night := &domain.Shift{Code: "NIGHT-STALE", Name: "Malam", StartTime: "22:00", EndTime: "06:00", CrossesMidnight: true, Active: true}
+	day := &domain.Shift{Code: "DAY-AFTER", Name: "Siang", StartTime: "09:00", EndTime: "17:00", Active: true}
+	for _, shift := range []*domain.Shift{night, day} {
+		if err := shiftRepo.CreateShift(ctx, shift); err != nil {
+			t.Fatalf("CreateShift %s: %v", shift.Code, err)
+		}
+	}
+	for _, assignment := range []*domain.ShiftAssignment{
+		{ShiftID: night.ID, UserID: user.ID, StartDate: "2026-08-14", EndDate: "2026-08-14"},
+		{ShiftID: day.ID, UserID: user.ID, StartDate: "2026-08-15", EndDate: "2026-08-15"},
+	} {
+		if err := shiftRepo.CreateAssignment(ctx, assignment); err != nil {
+			t.Fatalf("CreateAssignment: %v", err)
+		}
+	}
+
+	svc := NewAttendanceService(attendanceRepo, nil, nil, 9, OfficeConfig{})
+	svc.SetShiftProvider(shiftRepo)
+	at := func(day, hour, minute int) time.Time { return time.Date(2026, 8, day, hour, minute, 0, 0, loc) }
+	for _, input := range []AttendanceInput{
+		{UserID: user.ID, Type: domain.AttendanceCheckIn, Now: at(14, 22, 5), Location: loc},
+		{UserID: user.ID, Type: domain.AttendanceCheckIn, Now: at(15, 9, 0), Location: loc},
+		{UserID: user.ID, Type: domain.AttendanceCheckOut, Now: at(15, 17, 0), Location: loc},
+	} {
+		var callErr error
+		if input.Type == domain.AttendanceCheckIn {
+			_, callErr = svc.CheckIn(ctx, input)
+		} else {
+			_, callErr = svc.CheckOut(ctx, input)
+		}
+		if callErr != nil {
+			t.Fatalf("%s at %s: %v", input.Type, input.Now, callErr)
+		}
+	}
+
+	nextDay, err := svc.ListByDate(ctx, user.ID, at(15, 12, 0), loc)
+	if err != nil || len(nextDay) != 2 || nextDay[0].Type != domain.AttendanceCheckIn || nextDay[1].Type != domain.AttendanceCheckOut {
+		t.Fatalf("ListByDate D+1=%+v err=%v, want normal check-in/check-out pair", nextDay, err)
+	}
+	anchor, err := svc.ListByDate(ctx, user.ID, at(14, 12, 0), loc)
+	if err != nil || len(anchor) != 1 || anchor[0].Type != domain.AttendanceCheckIn {
+		t.Fatalf("ListByDate D=%+v err=%v, want only stale overnight check-in", anchor, err)
+	}
+
+	if _, err := svc.CheckOut(ctx, AttendanceInput{UserID: user.ID, Type: domain.AttendanceCheckOut, Now: at(15, 17, 30), Location: loc}); !errors.Is(err, ErrAlreadyCheckedOut) {
+		t.Fatalf("second CheckOut=%v, want ErrAlreadyCheckedOut", err)
+	}
+	var count int
+	if err := pool.QueryRowContext(ctx, `SELECT COUNT(1) FROM attendances WHERE user_id = ?`, user.ID).Scan(&count); err != nil {
+		t.Fatalf("count attendances: %v", err)
+	}
+	if count != 3 {
+		t.Fatalf("attendance rows=%d, want 3 after rejected duplicate checkout", count)
+	}
+
+	state, err := svc.ShiftToday(ctx, user.ID, at(15, 17, 30), loc)
+	if err != nil || !state.NeedsAction || state.NeedsActionReason != needsActionOpenShiftExpired {
+		t.Fatalf("ShiftToday=%+v err=%v, want stale overnight needs_action", state, err)
+	}
+}

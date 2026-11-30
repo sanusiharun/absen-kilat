@@ -425,6 +425,20 @@ func (s *AttendanceService) legacyCheckoutAfterWindow(ctx context.Context, userI
 		if row.Type != domain.AttendanceCheckOut || row.OccurredAt.Before(sess.windowEnd) {
 			continue
 		}
+		// A checkout on the following calendar date is only a legacy orphan
+		// when that date has no earlier check-in of its own. Otherwise it closes
+		// the normal calendar/session path that began with that check-in and must
+		// never be annexed to this stale overnight session.
+		hasOwnCheckIn := false
+		for j := range rows {
+			if rows[j].Type == domain.AttendanceCheckIn && rows[j].OccurredAt.Before(row.OccurredAt) {
+				hasOwnCheckIn = true
+				break
+			}
+		}
+		if hasOwnCheckIn {
+			continue
+		}
 		if first == nil || row.OccurredAt.Before(first.OccurredAt) {
 			first = row
 		}
@@ -593,6 +607,9 @@ func (s *AttendanceService) expiredOpenShift(ctx context.Context, userID string,
 		}
 		session := s.sessionForAnchor(ctx, userID, anchor, loc)
 		if session == nil || asOf.Before(session.windowEnd) {
+			continue
+		}
+		if _, closedByLegacyOrphan := s.legacyCheckoutAfterWindow(ctx, userID, session, loc); closedByLegacyOrphan {
 			continue
 		}
 		open, err := s.sessionOpenBefore(ctx, userID, session, session.windowEnd.Add(time.Nanosecond), loc)

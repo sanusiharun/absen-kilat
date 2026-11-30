@@ -25,6 +25,8 @@ func TestShiftTodayAndNeedsActionSQLite(t *testing.T) {
 	employee := addUser(t, users, "scheduled@test.dev", domain.RoleEmployee)
 	other := addUser(t, users, "isolated@test.dev", domain.RoleEmployee)
 	closed := addUser(t, users, "closed@test.dev", domain.RoleEmployee)
+	dayWorker := addUser(t, users, "day-worker@test.dev", domain.RoleEmployee)
+	neverCheckedIn := addUser(t, users, "never-checked-in@test.dev", domain.RoleEmployee)
 	night := domain.Shift{Code: "NIGHT", Name: "Malam", StartTime: "22:00", EndTime: "06:00", CrossesMidnight: true, Active: true}
 	if err := shifts.CreateShift(ctx, &night); err != nil {
 		t.Fatal(err)
@@ -33,6 +35,16 @@ func TestShiftTodayAndNeedsActionSQLite(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := shifts.CreateAssignment(ctx, &domain.ShiftAssignment{UserID: closed.ID, ShiftID: night.ID, StartDate: "2026-08-14", EndDate: "2026-08-14"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := shifts.CreateAssignment(ctx, &domain.ShiftAssignment{UserID: neverCheckedIn.ID, ShiftID: night.ID, StartDate: "2026-08-14", EndDate: "2026-08-14"}); err != nil {
+		t.Fatal(err)
+	}
+	day := domain.Shift{Code: "DAY", Name: "Siang", StartTime: "09:00", EndTime: "17:00", Active: true}
+	if err := shifts.CreateShift(ctx, &day); err != nil {
+		t.Fatal(err)
+	}
+	if err := shifts.CreateAssignment(ctx, &domain.ShiftAssignment{UserID: dayWorker.ID, ShiftID: day.ID, StartDate: "2026-08-15", EndDate: "2026-08-15"}); err != nil {
 		t.Fatal(err)
 	}
 	svc := NewAttendanceService(repo.NewAttendanceRepository(pool), nil, nil, 9, OfficeConfig{})
@@ -65,6 +77,14 @@ func TestShiftTodayAndNeedsActionSQLite(t *testing.T) {
 	closedState, err := svc.ShiftToday(ctx, closed.ID, at(15, 8, 30), loc)
 	if err != nil || closedState.NeedsAction {
 		t.Fatalf("closed state=%+v err=%v", closedState, err)
+	}
+	dayState, err := svc.ShiftToday(ctx, dayWorker.ID, at(15, 12, 0), loc)
+	if err != nil || dayState.Shift == nil || dayState.Shift.ID != day.ID || dayState.NeedsAction {
+		t.Fatalf("plain day-shift state=%+v err=%v", dayState, err)
+	}
+	neverState, err := svc.ShiftToday(ctx, neverCheckedIn.ID, at(15, 8, 30), loc)
+	if err != nil || neverState.NeedsAction {
+		t.Fatalf("night shift without check-in state=%+v err=%v", neverState, err)
 	}
 }
 
@@ -135,5 +155,9 @@ func TestHistoricalCheckoutOutsideWindowKeepsAnchorAttribution(t *testing.T) {
 	next, err := svc.ListByDate(ctx, user.ID, time.Date(2026, 8, 15, 12, 0, 0, 0, loc), loc)
 	if err != nil || len(next) != 0 {
 		t.Fatalf("next-day rows=%+v err=%v", next, err)
+	}
+	state, err := svc.ShiftToday(ctx, user.ID, time.Date(2026, 8, 15, 8, 30, 0, 0, loc), loc)
+	if err != nil || state.NeedsAction {
+		t.Fatalf("legacy orphan closes both history and needs_action state=%+v err=%v", state, err)
 	}
 }
