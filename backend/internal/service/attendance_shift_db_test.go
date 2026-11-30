@@ -913,3 +913,123 @@ func TestShiftLongCrossMidnightCheckOutOnAnchorPlusTwo(t *testing.T) {
 		}
 	}
 }
+
+// TestShiftConsecutiveNightsCalendarPairDoesNotCloseSecondSession — review S4 #64 putaran 5 (blocker).
+// Dua shift malam berturut-turut: pasangan kalender 07:00/07:10 (dari sesi pertama) berada SEBELUM
+// windowStart sesi kedua sehingga TIDAK boleh dianggap check-out penutup sesi kedua.
+func TestShiftConsecutiveNightsCalendarPairDoesNotCloseSecondSession(t *testing.T) {
+	ctx := context.Background()
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "two-nights-claim.db"))
+	if err != nil {
+		t.Fatalf("db.Open: %v", err)
+	}
+	defer pool.Close()
+	userRepo, attRepo, shiftRepo := repo.NewUserRepository(pool), repo.NewAttendanceRepository(pool), repo.NewShiftRepository(pool)
+	u := addUser(t, userRepo, "two-nights-claim@test.dev", domain.RoleEmployee)
+	sh := &domain.Shift{Code: "MALAM-TN", Name: "Shift Malam", StartTime: "22:00", EndTime: "06:00",
+		CrossesMidnight: true, Active: true}
+	if err := shiftRepo.CreateShift(ctx, sh); err != nil {
+		t.Fatalf("CreateShift: %v", err)
+	}
+	if err := shiftRepo.CreateAssignment(ctx, &domain.ShiftAssignment{
+		ShiftID: sh.ID, UserID: u.ID, StartDate: "2026-11-01", EndDate: "2026-11-02"}); err != nil {
+		t.Fatalf("CreateAssignment: %v", err)
+	}
+	svc := NewAttendanceService(attRepo, nil, nil, 9, OfficeConfig{})
+	svc.SetShiftProvider(shiftRepo)
+	loc := time.FixedZone("WIB", 7*3600)
+	mk := func(typ domain.AttendanceType, y int, mo time.Month, d, h, mi int) {
+		t.Helper()
+		if _, err := svc.CheckIn(ctx, AttendanceInput{UserID: u.ID, Type: typ,
+			Now: time.Date(y, mo, d, h, mi, 0, 0, loc), Location: loc}); err != nil {
+			if typ == domain.AttendanceCheckIn {
+				t.Fatalf("CheckIn %02d:%02d: %v", h, mi, err)
+			}
+			if _, cerr := svc.CheckOut(ctx, AttendanceInput{UserID: u.ID, Type: typ,
+				Now: time.Date(y, mo, d, h, mi, 0, 0, loc), Location: loc}); cerr != nil {
+				t.Fatalf("CheckOut %02d:%02d: %v", h, mi, cerr)
+			}
+		}
+	}
+	// Sesi malam 1: 1 Nov 22:05 -> 2 Nov 06:10
+	mk(domain.AttendanceCheckIn, 2026, 11, 1, 22, 5)
+	mk(domain.AttendanceCheckOut, 2026, 11, 2, 6, 10)
+	// Pasangan kalender 2 Nov: 07:00 -> 07:10 (milik hari kalender, bukan sesi malam)
+	mk(domain.AttendanceCheckIn, 2026, 11, 2, 7, 0)
+	mk(domain.AttendanceCheckOut, 2026, 11, 2, 7, 10)
+	// Sesi malam 2 mulai 2 Nov 22:05 -> HARUS tetap terbuka (bukan ditutup 07:10)
+	mk(domain.AttendanceCheckIn, 2026, 11, 2, 22, 5)
+	st, err := svc.Today(ctx, u.ID, time.Date(2026, 11, 2, 22, 30, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("Today 22:30: %v", err)
+	}
+	if !st.CheckedIn || st.CheckedOut {
+		t.Fatalf("sesi malam kedua harus TERBUKA (in=true out=false), dapat in=%v out=%v", st.CheckedIn, st.CheckedOut)
+	}
+	// Check-out sesi kedua 3 Nov 06:05 harus diterima (pasangan check-in 22:05).
+	if _, err := svc.CheckOut(ctx, AttendanceInput{UserID: u.ID, Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 11, 3, 6, 5, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatalf("CheckOut sesi malam kedua harus diterima: %v", err)
+	}
+}
+
+// TestShiftHistoryAnchorDayKeepsCalendarRowsAndTodayStateFollowsLastRow —
+// review S4 #64 putaran 5 (2 major): riwayat tanggal anchor tetap memuat baris kalender hari itu,
+// dan state Today mengikuti baris TERAKHIR (check-in kalender 07:00 -> belum check-out).
+func TestShiftHistoryAnchorDayKeepsCalendarRowsAndTodayStateFollowsLastRow(t *testing.T) {
+	ctx := context.Background()
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "anchor-history.db"))
+	if err != nil {
+		t.Fatalf("db.Open: %v", err)
+	}
+	defer pool.Close()
+	userRepo, attRepo, shiftRepo := repo.NewUserRepository(pool), repo.NewAttendanceRepository(pool), repo.NewShiftRepository(pool)
+	u := addUser(t, userRepo, "anchor-history@test.dev", domain.RoleEmployee)
+	sh := &domain.Shift{Code: "MALAM-AH", Name: "Shift Malam", StartTime: "22:00", EndTime: "06:00",
+		CrossesMidnight: true, Active: true}
+	if err := shiftRepo.CreateShift(ctx, sh); err != nil {
+		t.Fatalf("CreateShift: %v", err)
+	}
+	if err := shiftRepo.CreateAssignment(ctx, &domain.ShiftAssignment{
+		ShiftID: sh.ID, UserID: u.ID, StartDate: "2026-12-01", EndDate: "2026-12-02"}); err != nil {
+		t.Fatalf("CreateAssignment: %v", err)
+	}
+	svc := NewAttendanceService(attRepo, nil, nil, 9, OfficeConfig{})
+	svc.SetShiftProvider(shiftRepo)
+	loc := time.FixedZone("WIB", 7*3600)
+
+	if _, err := svc.CheckIn(ctx, AttendanceInput{UserID: u.ID, Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 12, 1, 22, 5, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatalf("CheckIn malam: %v", err)
+	}
+	if _, err := svc.CheckOut(ctx, AttendanceInput{UserID: u.ID, Type: domain.AttendanceCheckOut,
+		Now: time.Date(2026, 12, 2, 6, 10, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatalf("CheckOut pagi: %v", err)
+	}
+	if _, err := svc.CheckIn(ctx, AttendanceInput{UserID: u.ID, Type: domain.AttendanceCheckIn,
+		Now: time.Date(2026, 12, 2, 7, 0, 0, 0, loc), Location: loc}); err != nil {
+		t.Fatalf("CheckIn 07:00: %v", err)
+	}
+	st, err := svc.Today(ctx, u.ID, time.Date(2026, 12, 2, 7, 5, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("Today 07:05: %v", err)
+	}
+	if !st.CheckedIn || st.CheckedOut {
+		t.Fatalf("Today 07:05 harus in=true out=false (baris terakhir = check-in kalender), dapat in=%v out=%v",
+			st.CheckedIn, st.CheckedOut)
+	}
+	// Riwayat 2 Des = baris sesi malam 1 Des (check-out 06:10) + baris kalender 07:00.
+	rows, err := svc.ListByDate(ctx, u.ID, time.Date(2026, 12, 2, 0, 0, 0, 0, loc), loc)
+	if err != nil {
+		t.Fatalf("ListByDate 2 Des: %v", err)
+	}
+	var sawMorningIn bool
+	for _, a := range rows {
+		if a.Type == domain.AttendanceCheckIn && a.OccurredAt.In(loc).Hour() == 7 {
+			sawMorningIn = true
+		}
+	}
+	if !sawMorningIn {
+		t.Fatalf("riwayat 2 Des harus memuat check-in kalender 07:00, dapat: %+v", rows)
+	}
+}

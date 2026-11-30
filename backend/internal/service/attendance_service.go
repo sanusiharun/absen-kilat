@@ -217,14 +217,20 @@ func (s *AttendanceService) Today(ctx context.Context, userID string, now time.T
 	}
 	s.decorateEarlyLeave(ctx, userID, list, loc)
 	st := &TodayState{Records: list}
-	for _, a := range list {
-		switch a.Type {
-		case domain.AttendanceCheckIn:
+	// State ditentukan oleh URUTAN baris, bukan agregasi "ada jenis X":
+	// sesi malam yang sudah ditutup (check-out 06:10) lalu check-in kalender
+	// 07:00 berarti pegawai SEDANG masuk (CheckedOut=false), bukan selesai
+	// (review putaran 5). CheckedOut hanya true bila baris terakhir = check-out.
+	var last *domain.Attendance
+	for i := range list {
+		if list[i].Type == domain.AttendanceCheckIn {
 			st.CheckedIn = true
-		case domain.AttendanceCheckOut:
-			st.CheckedOut = true
+		}
+		if last == nil || list[i].OccurredAt.After(last.OccurredAt) {
+			last = &list[i]
 		}
 	}
+	st.CheckedOut = last != nil && last.Type == domain.AttendanceCheckOut
 	return st, nil
 }
 
@@ -318,7 +324,28 @@ func (s *AttendanceService) calendarRowsAfter(ctx context.Context, userID string
 func (s *AttendanceService) dateWindow(ctx context.Context, userID string, date time.Time, loc *time.Location) ([]domain.Attendance, error) {
 	day := date.In(loc)
 	if sess := s.sessionForAnchor(ctx, userID, day, loc); sess != nil {
-		return s.sessionRecords(ctx, userID, sess, loc)
+		rows, err := s.sessionRecords(ctx, userID, sess, loc)
+		if err != nil {
+			return nil, err
+		}
+		// Baris kalender pada tanggal yang sama tetapi BUKAN milik sesi ini
+		// (mis. pasangan 07:00/07:10 dari sesi malam sebelumnya) tetap harus
+		// ikut ditampilkan (review putaran 5).
+		cal, err := s.repo.ListByUserDate(ctx, userID, day, loc)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range cal {
+			if rowOwnedBySession(sess, a.OccurredAt) {
+				continue
+			}
+			owner := s.resolveCrossingSession(ctx, userID, a.OccurredAt, loc, false)
+			if owner != nil && rowOwnedBySession(owner, a.OccurredAt) && !sameLocalDate(owner.anchor, day, loc) {
+				continue
+			}
+			rows = append(rows, a)
+		}
+		return rows, nil
 	}
 	list, err := s.repo.ListByUserDate(ctx, userID, day, loc)
 	if err != nil {
@@ -519,9 +546,19 @@ func (s *AttendanceService) sessionForAnchor(ctx context.Context, userID string,
 // pertama sesudah windowStart lalu check-out pertama sesudahnya, keduanya di
 // dalam jendela). ok=false bila sesi belum ditutup.
 func (s *AttendanceService) sessionCloseTime(ctx context.Context, userID string, sess *shiftSession, loc *time.Location) (time.Time, bool) {
-	rows, err := s.listOverlappingDates(ctx, userID, sess.windowStart, sess.windowEnd, loc)
+	all, err := s.listOverlappingDates(ctx, userID, sess.windowStart, sess.windowEnd, loc)
 	if err != nil {
 		return time.Time{}, false
+	}
+	// HANYA baris di dalam jendela sesi ini. Tanpa filter ini, baris kalender
+	// 07:00/07:10 milik hari yang sama (sebelum windowStart sesi kedua) ikut
+	// terbaca dan salah dianggap check-out penutup sesi kedua (review putaran 5).
+	var rows []domain.Attendance
+	for _, a := range all {
+		if a.OccurredAt.Before(sess.windowStart) || a.OccurredAt.After(sess.windowEnd) {
+			continue
+		}
+		rows = append(rows, a)
 	}
 	checkedIn := false
 	var closeAt time.Time
