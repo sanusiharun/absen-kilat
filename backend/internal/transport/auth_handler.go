@@ -289,10 +289,10 @@ func decodeJSON(r *http.Request, v any) error {
 	return nil
 }
 
-// decodeJSONOptional decodes an optional JSON body into v. A missing or
-// malformed body is tolerated (v keeps its zero value), matching prior
-// behavior for endpoints where the body itself is optional. Trailing JSON
-// after a valid first value is still rejected.
+// decodeJSONOptional decodes an OPTIONAL JSON body into v. Hanya body KOSONG
+// (io.EOF) yang ditoleransi — v tetap nilai nol. Body yang ada tetapi rusak
+// dikembalikan sebagai galat supaya handler menjawab 400, dan trailing data
+// sesudah nilai pertama ditolak sebagai errUnexpectedTrailingJSON.
 func decodeJSONOptional(r *http.Request, v any) error {
 	dec := json.NewDecoder(r.Body)
 	if err := dec.Decode(v); err != nil {
