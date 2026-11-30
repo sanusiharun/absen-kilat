@@ -255,3 +255,21 @@ func TestShiftToday_ShiftNotFoundIsNotAnError(t *testing.T) {
 		t.Fatalf("got shift=%+v date=%q err=%v, want nil shift/date, no error", shift, date, err)
 	}
 }
+
+func TestShiftTodayAttendanceReadErrorPropagates(t *testing.T) {
+	ctx := context.Background()
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "shift-today-attendance-error.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	attendance := repo.NewAttendanceRepository(pool)
+	if err := pool.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := NewAttendanceService(attendance, nil, nil, 9, OfficeConfig{})
+	shift, date, err := svc.ShiftToday(ctx, "u1", time.Now(), time.UTC)
+	if err == nil || shift != nil || date != "" {
+		t.Fatalf("ShiftToday = (%+v, %q, %v), want nil shift, empty date, and read error", shift, date, err)
+	}
+}

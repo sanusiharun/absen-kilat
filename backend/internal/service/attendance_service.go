@@ -143,7 +143,13 @@ func (s *AttendanceService) CheckOut(ctx context.Context, in AttendanceInput) (*
 	if err != nil {
 		return nil, err
 	}
-	list, session := day.current(now)
+	// Match the same way as replay: an overnight window only owns a checkout
+	// if it has an open check-in. An upcoming shift can overlap the calendar day.
+	session := day.resolveCrossingSession(now, true)
+	list := day.records
+	if session != nil {
+		list = session.records
+	}
 
 	hasCheckIn := false
 	for _, a := range list {

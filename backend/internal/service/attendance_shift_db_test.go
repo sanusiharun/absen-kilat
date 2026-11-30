@@ -301,3 +301,48 @@ func TestShiftCrossMidnightWindowEndHardBoundary(t *testing.T) {
 		t.Fatalf("history (hari setelahnya) = %+v, want kosong (sesi malam tidak diserap ke hari lain)", records)
 	}
 }
+
+func TestCalendarCheckOutDuringNextShiftWindowSQLite(t *testing.T) {
+	ctx := context.Background()
+	loc := time.FixedZone("WIB", 7*3600)
+	pool, err := db.Open(ctx, filepath.Join(t.TempDir(), "next-shift-window.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	user := addUser(t, repo.NewUserRepository(pool), "next-shift@test.dev", domain.RoleEmployee)
+	shifts := repo.NewShiftRepository(pool)
+	shift := &domain.Shift{Code: "EARLY", Name: "Early overnight", StartTime: "01:00", EndTime: "00:30", CrossesMidnight: true, Active: true}
+	if err := shifts.CreateShift(ctx, shift); err != nil {
+		t.Fatal(err)
+	}
+	if err := shifts.CreateAssignment(ctx, &domain.ShiftAssignment{
+		ShiftID: shift.ID, UserID: user.ID, StartDate: "2026-08-15", EndDate: "2026-08-15",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := NewAttendanceService(repo.NewAttendanceRepository(pool), nil, nil, 9, OfficeConfig{})
+	svc.SetShiftProvider(shifts)
+	checkIn := time.Date(2026, 8, 14, 8, 0, 0, 0, loc)
+	checkOut := time.Date(2026, 8, 14, 23, 15, 0, 0, loc)
+	if _, err := svc.CheckIn(ctx, AttendanceInput{UserID: user.ID, Now: checkIn, Location: loc}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CheckOut(ctx, AttendanceInput{UserID: user.ID, Now: checkOut, Location: loc}); err != nil {
+		t.Fatalf("calendar check-out in the next shift's window: %v", err)
+	}
+	for _, tc := range []struct {
+		date time.Time
+		want int
+	}{
+		{checkIn, 2},
+		{checkIn.AddDate(0, 0, 1), 0},
+	} {
+		rows, err := svc.ListByDate(ctx, user.ID, tc.date, loc)
+		if err != nil || len(rows) != tc.want {
+			t.Fatalf("history on %s: got %d rows, err=%v, want %d rows", tc.date.Format(time.DateOnly), len(rows), err, tc.want)
+		}
+	}
+}
