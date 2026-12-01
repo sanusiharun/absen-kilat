@@ -57,6 +57,24 @@ export interface TodayState {
   records: Attendance[];
 }
 
+export interface TodayShift {
+  name: string;
+  start_time: string;
+  end_time: string;
+  crosses_midnight: boolean;
+}
+
+export interface TodayShiftState {
+  date?: string;
+  shift: TodayShift | null;
+  needs_action: boolean;
+  needs_action_reason?: string;
+}
+
+export const shiftApi = {
+  today: () => api.get<TodayShiftState>('/my/shift/today'),
+};
+
 export interface Notification {
   id: string;
   title: string;

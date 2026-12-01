@@ -193,6 +193,8 @@ func main() {
 		r.Group(func(r chi.Router) {
 			r.Use(transport.RequireAuth(authSvc))
 			attendanceHandler.RegisterRoutes(r)
+			r.With(transport.Authorize(profileSvc, accessResolver)).
+				Get("/my/shift/today", transport.ShiftTodayHandler(attendanceSvc))
 			profileHandler.RegisterRoutes(r)
 			notificationHandler.RegisterRoutes(r)
 			geocodeHandler.RegisterRoutes(r)

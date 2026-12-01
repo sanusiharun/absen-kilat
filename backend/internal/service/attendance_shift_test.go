@@ -541,3 +541,24 @@ func TestShiftProviderErrorFallsBackToCutoff(t *testing.T) {
 		t.Fatalf("status = %q, want on_time from CUTOFF_HOUR", att.Status)
 	}
 }
+
+func TestShiftProviderErrorFallsBackAtCutoffBoundary(t *testing.T) {
+	provider := &fakeShiftProvider{assignErr: errors.New("db down"), shifts: map[string]domain.Shift{}}
+	for _, tc := range []struct {
+		name   string
+		at     time.Time
+		status domain.AttendanceStatus
+	}{
+		{"exactly cutoff", time.Date(2026, 8, 14, 9, 0, 0, 0, wib), domain.StatusOnTime},
+		{"after cutoff", time.Date(2026, 8, 14, 9, 0, 1, 0, wib), domain.StatusLate},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := NewAttendanceService(&fakeAttendanceRepo{}, nil, nil, 9, OfficeConfig{})
+			svc.SetShiftProvider(provider)
+			attendance, err := svc.CheckIn(context.Background(), AttendanceInput{UserID: tc.name, Now: tc.at, Location: wib})
+			if err != nil || attendance.Status != tc.status {
+				t.Fatalf("CheckIn = (%+v, %v), want status %q", attendance, err, tc.status)
+			}
+		})
+	}
+}

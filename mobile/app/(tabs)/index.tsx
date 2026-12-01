@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,12 +12,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ApiError } from '@/src/api/client';
 import {
   attendanceApi,
   Attendance,
   TodayState,
   AbsenLocation,
   locationApi,
+  shiftApi,
+  TodayShift,
+  TodayShiftState,
 } from '@/src/api/endpoints';
 import { Avatar } from '@/src/components/Avatar';
 import { LocationPicker } from '@/src/components/LocationPicker';
@@ -53,6 +57,9 @@ export default function HomeScreen() {
   const { profile } = useProfile();
   const settings = usePublicSettings();
   const [today, setToday] = useState<TodayState | null>(null);
+  const [shift, setShift] = useState<TodayShift | null | 'unavailable' | undefined>(undefined);
+  const [shiftState, setShiftState] = useState<TodayShiftState | null>(null);
+  const shiftRequest = useRef(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -64,6 +71,7 @@ export default function HomeScreen() {
   const [pendingTarget, setPendingTarget] = useState<'checkin' | 'checkout'>('checkin');
 
   const load = useCallback(async () => {
+    const request = ++shiftRequest.current;
     try {
       setToday(await attendanceApi.today());
     } catch {
@@ -72,11 +80,27 @@ export default function HomeScreen() {
       setLoading(false);
       setRefreshing(false);
     }
+
+    if (request !== shiftRequest.current) return;
+    try {
+      const data = await shiftApi.today();
+      if (request === shiftRequest.current) {
+        setShift(data.shift);
+        setShiftState(data);
+      }
+    } catch (error) {
+      if (request !== shiftRequest.current) return;
+      const hidden = error instanceof ApiError && (error.status === 403 || error.status === 404);
+      setShift(hidden ? undefined : 'unavailable');
+    }
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      void load();
+      return () => {
+        shiftRequest.current++;
+      };
     }, [load])
   );
 
@@ -177,7 +201,7 @@ export default function HomeScreen() {
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} />}
       >
         {/* Header sapaan */}
         <View style={styles.header}>
@@ -190,6 +214,28 @@ export default function HomeScreen() {
           </View>
           <Avatar size={46} />
         </View>
+
+        {shift !== undefined && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Shift Hari Ini</Text>
+            {shift === 'unavailable' ? (
+              <Text style={styles.statusLabel}>Jadwal shift gagal dimuat.</Text>
+            ) : shift === null ? (
+              <Text style={styles.statusLabel}>Belum ada shift terjadwal.</Text>
+            ) : (
+              <>
+                <Text style={styles.statusTime}>{shift.name}</Text>
+                <Text style={styles.statusLabel}>
+                  {shift.start_time} – {shift.end_time}
+                  {shift.crosses_midnight ? ' (lintas tengah malam)' : ''}
+                </Text>
+                {shiftState?.needs_action && (
+                  <Text style={styles.actionWarning}>Check-out shift ini perlu ditinjau.</Text>
+                )}
+              </>
+            )}
+          </View>
+        )}
 
         {/* Kartu status hari ini */}
         <View style={styles.card}>
@@ -366,6 +412,7 @@ const styles = StyleSheet.create({
   statusInfo: { flex: 1 },
   statusLabel: { fontSize: 13, color: colors.textMuted },
   statusTime: { fontSize: 18, fontWeight: '800', color: colors.text, marginTop: 1 },
+  actionWarning: { fontSize: 13, fontWeight: '700', color: colors.danger, marginTop: spacing.xs },
   badge: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,

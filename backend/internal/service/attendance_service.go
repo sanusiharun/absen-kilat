@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"time"
 
@@ -210,6 +211,17 @@ type TodayState struct {
 	Records    []domain.Attendance
 }
 
+const needsActionOpenShiftExpired = "open_shift_window_expired"
+
+// ShiftTodayState is the read model for GET /my/shift/today. NeedsAction is
+// derived from attendance rows; it is deliberately not persisted.
+type ShiftTodayState struct {
+	Shift             *domain.Shift
+	Date              string
+	NeedsAction       bool
+	NeedsActionReason string
+}
+
 // Today returns the day state and records for the user.
 func (s *AttendanceService) Today(ctx context.Context, userID string, now time.Time, loc *time.Location) (*TodayState, error) {
 	list, err := s.attendanceWindow(ctx, userID, now, loc, false)
@@ -296,6 +308,20 @@ func (s *AttendanceService) filterCalendarRows(ctx context.Context, userID strin
 		if owner != nil && rowOwnedBySession(owner, a.OccurredAt) && !sameLocalDate(owner.anchor, day, loc) {
 			continue
 		}
+		if a.Type == domain.AttendanceCheckOut {
+			owner = nil
+			for daysAgo := 1; daysAgo <= 2; daysAgo++ {
+				sess := s.sessionForAnchor(ctx, userID, day.AddDate(0, 0, -daysAgo), loc)
+				legacy, ok := s.legacyCheckoutAfterWindow(ctx, userID, sess, loc)
+				if ok && legacy.ID == a.ID {
+					owner = sess
+					break
+				}
+			}
+			if owner != nil && !sameLocalDate(owner.anchor, day, loc) {
+				continue
+			}
+		}
 		out = append(out, a)
 	}
 	return out
@@ -335,6 +361,13 @@ func (s *AttendanceService) dateWindow(ctx context.Context, userID string, date 
 		if err != nil {
 			return nil, err
 		}
+		// Compatibility for rows written before the hard windowEnd rule: an
+		// already-persisted checkout just outside the window remains attributed
+		// to its original check-in session. This is read-only; CheckOut still
+		// rejects new rows outside windowEnd.
+		if legacy, ok := s.legacyCheckoutAfterWindow(ctx, userID, sess, loc); ok {
+			rows = append(rows, legacy)
+		}
 		// Baris kalender pada tanggal yang sama tetapi BUKAN milik sesi ini
 		// (mis. pasangan 07:00/07:10 dari sesi malam sebelumnya) tetap harus
 		// ikut ditampilkan (review putaran 5).
@@ -364,6 +397,56 @@ func (s *AttendanceService) dateWindow(ctx context.Context, userID string, date 
 	// lalu untuk shift sangat panjang) — baris itu dikembalikan saat anchor-nya
 	// diminta. Kepemilikan memakai predikat yang sama dengan jalur tulis.
 	return s.filterCalendarRows(ctx, userID, list, day, loc), nil
+}
+
+func (s *AttendanceService) legacyCheckoutAfterWindow(ctx context.Context, userID string, sess *shiftSession, loc *time.Location) (domain.Attendance, bool) {
+	if sess == nil {
+		return domain.Attendance{}, false
+	}
+	within, err := s.rawSessionRecords(ctx, userID, sess, loc)
+	if err != nil {
+		return domain.Attendance{}, false
+	}
+	hasCheckIn, hasCheckOut := false, false
+	for _, row := range within {
+		hasCheckIn = hasCheckIn || row.Type == domain.AttendanceCheckIn
+		hasCheckOut = hasCheckOut || row.Type == domain.AttendanceCheckOut
+	}
+	if !hasCheckIn || hasCheckOut {
+		return domain.Attendance{}, false
+	}
+	rows, err := s.repo.ListByUserDate(ctx, userID, sess.end, loc)
+	if err != nil {
+		return domain.Attendance{}, false
+	}
+	var first *domain.Attendance
+	for i := range rows {
+		row := &rows[i]
+		if row.Type != domain.AttendanceCheckOut || row.OccurredAt.Before(sess.windowEnd) {
+			continue
+		}
+		// A checkout on the following calendar date is only a legacy orphan
+		// when that date has no earlier check-in of its own. Otherwise it closes
+		// the normal calendar/session path that began with that check-in and must
+		// never be annexed to this stale overnight session.
+		hasOwnCheckIn := false
+		for j := range rows {
+			if rows[j].Type == domain.AttendanceCheckIn && rows[j].OccurredAt.Before(row.OccurredAt) {
+				hasOwnCheckIn = true
+				break
+			}
+		}
+		if hasOwnCheckIn {
+			continue
+		}
+		if first == nil || row.OccurredAt.Before(first.OccurredAt) {
+			first = row
+		}
+	}
+	if first == nil {
+		return domain.Attendance{}, false
+	}
+	return *first, true
 }
 
 // Get returns a single attendance record by id.
@@ -430,6 +513,114 @@ func (s *AttendanceService) isEarlyLeave(ctx context.Context, userID string, now
 		return false
 	}
 	return local.Before(end)
+}
+
+// ShiftToday returns the current schedule read model. Unlike attendance
+// writes, this pure query fails closed when shift data cannot be read.
+func (s *AttendanceService) ShiftToday(ctx context.Context, userID string, now time.Time, loc *time.Location) (*ShiftTodayState, error) {
+	local := now.In(loc)
+	day := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, loc)
+
+	// The S4 resolver can inspect anchors up to two days back and the following
+	// anchor when calculating a hard windowEnd. Preflight exactly that range so
+	// its intentionally fail-open helpers cannot hide a repository failure here.
+	for offset := -2; offset <= 1; offset++ {
+		if _, err := s.shiftOnDateStrict(ctx, userID, day.AddDate(0, 0, offset)); err != nil {
+			return nil, err
+		}
+	}
+
+	result := &ShiftTodayState{}
+	if session := s.resolveCrossingSession(ctx, userID, now, loc, false); session != nil {
+		// Before nominal end the assigned overnight shift is current even when
+		// the employee has not checked in. After nominal end it remains current
+		// only while its check-in is still open.
+		open, err := s.sessionOpenBefore(ctx, userID, session, local.Add(time.Nanosecond), loc)
+		if err != nil {
+			return nil, err
+		}
+		if local.Before(session.end) || open {
+			result.Shift = session.shift
+			result.Date = session.anchor.Format(time.DateOnly)
+		}
+	}
+	if result.Shift == nil {
+		shift, err := s.shiftOnDateStrict(ctx, userID, day)
+		if err != nil {
+			return nil, err
+		}
+		if shift != nil && !shift.CrossesMidnight {
+			result.Shift = shift
+			result.Date = day.Format(time.DateOnly)
+		}
+	}
+
+	needsAction, err := s.expiredOpenShift(ctx, userID, day, local, loc)
+	if err != nil {
+		return nil, err
+	}
+	if needsAction {
+		result.NeedsAction = true
+		result.NeedsActionReason = needsActionOpenShiftExpired
+	}
+	return result, nil
+}
+
+func (s *AttendanceService) shiftOnDateStrict(ctx context.Context, userID string, day time.Time) (*domain.Shift, error) {
+	if s.shifts == nil {
+		return nil, nil
+	}
+	d := day.Format(time.DateOnly)
+	asg, err := s.shifts.AssignmentsForUser(ctx, userID, d, d)
+	if err != nil {
+		return nil, err
+	}
+	if len(asg) != 1 {
+		return nil, nil
+	}
+	shift, err := s.shifts.FindShiftByID(ctx, asg[0].ShiftID)
+	if err != nil {
+		if errors.Is(err, domain.ErrShiftNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	if shift == nil || !shift.Active {
+		return nil, nil
+	}
+	return shift, nil
+}
+
+// expiredOpenShift detects a recent overnight session whose hard checkout
+// window has passed with a check-in but no accepted checkout. Two prior
+// anchors cover the maximum S4 window (a crossing shift is shorter than 24h,
+// plus the fixed two-hour buffer).
+func (s *AttendanceService) expiredOpenShift(ctx context.Context, userID string, day, asOf time.Time, loc *time.Location) (bool, error) {
+	for offset := -2; offset <= 0; offset++ {
+		anchor := day.AddDate(0, 0, offset)
+		shift, err := s.shiftOnDateStrict(ctx, userID, anchor)
+		if err != nil {
+			return false, err
+		}
+		if shift == nil || !shift.CrossesMidnight {
+			continue
+		}
+		session := s.sessionForAnchor(ctx, userID, anchor, loc)
+		if session == nil || asOf.Before(session.windowEnd) {
+			continue
+		}
+		if _, closedByLegacyOrphan := s.legacyCheckoutAfterWindow(ctx, userID, session, loc); closedByLegacyOrphan {
+			continue
+		}
+		open, err := s.sessionOpenBefore(ctx, userID, session, session.windowEnd.Add(time.Nanosecond), loc)
+		if err != nil {
+			return false, err
+		}
+		if open {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // shiftOnDate mengembalikan shift yang ditugaskan pada tanggal lokal
