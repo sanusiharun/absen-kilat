@@ -47,8 +47,17 @@ export interface AbsenLocation {
 export interface PublicSettings {
   work_start: string;
   work_end: string;
+  workdays: Workday[];
   absen_mode: 'both' | 'checkin_only';
   photo_policy: string;
+}
+
+export type Workday = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
+
+export interface ReminderPreference {
+  reminder_enabled: boolean;
+  reminder_time: string;
+  reminder_timezone: string;
 }
 
 export interface TodayState {
@@ -127,7 +136,16 @@ export const locationApi = {
 };
 
 export const settingsApi = {
-  public: () => api.get<PublicSettings>('/settings/public'),
+  public: async () => {
+    const response = await api.get<{ settings: PublicSettings }>('/settings/public');
+    return response.settings;
+  },
+};
+
+export const reminderApi = {
+  get: () => api.get<ReminderPreference>('/me/reminder'),
+  update: (data: Partial<ReminderPreference>) =>
+    api.patch<ReminderPreference>('/me/reminder', data),
 };
 
 export const notificationApi = {

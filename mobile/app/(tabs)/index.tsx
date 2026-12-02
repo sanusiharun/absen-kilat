@@ -19,6 +19,8 @@ import {
   TodayState,
   AbsenLocation,
   locationApi,
+  reminderApi,
+  settingsApi,
   shiftApi,
   TodayShift,
   TodayShiftState,
@@ -28,6 +30,7 @@ import { LocationPicker } from '@/src/components/LocationPicker';
 import { useProfile } from '@/src/hooks/useProfile';
 import { usePublicSettings } from '@/src/hooks/usePublicSettings';
 import { colors, spacing } from '@/src/theme';
+import { reconcileAttendanceReminder } from '@/src/lib/reminders';
 import {
   clearAbsenLocation,
   getSavedAbsenLocation,
@@ -73,7 +76,17 @@ export default function HomeScreen() {
   const load = useCallback(async () => {
     const request = ++shiftRequest.current;
     try {
-      setToday(await attendanceApi.today());
+      const todayState = await attendanceApi.today();
+      setToday(todayState);
+      void Promise.all([reminderApi.get(), settingsApi.public()])
+        .then(([preference, publicSettings]) =>
+          reconcileAttendanceReminder({
+            preference,
+            workdays: publicSettings.workdays,
+            today: todayState,
+          })
+        )
+        .catch(() => undefined);
     } catch {
       // auth errors handled by client; user redirected on next mount
     } finally {

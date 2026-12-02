@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -15,13 +15,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { profileApi } from '@/src/api/endpoints';
+import { attendanceApi, profileApi, reminderApi, settingsApi } from '@/src/api/endpoints';
 import { clearTokens } from '@/src/api/tokenStorage';
 import { Button, ErrorText } from '@/src/components/AuthForm';
 import { Avatar } from '@/src/components/Avatar';
 import { useProfile } from '@/src/hooks/useProfile';
 import { colors, spacing } from '@/src/theme';
 import { compressImage } from '@/src/utils/image';
+import { disableAttendanceReminder, reconcileAttendanceReminder } from '@/src/lib/reminders';
 
 type Expanded = 'info' | 'password' | null;
 
@@ -31,6 +32,8 @@ export default function ProfileScreen() {
   const [expanded, setExpanded] = useState<Expanded>(null);
   const [name, setName] = useState('');
   const [notif, setNotif] = useState<boolean | null>(null);
+  const [reminderEnabled, setReminderEnabled] = useState(false);
+  const [reminderLoading, setReminderLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -39,6 +42,64 @@ export default function ProfileScreen() {
   const [newPw, setNewPw] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
   const [pwMsg, setPwMsg] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    reminderApi
+      .get()
+      .then((preference) => {
+        if (active) setReminderEnabled(preference.reminder_enabled);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setReminderLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function toggleAttendanceReminder(enabled: boolean) {
+    setReminderLoading(true);
+    setReminderEnabled(enabled);
+    try {
+      if (!enabled) {
+        await Promise.all([
+          reminderApi.update({ reminder_enabled: false }),
+          disableAttendanceReminder(),
+        ]);
+        return;
+      }
+
+      const [preference, settings, today] = await Promise.all([
+        reminderApi.update({ reminder_enabled: true }),
+        settingsApi.public(),
+        attendanceApi.today(),
+      ]);
+      const granted = await reconcileAttendanceReminder({
+        preference,
+        workdays: settings.workdays,
+        today,
+        requestPermission: true,
+      });
+      if (!granted) {
+        await reminderApi.update({ reminder_enabled: false });
+        setReminderEnabled(false);
+        Alert.alert('Izin diperlukan', 'Pengingat tetap nonaktif karena izin notifikasi tidak diberikan.');
+      }
+    } catch (e) {
+      if (enabled) {
+        await Promise.allSettled([
+          reminderApi.update({ reminder_enabled: false }),
+          disableAttendanceReminder(),
+        ]);
+      }
+      setReminderEnabled(!enabled);
+      Alert.alert('Gagal', e instanceof Error ? e.message : 'Pengaturan pengingat gagal diperbarui');
+    } finally {
+      setReminderLoading(false);
+    }
+  }
 
   if (loading || !profile) {
     return (
@@ -193,6 +254,21 @@ export default function ProfileScreen() {
                 setNotif(null);
               }
             }}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+        <MenuDivider />
+
+        <View style={styles.switchRow}>
+          <View style={styles.menuIcon}>
+            <Ionicons name="alarm-outline" size={20} color={colors.text} />
+          </View>
+          <Text style={styles.menuLabel}>Pengingat Absensi</Text>
+          <Switch
+            value={reminderEnabled}
+            disabled={reminderLoading}
+            onValueChange={(value) => void toggleAttendanceReminder(value)}
             trackColor={{ true: colors.primary, false: colors.border }}
             thumbColor="#FFFFFF"
           />
