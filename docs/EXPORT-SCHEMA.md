@@ -1,8 +1,8 @@
 # Kontrak export laporan kehadiran
 
-Dokumen ini mencatat perilaku yang teramati pada revision
-`45f444d2c4d376f63921a71dab8d9a6ba936d02a`. Kontrak ini berlaku untuk export
-laporan kehadiran saat ini; dokumen ini tidak menambahkan perilaku baru.
+Dokumen ini menetapkan kontrak export laporan kehadiran. Semua batas tanggal dan
+tanggal lokal hasil export menggunakan zona waktu bisnis wajib `Asia/Jakarta`,
+terlepas dari konfigurasi zona waktu VPS atau proses API.
 
 ## Endpoint dan akses
 
@@ -32,8 +32,8 @@ menyediakan filter pegawai atau tim.
 
 | Parameter | Wajib | Nilai | Perilaku |
 | --- | --- | --- | --- |
-| `from` | ya | tanggal `YYYY-MM-DD` | Hari pertama, inklusif, dalam zona waktu lokal proses server. |
-| `to` | ya | tanggal `YYYY-MM-DD` | Hari terakhir, inklusif, dalam zona waktu lokal proses server. Harus sama dengan atau setelah `from`. |
+| `from` | ya | tanggal `YYYY-MM-DD` | Hari pertama, inklusif, dalam zona waktu bisnis `Asia/Jakarta`. |
+| `to` | ya | tanggal `YYYY-MM-DD` | Hari terakhir, inklusif, dalam zona waktu bisnis `Asia/Jakarta`. Harus sama dengan atau setelah `from`. |
 | `format` | tidak | `csv` atau `xlsx` | Kosong atau tidak diberikan berarti `csv`. Nilai lain ditolak. Nilai case-sensitive. |
 
 Tidak ada parameter `type`, `user`, `team`, `status`, atau pagination pada
@@ -61,7 +61,7 @@ Urutan berikut bersifat tetap dan sama untuk CSV dan XLSX.
 
 | Posisi | Nama | Tipe wire | Boleh kosong | Arti dan nilai saat ini |
 | ---: | --- | --- | --- | --- |
-| 1 | `tanggal` | string tanggal `YYYY-MM-DD` | tidak untuk data valid | Tanggal lokal dari waktu kejadian (`occurred_at`), setelah dikonversi ke zona waktu lokal proses server. Waktu/jam kejadian tidak diekspor. Jika timestamp tersimpan tidak dapat diurai sebagai RFC3339, nilai mentah diteruskan apa adanya. |
+| 1 | `tanggal` | string tanggal `YYYY-MM-DD` | tidak untuk data valid | Tanggal lokal `Asia/Jakarta` dari waktu kejadian (`occurred_at`). Waktu/jam kejadian tidak diekspor. Jika timestamp tersimpan tidak dapat diurai sebagai RFC3339, nilai mentah diteruskan apa adanya. |
 | 2 | `nip` | string | ya | Selalu kosong pada implementasi saat ini karena query export tidak mengambil NIP pengguna. Jangan gunakan sebagai identifier sampai kontrak dan implementasi diubah. |
 | 3 | `nama` | string | mungkin | Nama pengguna pemilik record. |
 | 4 | `email` | string | mungkin | Email pengguna pemilik record; ini adalah data pribadi dan bukan identifier immutable. |
@@ -94,22 +94,20 @@ setengah terbuka berikut setelah batas lokal dikonversi ke UTC:
 [from pukul 00:00 lokal, satu hari setelah to pukul 00:00 lokal)
 ```
 
-Zona waktu tersebut adalah `time.Local` milik proses API, yang berasal dari
-konfigurasi zona waktu runtime/host. Aplikasi tidak memuat atau memaksa
-`Asia/Jakarta`; karena itu kontrak ini **bukan jaminan WIB**. Perubahan konfigurasi
-zona waktu server dapat mengubah record yang jatuh di batas hari serta nilai
-`tanggal` tanpa perubahan API.
+Zona waktu tersebut wajib `Asia/Jakarta` (WIB, UTC+07:00). Implementasi export
+tidak memakai zona waktu lokal runtime/host untuk batas query maupun kolom
+`tanggal`. Karena itu record yang masuk pada suatu tanggal dan nilai `tanggal`
+harus identik ketika proses berjalan, misalnya, di UTC atau zona non-Jakarta
+lainnya.
 
 Satu record menghasilkan satu baris. Pasangan check-in/check-out tidak digabung,
 dan export tidak membuat ringkasan harian maupun per pengguna.
 
 ## Batas dan error HTTP
 
-- Validasi menghitung `int((to - from).Hours() / 24) + 1` dan menolak hasil di
-  atas 92. Pada zona tanpa perubahan offset, ini berarti maksimum 92 tanggal
-  kalender termasuk kedua batas; satu hari valid dan 93 hari ditolak. Pada zona
-  yang mengalami daylight-saving transition, hitungan aktual mengikuti durasi
-  jam tersebut dan dapat berbeda dari jumlah tanggal kalender.
+- Validasi menghitung `int((to - from).Hours() / 24) + 1` dalam
+  `Asia/Jakarta` dan menolak hasil di atas 92. Ini berarti maksimum 92 tanggal
+  kalender termasuk kedua batas; satu hari valid dan 93 hari ditolak.
 - Data dibaca per 500 record sampai selesai, jadi hasil di atas 500 record tidak
   dipotong diam-diam.
 - Plafon satu permintaan adalah 100.000 record. Jika total record yang cocok

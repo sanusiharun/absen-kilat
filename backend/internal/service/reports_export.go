@@ -16,6 +16,18 @@ import (
 // dataset raksasa dari VPS kecil.
 const MaxExportDays = 92
 
+const exportTimezone = "Asia/Jakarta"
+
+var exportLocation = mustLoadExportLocation()
+
+func mustLoadExportLocation() *time.Location {
+	loc, err := time.LoadLocation(exportTimezone)
+	if err != nil {
+		panic("service: load export timezone " + exportTimezone + ": " + err.Error())
+	}
+	return loc
+}
+
 // exportPageSize adalah ukuran satu halaman query. Nilainya sama dengan batas
 // keras ListAdmin (repo meng-clamp limit ke 500), jadi paginasi berjalan penuh
 // tanpa ada baris yang dipotong diam-diam.
@@ -73,8 +85,9 @@ func ParseExportRange(fromRaw, toRaw string, loc *time.Location) (time.Time, tim
 	return from, to, nil
 }
 
-// ExportAttendance mengambil baris kehadiran pada rentang tanggal (inklusif),
-// memakai zona waktu pemanggil agar batas hari konsisten dengan /admin/stats.
+// ExportAttendance mengambil baris kehadiran pada rentang tanggal (inklusif).
+// Batas hari dan tanggal hasil selalu memakai Asia/Jakarta, terlepas dari zona
+// waktu proses atau lokasi yang dipakai endpoint laporan lain.
 //
 // Scope pemanggil ditegakkan di query: bila scope adalah tim (supervisor),
 // filter ManagerID diteruskan ke ListAdmin sehingga baris di luar tim tidak
@@ -84,7 +97,13 @@ func ParseExportRange(fromRaw, toRaw string, loc *time.Location) (time.Time, tim
 // tidak ada pemotongan diam-diam pada 500 baris. Bila jumlah baris melebihi
 // MaxExportRows, permintaan ditolak dengan error validasi yang menyebut jumlah
 // baris sebenarnya — klien tidak pernah menerima CSV parsial tanpa penjelasan.
-func (s *AdminService) ExportAttendance(ctx context.Context, scope ReportScope, loc *time.Location, fromRaw, toRaw string) ([]ExportRow, error) {
+func (s *AdminService) ExportAttendance(ctx context.Context, scope ReportScope, _ *time.Location, fromRaw, toRaw string) ([]ExportRow, error) {
+	return s.exportAttendance(ctx, scope, exportLocation, fromRaw, toRaw)
+}
+
+// exportAttendance is shared with the JSON summary endpoint, whose existing
+// location contract is separate from the file-export contract above.
+func (s *AdminService) exportAttendance(ctx context.Context, scope ReportScope, loc *time.Location, fromRaw, toRaw string) ([]ExportRow, error) {
 	from, to, err := ParseExportRange(fromRaw, toRaw, loc)
 	if err != nil {
 		return nil, err

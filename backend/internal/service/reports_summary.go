@@ -33,7 +33,7 @@ type ReportSummary struct {
 // Ringkasan mewarisi scope pemanggil dari ExportAttendance: supervisor hanya
 // menerima agregat hari yang dihitung dari baris timnya.
 func (s *AdminService) SummaryReports(ctx context.Context, scope ReportScope, loc *time.Location, fromRaw, toRaw string) (*ReportSummary, error) {
-	rows, err := s.ExportAttendance(ctx, scope, loc, fromRaw, toRaw)
+	rows, err := s.exportAttendance(ctx, scope, loc, fromRaw, toRaw)
 	if err != nil {
 		return nil, err
 	}
