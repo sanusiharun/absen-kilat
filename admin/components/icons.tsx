@@ -27,6 +27,7 @@ export type IconName =
   | "shield"
   | "edit"
   | "check-list"
+  | "menu"
   | "qrcode"
   | "copy"
   | "check";
@@ -153,6 +154,7 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
         <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z" />
       </>
     ),
+    menu: <path d="M4 6h16M4 12h16M4 18h16" />,
     "check-list": (
       <>
         <path d="m3 17 2 2 4-4" />
