@@ -53,6 +53,7 @@ var routes = []RouteRule{
 	{"GET", "/my/shift/today", Permission("absensi", ActionView)},
 	{"GET", "/admin/attendance", Permission("absensi", ActionView)},
 	{"PATCH", "/admin/attendance/{id}", Permission("absensi", ActionOverride)},
+	{"POST", "/admin/attendance/remind", Permission("absensi", ActionOverride)},
 
 	// Laporan
 	{"GET", "/admin/reports", Permission("laporan", ActionView)},

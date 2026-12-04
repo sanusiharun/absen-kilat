@@ -219,6 +219,7 @@ func main() {
 				r.Use(transport.RequireRole(profileSvc, domain.RoleSuperAdmin, domain.RoleHR))
 				r.Use(transport.Authorize(profileSvc, accessResolver))
 				adminHandler.RegisterRoutes(r)
+				notificationHandler.RegisterAdminRoutes(r)
 				adminHandler.RegisterApprovalRoutes(r)
 				qrHandler.RegisterRoutes(r)
 				leaveHandler.RegisterAdminRoutes(r)

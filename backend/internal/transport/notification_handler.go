@@ -26,6 +26,7 @@ type notificationService interface {
 	List(ctx context.Context, userID string) ([]domain.Notification, error)
 	UnreadCount(ctx context.Context, userID string) (int, error)
 	MarkRead(ctx context.Context, userID, id string) error
+	RemindNotCheckedIn(ctx context.Context, now time.Time) (int, error)
 	ReminderPreference(ctx context.Context, userID string) (*domain.NotificationPreference, error)
 	UpdateReminderPreference(ctx context.Context, userID string, enabled *bool, reminderTime, reminderTimezone *string) (*domain.NotificationPreference, error)
 }
@@ -48,6 +49,21 @@ func (h *NotificationHandler) RegisterRoutes(r chi.Router) {
 	r.Post("/notifications/read-all", h.markReadAll)
 	r.Get("/me/reminder", h.getReminder)
 	r.Patch("/me/reminder", h.setReminder)
+}
+
+// RegisterAdminRoutes mounts the admin reminder trigger. The caller is expected
+// to guard it with RequireAuth + RequireRole + Authorize.
+func (h *NotificationHandler) RegisterAdminRoutes(r chi.Router) {
+	r.Post("/admin/attendance/remind", h.remindNotCheckedIn)
+}
+
+func (h *NotificationHandler) remindNotCheckedIn(w http.ResponseWriter, r *http.Request) {
+	sent, err := h.svc.RemindNotCheckedIn(r.Context(), time.Now())
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	httpx.WriteOK(w, map[string]int{"sent": sent})
 }
 
 func (h *NotificationHandler) list(w http.ResponseWriter, r *http.Request) {

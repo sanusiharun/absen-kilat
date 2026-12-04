@@ -56,6 +56,30 @@ func (r *NotificationRepository) Create(ctx context.Context, n *domain.Notificat
 	return nil
 }
 
+// RemindNotCheckedIn is a single INSERT ... SELECT so concurrent triggers
+// cannot send the same reminder twice.
+func (r *NotificationRepository) RemindNotCheckedIn(ctx context.Context, n domain.Notification, start, end time.Time) (int, error) {
+	from, to := formatTime(start), formatTime(end)
+	res := r.db.WithContext(ctx).Exec(`
+		INSERT INTO notifications (id, user_id, title, body, is_read, created_at)
+		SELECT lower(hex(randomblob(16))), u.id, ?, ?, 0, ?
+		FROM users u
+		WHERE u.is_active = 1 AND u.notification_enabled = 1
+		  AND NOT EXISTS (SELECT 1 FROM attendances a
+		      WHERE a.user_id = u.id AND a.type = 'check_in'
+		        AND a.occurred_at >= ? AND a.occurred_at < ?)
+		  AND NOT EXISTS (SELECT 1 FROM notifications x
+		      WHERE x.user_id = u.id AND x.title = ?
+		        AND x.created_at >= ? AND x.created_at < ?)`,
+		n.Title, n.Body, formatTime(time.Now().UTC()),
+		from, to,
+		n.Title, from, to)
+	if res.Error != nil {
+		return 0, pkgerrors.Internal(res.Error)
+	}
+	return int(res.RowsAffected), nil
+}
+
 func (r *NotificationRepository) ListByUser(ctx context.Context, userID string) ([]domain.Notification, error) {
 	var rows []notificationRow
 	if err := r.db.WithContext(ctx).
