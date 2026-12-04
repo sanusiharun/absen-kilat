@@ -4,10 +4,11 @@
  * kru partner (lepas), plus penugasan per nomor proyek/nama kapal.
  * Akses: super_admin / hr. Penugasan = "riwayat penugasan" yang juga tampil di app. */
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
-import { Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill } from "@/components/ui";
+import { Section, SectionError, useSection } from "@/components/section";
 import { Pagination, usePaged } from "@/components/pagination";
 
 type Partner = { id: string; name: string; contact_name?: string; contact_phone?: string; active: boolean };
@@ -58,11 +59,31 @@ const input =
 
 export default function ProyekPage() {
   const [tab, setTab] = useState<Tab>("projects");
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [partners, setPartners] = useState<Partner[]>([]);
-  const [assignments, setAssignments] = useState<Assignment[]>([]);
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [loading, setLoading] = useState(true);
+  const onAssignments = tab === "assignments";
+  const projectSection = useSection(
+    (signal) => api<{ projects: Project[] }>("/admin/projects", { signal }),
+    "",
+    tab === "projects" || onAssignments,
+  );
+  const partnerSection = useSection(
+    (signal) => api<{ partners: Partner[] }>("/admin/partners", { signal }),
+    "",
+    tab === "partners" || onAssignments,
+  );
+  const assignmentSection = useSection(
+    (signal) => api<{ assignments: Assignment[] }>("/admin/assignments", { signal }),
+    "",
+    onAssignments,
+  );
+  const userSection = useSection(
+    (signal) => api<{ users: AdminUser[] }>("/admin/users?status=active", { signal }),
+    "",
+    onAssignments,
+  );
+  const projects = projectSection.data?.projects ?? [];
+  const partners = partnerSection.data?.partners ?? [];
+  const assignments = assignmentSection.data?.assignments ?? [];
+  const users = userSection.data?.users ?? [];
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const pagedProjects = usePaged(projects);
@@ -87,32 +108,6 @@ export default function ProyekPage() {
   const [aStart, setAStart] = useState("");
   const [aEnd, setAEnd] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [p, pt, as, u] = await Promise.all([
-        api<{ projects: Project[] }>("/admin/projects"),
-        api<{ partners: Partner[] }>("/admin/partners"),
-        api<{ assignments: Assignment[] }>("/admin/assignments"),
-        api<{ users: AdminUser[] }>("/admin/users?status=active"),
-      ]);
-      setProjects(p.projects ?? []);
-      setPartners(pt.partners ?? []);
-      setAssignments(as.assignments ?? []);
-      setUsers(u.users ?? []);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memuat master data");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja: effect memanggil loader yang menyalakan state loading.
-    void load();
-  }, [load]);
-
   const submitProject = async () => {
     setSaving(true);
     setError("");
@@ -129,7 +124,7 @@ export default function ProyekPage() {
         }),
       });
       setCode(""); setName(""); setVessel(""); setClient(""); setStartDate(""); setEndDate("");
-      await load();
+      projectSection.reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menyimpan proyek");
     } finally {
@@ -146,7 +141,7 @@ export default function ProyekPage() {
         body: JSON.stringify({ name: partnerName, contact_name: partnerContact }),
       });
       setPartnerName(""); setPartnerContact("");
-      await load();
+      partnerSection.reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menyimpan mitra");
     } finally {
@@ -170,7 +165,7 @@ export default function ProyekPage() {
         }),
       });
       setAUser(""); setAProject(""); setAPartner(""); setARole(""); setAStart(""); setAEnd("");
-      await load();
+      assignmentSection.reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menyimpan penugasan");
     } finally {
@@ -198,9 +193,7 @@ export default function ProyekPage() {
         ))}
       </div>
 
-      {loading ? (
-        <Spinner />
-      ) : tab === "projects" ? (
+      {tab === "projects" ? (
         <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
           <Card>
             <CardHeader title="Proyek baru" subtitle="Nomor proyek/SPK unik" />
@@ -224,7 +217,9 @@ export default function ProyekPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Daftar proyek" subtitle={`${projects.length} proyek`} />
+            <CardHeader title="Daftar proyek" subtitle={`${projectSection.data ? projects.length : "—"} proyek`} />
+            <Section state={projectSection}>
+            {() => (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {projects.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-400">Belum ada proyek.</p>
@@ -246,6 +241,8 @@ export default function ProyekPage() {
                 ))
               )}
             </div>
+            )}
+            </Section>
             <Pagination {...pagedProjects.pager} />
           </Card>
         </div>
@@ -266,7 +263,9 @@ export default function ProyekPage() {
             </div>
           </Card>
           <Card>
-            <CardHeader title="Daftar mitra" subtitle={`${partners.length} mitra`} />
+            <CardHeader title="Daftar mitra" subtitle={`${partnerSection.data ? partners.length : "—"} mitra`} />
+            <Section state={partnerSection}>
+            {() => (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {partners.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-400">Belum ada mitra.</p>
@@ -284,6 +283,8 @@ export default function ProyekPage() {
                 ))
               )}
             </div>
+            )}
+            </Section>
             <Pagination {...pagedPartners.pager} />
           </Card>
         </div>
@@ -291,6 +292,9 @@ export default function ProyekPage() {
         <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
           <Card>
             <CardHeader title="Penugasan baru" subtitle="Internal atau kru mitra" />
+            {[userSection, projectSection, partnerSection].map((s, i) => (
+              <SectionError key={i} message={s.error} onRetry={s.reload} />
+            ))}
             <div className="space-y-3">
               <select className={input} value={aUser} onChange={(e) => setAUser(e.target.value)}>
                 <option value="">Pilih karyawan/kru…</option>
@@ -332,7 +336,9 @@ export default function ProyekPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Riwayat penugasan" subtitle={`${assignments.length} penugasan`} />
+            <CardHeader title="Riwayat penugasan" subtitle={`${assignmentSection.data ? assignments.length : "—"} penugasan`} />
+            <Section state={assignmentSection}>
+            {() => (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {assignments.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-400">Belum ada penugasan.</p>
@@ -356,6 +362,8 @@ export default function ProyekPage() {
                 ))
               )}
             </div>
+            )}
+            </Section>
             <Pagination {...pagedAssignments.pager} />
           </Card>
         </div>

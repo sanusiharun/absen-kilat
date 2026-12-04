@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { api, clearToken, getToken } from "@/lib/api";
+import { useState } from "react";
+import { api } from "@/lib/api";
+import { Section, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, CardHeader, ErrorBanner, Pill, Spinner, SuccessBanner, inputCls } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill, SuccessBanner, inputCls } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { Select } from "@/components/fields";
 import { GpsButton } from "@/components/gps-button";
@@ -56,9 +56,8 @@ const TYPE_META: Record<Location["type"], { label: string; cls: string }> = {
 };
 
 export default function LokasiPage() {
-  const router = useRouter();
-  const [locs, setLocs] = useState<Location[]>([]);
-  const [loading, setLoading] = useState(true);
+  const locSection = useSection((signal) => api<{ locations: Location[] }>("/admin/locations?all=1", { signal }));
+  const locs = locSection.data?.locations ?? [];
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -70,8 +69,25 @@ export default function LokasiPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // ---- QR management (Fase C) ----
-  const [qrTokens, setQrTokens] = useState<QrToken[]>([]);
-  const [qrLoading] = useState(false);
+  const [qrRef, qrVisible] = useVisible();
+  const qrSection = useSection(
+    async (signal) => {
+      try {
+        const d = await api<{ tokens: QrToken[] }>("/admin/qr", { signal });
+        return d.tokens || [];
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (/NOT_FOUND|not found|404/i.test(msg)) {
+          throw new Error("Fitur QR belum tersedia di server. Silakan coba lagi nanti.");
+        }
+        if (/401|403/.test(msg)) return [];
+        throw err;
+      }
+    },
+    "",
+    qrVisible,
+  );
+  const qrTokens = qrSection.data ?? [];
   const [qrError, setQrError] = useState("");
   const [qrSuccess, setQrSuccess] = useState("");
   const [qrBusy, setQrBusy] = useState<string | null>(null); // id token / lokasi yang sedang diproses
@@ -80,53 +96,6 @@ export default function LokasiPage() {
   const pagedLocs = usePaged(locs);
   const pagedActive = usePaged(locs.filter((l) => l.active));
   const pagedTokens = usePaged(qrTokens);
-
-  const loadQrTokens = useCallback(async () => {
-    if (!getToken()) return;
-    try {
-      const d = await api<{ tokens: QrToken[] }>("/admin/qr");
-      setQrTokens(d.tokens || []);
-      setQrError("");
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (/NOT_FOUND|not found|404/i.test(msg)) {
-        setQrError("Fitur QR belum tersedia di server. Silakan coba lagi nanti.");
-      } else if (!/401|403/.test(msg)) {
-        setQrError(msg);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja: effect memanggil loader yang menyalakan state loading.
-    loadQrTokens();
-  }, [loadQrTokens]);
-
-  const load = useCallback(async () => {
-    if (!getToken()) {
-      router.replace("/login");
-      return;
-    }
-    setLoading(true);
-    setError("");
-    try {
-      const d = await api<{ locations: Location[] }>("/admin/locations?all=1");
-      setLocs(d.locations);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat lokasi");
-      if (err instanceof Error && err.message.includes("401")) {
-        clearToken();
-        router.replace("/login");
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [router]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja: effect memanggil loader yang menyalakan state loading.
-    load();
-  }, [load]);
 
   function openAdd() {
     setForm(EMPTY_FORM);
@@ -174,7 +143,7 @@ export default function LokasiPage() {
         setSuccess("Lokasi berhasil diperbarui");
       }
       setModal(null);
-      load();
+      locSection.reload();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Gagal menyimpan lokasi");
     } finally {
@@ -192,7 +161,7 @@ export default function LokasiPage() {
         body: JSON.stringify({ active: !l.active }),
       });
       setSuccess(l.active ? "Lokasi dinonaktifkan" : "Lokasi diaktifkan kembali");
-      load();
+      locSection.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal mengubah status lokasi");
     } finally {
@@ -227,7 +196,7 @@ export default function LokasiPage() {
       });
       await showQr(d.url, l.name);
       setQrSuccess(`QR untuk "${l.name}" berhasil dibuat`);
-      loadQrTokens();
+      qrSection.reload();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setQrError(
@@ -235,7 +204,7 @@ export default function LokasiPage() {
           ? "Fitur QR belum tersedia di server. Silakan coba lagi nanti."
           : msg,
       );
-      loadQrTokens(); // mis. QR sudah dibuat dari sesi lain
+      qrSection.reload(); // mis. QR sudah dibuat dari sesi lain
     } finally {
       setQrBusy(null);
     }
@@ -248,7 +217,7 @@ export default function LokasiPage() {
     try {
       await api<{ ok: boolean }>(`/admin/qr/${t.id}`, { method: "DELETE" });
       setQrSuccess("Token QR dicabut (revoke)");
-      loadQrTokens();
+      qrSection.reload();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setQrError(
@@ -284,15 +253,15 @@ export default function LokasiPage() {
       {/* Ringkasan kecil */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <div className="text-3xl font-bold text-slate-900 dark:text-slate-100">{total}</div>
+          <div className="text-3xl font-bold text-slate-900 dark:text-slate-100">{locSection.data ? total : "—"}</div>
           <div className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Total lokasi</div>
         </div>
         <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{activeCount}</div>
+          <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{locSection.data ? activeCount : "—"}</div>
           <div className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Lokasi aktif</div>
         </div>
         <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <div className="text-3xl font-bold text-slate-400">{total - activeCount}</div>
+          <div className="text-3xl font-bold text-slate-400">{locSection.data ? total - activeCount : "—"}</div>
           <div className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Lokasi nonaktif</div>
         </div>
       </div>
@@ -314,9 +283,8 @@ export default function LokasiPage() {
         />
 
         <div className="overflow-x-auto">
-          {loading ? (
-            <Spinner />
-          ) : (
+          <Section state={locSection} minHeight={480}>
+          {() => (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
@@ -378,7 +346,7 @@ export default function LokasiPage() {
                     </td>
                   </tr>
                 ))}
-                {locs.length === 0 && !loading && (
+                {locs.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
                       Belum ada data lokasi
@@ -388,12 +356,13 @@ export default function LokasiPage() {
               </tbody>
             </table>
           )}
+          </Section>
         </div>
-        {!loading && <Pagination {...pagedLocs.pager} />}
+        <Pagination {...pagedLocs.pager} />
       </Card>
 
       {/* ===== Manajemen QR Absensi (Fase C) ===== */}
-      <div className="mt-8">
+      <div ref={qrRef} className="mt-8">
         <ErrorBanner message={qrError} onClose={() => setQrError("")} />
         <SuccessBanner message={qrSuccess} onClose={() => setQrSuccess("")} />
 
@@ -408,7 +377,11 @@ export default function LokasiPage() {
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
               Lokasi Aktif
             </div>
-            {locs.filter((l) => l.active).length === 0 ? (
+            {!locSection.data ? (
+              <p className="text-xs text-slate-400 dark:text-slate-500">
+                {locSection.loading ? "Memuat lokasi..." : "Daftar lokasi belum berhasil dimuat."}
+              </p>
+            ) : locs.filter((l) => l.active).length === 0 ? (
               <p className="text-xs text-slate-400 dark:text-slate-500">
                 Tidak ada lokasi aktif. Aktifkan lokasi terlebih dahulu untuk membuat QR.
               </p>
@@ -418,7 +391,7 @@ export default function LokasiPage() {
                     <button
                       key={l.id}
                       type="button"
-                      disabled={qrBusy === l.id || locsWithQr.has(l.id)}
+                      disabled={qrBusy === l.id || qrSection.loading || locsWithQr.has(l.id)}
                       title={locsWithQr.has(l.id) ? "Revoke QR aktif dulu untuk membuat yang baru" : undefined}
                       onClick={() => generateQr(l)}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20"
@@ -439,9 +412,8 @@ export default function LokasiPage() {
 
           {/* Daftar token */}
           <div className="overflow-x-auto">
-            {qrLoading ? (
-              <Spinner label="Memuat token QR..." />
-            ) : qrTokens.length === 0 ? (
+            <Section state={qrSection}>
+            {() => qrTokens.length === 0 ? (
               <div className="flex flex-col items-center px-6 py-10 text-center">
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
                   <Icon name="qrcode" className="h-6 w-6" />
@@ -511,8 +483,9 @@ export default function LokasiPage() {
                 </tbody>
               </table>
             )}
+            </Section>
           </div>
-          {!qrLoading && <Pagination {...pagedTokens.pager} />}
+          <Pagination {...pagedTokens.pager} />
         </Card>
       </div>
 
