@@ -88,6 +88,9 @@ func (h *QrHandler) list(w http.ResponseWriter, r *http.Request) {
 			"created_by":    t.CreatedBy,
 			"created_at":    t.CreatedAt.Format(time.RFC3339),
 		}
+		if url := service.PageURL(t); url != "" {
+			row["url"] = url
+		}
 		if t.ExpiresAt != nil {
 			row["expires_at"] = t.ExpiresAt.Format(time.RFC3339)
 		}

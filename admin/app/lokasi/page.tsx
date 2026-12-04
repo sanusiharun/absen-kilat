@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill, Spinner, SuccessBanner, inputCls } from "@/components/ui";
 import { Select } from "@/components/fields";
 import { GpsButton } from "@/components/gps-button";
 import { formatDateTime } from "@/lib/format";
@@ -26,11 +26,12 @@ type QrToken = {
   location_id: string;
   location_name?: string;
   active: boolean;
+  url?: string; // hanya ada bila token masih aktif dan belum kedaluwarsa
+  expires_at?: string;
   created_at?: string;
 };
 
 type FreshQr = {
-  token: string;
   url: string;
   dataUrl: string;
   locationName: string;
@@ -74,7 +75,6 @@ export default function LokasiPage() {
   const [qrSuccess, setQrSuccess] = useState("");
   const [qrBusy, setQrBusy] = useState<string | null>(null); // id token / lokasi yang sedang diproses
   const [freshQr, setFreshQr] = useState<FreshQr | null>(null);
-  const [qrCache, setQrCache] = useState<Record<string, string>>({}); // location_id -> dataUrl
   const [copied, setCopied] = useState(false);
 
   const loadQrTokens = useCallback(async () => {
@@ -198,6 +198,19 @@ export default function LokasiPage() {
 
   // ---- QR management handlers ----
 
+  async function showQr(url: string, locationName: string) {
+    // Gambar QR dibuat dari URL publik (npm qrcode); kalau gagal -> teks URL saja
+    let dataUrl = "";
+    try {
+      const QRCode = (await import("qrcode")).default;
+      dataUrl = await QRCode.toDataURL(url, { width: 240, margin: 2 });
+    } catch {
+      dataUrl = "";
+    }
+    setCopied(false);
+    setFreshQr({ url, dataUrl, locationName });
+  }
+
   async function generateQr(l: Location) {
     setQrBusy(l.id);
     setQrError("");
@@ -208,16 +221,7 @@ export default function LokasiPage() {
         method: "POST",
         body: JSON.stringify({ location_id: l.id }),
       });
-      // Generate image QR dari URL publik (pakai npm qrcode; kalau gagal -> fallback teks URL saja)
-      let dataUrl = "";
-      try {
-        const QRCode = (await import("qrcode")).default;
-        dataUrl = await QRCode.toDataURL(d.url, { width: 240, margin: 2 });
-      } catch {
-        dataUrl = "";
-      }
-      setQrCache((prev) => ({ ...prev, [l.id]: dataUrl }));
-      setFreshQr({ token: d.token, url: d.url, dataUrl, locationName: l.name });
+      await showQr(d.url, l.name);
       setQrSuccess(`QR untuk "${l.name}" berhasil dibuat`);
       loadQrTokens();
     } catch (err) {
@@ -227,6 +231,7 @@ export default function LokasiPage() {
           ? "Fitur QR belum tersedia di server. Silakan coba lagi nanti."
           : msg,
       );
+      loadQrTokens(); // mis. QR sudah dibuat dari sesi lain
     } finally {
       setQrBusy(null);
     }
@@ -263,29 +268,14 @@ export default function LokasiPage() {
     }
   }
 
-  // Tampilkan QR yang sudah dibuat di sesi ini (tanpa URL karena GET /admin/qr tidak mengembalikan token).
-  function viewCachedQr(t: QrToken) {
-    const cached = qrCache[t.location_id];
-    if (!cached) return;
-    setFreshQr({
-      token: "",
-      url: freshQr && freshQr.dataUrl === cached ? freshQr.url : "",
-      dataUrl: cached,
-      locationName: t.location_name || "Lokasi",
-    });
-  }
-
   const total = locs.length;
   const activeCount = locs.filter((l) => l.active).length;
+  const locsWithQr = new Set(qrTokens.filter((t) => t.url).map((t) => t.location_id));
 
   return (
     <AdminShell title="Lokasi" subtitle="Kelola titik lokasi absensi">
-      <ErrorBanner message={error} />
-      {success && (
-        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-          {success}
-        </div>
-      )}
+      <ErrorBanner message={error} onClose={() => setError("")} />
+      <SuccessBanner message={success} onClose={() => setSuccess("")} />
 
       {/* Ringkasan kecil */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -399,16 +389,8 @@ export default function LokasiPage() {
 
       {/* ===== Manajemen QR Absensi (Fase C) ===== */}
       <div className="mt-8">
-        {qrError && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
-            {qrError}
-          </div>
-        )}
-        {qrSuccess && (
-          <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-            {qrSuccess}
-          </div>
-        )}
+        <ErrorBanner message={qrError} onClose={() => setQrError("")} />
+        <SuccessBanner message={qrSuccess} onClose={() => setQrSuccess("")} />
 
         <Card>
           <CardHeader
@@ -433,12 +415,17 @@ export default function LokasiPage() {
                     <button
                       key={l.id}
                       type="button"
-                      disabled={qrBusy === l.id}
+                      disabled={qrBusy === l.id || locsWithQr.has(l.id)}
+                      title={locsWithQr.has(l.id) ? "Revoke QR aktif dulu untuk membuat yang baru" : undefined}
                       onClick={() => generateQr(l)}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20"
                     >
                       <Icon name="qrcode" className="h-4 w-4" />
-                      {qrBusy === l.id ? "Membuat..." : `Buat QR · ${l.name}`}
+                      {qrBusy === l.id
+                        ? "Membuat..."
+                        : locsWithQr.has(l.id)
+                          ? `QR aktif · ${l.name}`
+                          : `Buat QR · ${l.name}`}
                     </button>
                   ))}
               </div>
@@ -486,7 +473,7 @@ export default function LokasiPage() {
                               : "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400"
                           }
                         >
-                          {t.active ? "Aktif" : "Nonaktif"}
+                          {!t.active ? "Nonaktif" : !t.url && t.expires_at ? "Kedaluwarsa" : "Aktif"}
                         </Pill>
                       </td>
                       <td className="px-6 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
@@ -494,10 +481,10 @@ export default function LokasiPage() {
                       </td>
                       <td className="px-6 py-3">
                         <div className="flex items-center justify-end gap-2">
-                          {qrCache[t.location_id] && (
+                          {t.url && (
                             <button
                               type="button"
-                              onClick={() => viewCachedQr(t)}
+                              onClick={() => showQr(t.url!, t.location_name || "Lokasi")}
                               className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                             >
                               <Icon name="qrcode" className="h-3.5 w-3.5" />
@@ -532,6 +519,7 @@ export default function LokasiPage() {
               <button
                 type="button"
                 onClick={() => setFreshQr(null)}
+                aria-label="Tutup panel QR"
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <Icon name="x" className="h-4 w-4" />
@@ -560,14 +548,12 @@ export default function LokasiPage() {
                   readOnly
                   value={freshQr.url}
                   onFocus={(e) => e.target.select()}
-                  placeholder={freshQr.url ? "" : "URL tidak tersedia untuk token lama"}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                 />
                 <button
                   type="button"
-                  disabled={!freshQr.url}
                   onClick={() => copyQrUrl(freshQr.url)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
                 >
                   <Icon name={copied ? "check" : "copy"} className="h-3.5 w-3.5" />
                   {copied ? "Tersalin" : "Salin"}
