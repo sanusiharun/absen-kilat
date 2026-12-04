@@ -14,8 +14,9 @@ import {
 import { api, apiResponse, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Card, CardHeader, Empty, ErrorBanner, LegendRow, Pill, Spinner } from "@/components/ui";
-import { Select, Input } from "@/components/fields";
+import { DateInput, Input } from "@/components/fields";
 import { formatDate, formatDuration } from "@/lib/format";
+import { rangeDays, rangeError, reportQuery, type ReportRange } from "@/lib/report-range";
 
 type Report = { date: string; present: number; late: number; absent: number; total: number };
 type Trend = { date: string; present: number; late: number; absent: number };
@@ -38,9 +39,15 @@ const BLUE = "#3b82f6";
 const ORANGE = "#f59e0b";
 const PINK = "#ec4899";
 
+const primaryBtnCls =
+  "rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-60";
+
 export default function LaporanPage() {
   const router = useRouter();
-  const [days, setDays] = useState(14);
+  const [range, setRange] = useState<ReportRange>({ days: 14 });
+  // Isi form tanggal; baru diterapkan lewat Cari/Enter.
+  const [draft, setDraft] = useState({ from: "", to: "" });
+  const [formError, setFormError] = useState("");
   const [reports, setReports] = useState<Report[]>([]);
   const [trends, setTrends] = useState<Trend[]>([]);
   const [userReports, setUserReports] = useState<UserReport[]>([]);
@@ -58,18 +65,24 @@ export default function LaporanPage() {
     setLoading(true);
     setError("");
     try {
+      const query = reportQuery(range);
       const [r, t, u] = await Promise.all([
-        api<{ reports: Report[] }>(`/admin/reports?days=${days}`, { signal }),
-        api<{ trends: Trend[] }>(`/admin/trends?days=${days}`, { signal }),
-        api<{ reports: UserReport[] }>(`/admin/reports/users?days=${days}`, { signal }),
+        api<{ reports: Report[] }>(`/admin/reports?${query}`, { signal }),
+        api<{ trends: Trend[] }>(`/admin/trends?${query}`, { signal }),
+        api<{ reports: UserReport[] }>(`/admin/reports/users?${query}`, { signal }),
       ]);
       if (signal.aborted) return;
       setReports(r.reports);
       setTrends(t.trends);
       setUserReports(u.reports);
+      setDraft({ from: r.reports[0]?.date ?? "", to: r.reports.at(-1)?.date ?? "" });
     } catch (err) {
       if (signal.aborted) return;
       setError(err instanceof Error ? err.message : "Gagal memuat laporan");
+      // Jangan tampilkan data rentang lama di bawah label rentang baru.
+      setReports([]);
+      setTrends([]);
+      setUserReports([]);
       if (err instanceof Error && err.message.includes("401")) {
         clearToken();
         router.replace("/login");
@@ -77,7 +90,7 @@ export default function LaporanPage() {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [router, days]);
+  }, [router, range]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -88,7 +101,18 @@ export default function LaporanPage() {
 
   const from = reports[0]?.date;
   const to = reports.at(-1)?.date;
-  const canDownload = !loading && !error && reports.length === days && !!from && !!to;
+  const expectedDays = "days" in range ? range.days : rangeDays(range.from, range.to);
+  const canDownload = !loading && !error && reports.length === expectedDays && !!from && !!to;
+  const periodLabel =
+    "days" in range ? `${range.days} hari terakhir` : `${formatDate(range.from)} – ${formatDate(range.to)}`;
+
+  function applyRange(e: React.FormEvent) {
+    e.preventDefault();
+    const message = rangeError(draft.from, draft.to);
+    setFormError(message);
+    // Objek baru selalu memuat ulang, walau tanggalnya sama.
+    if (!message) setRange({ ...draft });
+  }
 
   async function exportCSV() {
     if (!canDownload || exporting || !from || !to) return;
@@ -124,22 +148,12 @@ export default function LaporanPage() {
       subtitle="Ringkasan harian presensi karyawan"
       actions={(menus) => (
         <>
-          <Select
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
-            pill
-            options={[
-              { value: "7", label: "7 Hari Terakhir" },
-              { value: "14", label: "14 Hari Terakhir" },
-              { value: "30", label: "30 Hari Terakhir" },
-            ]}
-          />
           {menus.some((menu) => menu.key === "laporan" && menu.actions.includes("export")) && (
             <button
               type="button"
               onClick={exportCSV}
               disabled={!canDownload || exporting}
-              className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+              className={primaryBtnCls}
             >
               {exporting ? "Mengunduh CSV…" : "Ekspor CSV"}
             </button>
@@ -152,10 +166,56 @@ export default function LaporanPage() {
         <ErrorBanner message={exportError} />
       </div>
 
+      <Card className="mb-6 p-5">
+        <form onSubmit={applyRange} noValidate className="flex flex-wrap items-end gap-3">
+          {(["from", "to"] as const).map((key) => (
+            <div key={key}>
+              <label htmlFor={`r-${key}`} className="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                {key === "from" ? "Tanggal mulai" : "Tanggal akhir"}
+              </label>
+              <DateInput
+                id={`r-${key}`}
+                value={draft[key]}
+                onChange={(e) => {
+                  setDraft({ ...draft, [key]: e.target.value });
+                  setFormError("");
+                }}
+                className="sm:w-40"
+              />
+            </div>
+          ))}
+          <button type="submit" disabled={loading} className={primaryBtnCls}>
+            Cari
+          </button>
+          <div className="flex gap-2">
+            {[7, 14, 30].map((n) => (
+              <button
+                key={n}
+                type="button"
+                disabled={loading}
+                aria-pressed={"days" in range && range.days === n}
+                onClick={() => {
+                  setFormError("");
+                  setRange({ days: n });
+                }}
+                className="rounded-full border border-slate-300 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-60 aria-pressed:border-indigo-600 aria-pressed:text-indigo-600 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                {n} Hari
+              </button>
+            ))}
+          </div>
+          {formError && (
+            <p role="alert" className="w-full text-sm font-medium text-red-600 dark:text-red-400">
+              {formError}
+            </p>
+          )}
+        </form>
+      </Card>
+
       {/* Trend chart */}
       <Card className="mb-6 p-5">
         <h2 className="font-semibold text-slate-900 dark:text-slate-100">Grafik Tren Presensi</h2>
-        <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{days} hari terakhir</p>
+        <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{periodLabel}</p>
         {loading ? (
           <Spinner />
         ) : trends.length === 0 ? (
@@ -199,7 +259,7 @@ export default function LaporanPage() {
 
       {/* Daily summary table */}
       <Card className="mt-6">
-        <CardHeader title="Ringkasan Harian" subtitle={`${days} hari terakhir`} />
+        <CardHeader title="Ringkasan Harian" subtitle={periodLabel} />
         <div className="overflow-x-auto">
           {loading ? (
             <Spinner />
@@ -262,7 +322,7 @@ export default function LaporanPage() {
       <Card className="mt-6">
         <CardHeader
           title="Laporan per Pengguna"
-          subtitle={`Rekap kehadiran tiap karyawan (${days} hari terakhir)`}
+          subtitle={`Rekap kehadiran tiap karyawan (${periodLabel})`}
           right={
             <Input
               value={search}

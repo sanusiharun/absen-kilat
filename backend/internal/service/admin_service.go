@@ -207,12 +207,11 @@ type DayReport struct {
 	Total   int
 }
 
-// Trends computes per-day attendance counts for the last days days (inclusive
-// of today). Absent is derived as total active users minus on-time present.
+// Trends computes per-day attendance counts for the given period. Absent is derived as total active users minus on-time present.
 // Trends mengikuti dashboard (registry: ScopeAll), jadi selalu memakai cakupan
 // perusahaan. Penegakan ScopeTeam hanya berlaku pada menu laporan.
-func (s *AdminService) Trends(ctx context.Context, loc *time.Location, days int) ([]DayTrend, error) {
-	reports, err := s.Reports(ctx, CompanyScope(), loc, days)
+func (s *AdminService) Trends(ctx context.Context, loc *time.Location, period ReportPeriod) ([]DayTrend, error) {
+	reports, err := s.Reports(ctx, CompanyScope(), loc, period)
 	if err != nil {
 		return nil, err
 	}
@@ -223,26 +222,22 @@ func (s *AdminService) Trends(ctx context.Context, loc *time.Location, days int)
 	return out, nil
 }
 
-// Reports computes the daily summary for the last days days (inclusive of
-// today). It snapshots the active-user count once, then derives present/late
+// Reports computes the daily summary for the given period. It snapshots the active-user count once, then derives present/late
 // per day from check-in status counts.
 //
 // Scope ditegakkan di query: untuk scope tim (supervisor), "total" adalah
 // jumlah bawahan aktif dan present/late hanya menghitung absensi tim tersebut,
 // sehingga "absent" tidak pernah bercampur dengan data perusahaan.
-func (s *AdminService) Reports(ctx context.Context, scope ReportScope, loc *time.Location, days int) ([]DayReport, error) {
-	if days <= 0 {
-		days = 1
-	}
+func (s *AdminService) Reports(ctx context.Context, scope ReportScope, loc *time.Location, period ReportPeriod) ([]DayReport, error) {
+	first, days := period.bounds(loc, 1)
 	total, err := s.activeUsers(ctx, scope)
 	if err != nil {
 		return nil, err
 	}
-	now := time.Now().In(loc)
 	out := make([]DayReport, 0, days)
-	for i := days - 1; i >= 0; i-- {
-		day := now.AddDate(0, 0, -i)
-		start := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, loc).UTC()
+	for i := 0; i < days; i++ {
+		day := first.AddDate(0, 0, i)
+		start := day.UTC()
 		end := start.Add(24 * time.Hour)
 
 		present, late, err := s.attendances.CheckInStatusCountsOnDate(ctx, start, end, scope.managerIDValue())
@@ -290,18 +285,13 @@ type UserReport struct {
 	LastCheckIn   *string `json:"last_check_in,omitempty"`
 }
 
-// UserReports aggregates attendance per user over the last `days` calendar
-// days (default 14). Absent days = days in range minus present days.
+// UserReports aggregates attendance per user over the period (default: the
+// last 14 calendar days). Absent days = days in range minus present days.
 // Untuk scope tim, hanya bawahan supervisor yang muncul sebagai baris.
-func (s *AdminService) UserReports(ctx context.Context, scope ReportScope, loc *time.Location, days int) ([]UserReport, error) {
-	if days <= 0 {
-		days = 14
-	}
-	now := time.Now().In(loc)
-	end := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).Add(24 * time.Hour).UTC()
-	start := end.Add(-time.Duration(days) * 24 * time.Hour)
+func (s *AdminService) UserReports(ctx context.Context, scope ReportScope, loc *time.Location, period ReportPeriod) ([]UserReport, error) {
+	first, days := period.bounds(loc, 14)
 
-	rows, err := s.attendances.UserReports(ctx, start, end, days, scope.managerIDValue())
+	rows, err := s.attendances.UserReports(ctx, first.UTC(), first.AddDate(0, 0, days).UTC(), days, scope.managerIDValue())
 	if err != nil {
 		return nil, err
 	}

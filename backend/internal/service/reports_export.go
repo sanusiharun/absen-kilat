@@ -63,6 +63,21 @@ var AttendanceCSVHeader = []string{
 // ParseExportRange memvalidasi parameter rentang ekspor. Semua penolakan memakai
 // kode 400 (validation) sehingga klien tahu masalahnya tanpa menebak.
 func ParseExportRange(fromRaw, toRaw string, loc *time.Location) (time.Time, time.Time, error) {
+	from, to, err := parseDateRange(fromRaw, toRaw, loc)
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+	if days := inclusiveDays(from, to); days > MaxExportDays {
+		return time.Time{}, time.Time{}, pkgerrors.Validation("range",
+			fmt.Sprintf("rentang maksimum %d hari, diminta %d", MaxExportDays, days))
+	}
+	return from, to, nil
+}
+
+func inclusiveDays(from, to time.Time) int { return int(to.Sub(from).Hours()/24) + 1 }
+
+// parseDateRange memvalidasi format dan urutan from/to tanpa batas panjang.
+func parseDateRange(fromRaw, toRaw string, loc *time.Location) (time.Time, time.Time, error) {
 	if fromRaw == "" || toRaw == "" {
 		return time.Time{}, time.Time{}, pkgerrors.Validation("range", "from dan to wajib diisi (YYYY-MM-DD)")
 	}
@@ -76,11 +91,6 @@ func ParseExportRange(fromRaw, toRaw string, loc *time.Location) (time.Time, tim
 	}
 	if to.Before(from) {
 		return time.Time{}, time.Time{}, pkgerrors.Validation("range", "to tidak boleh sebelum from")
-	}
-	days := int(to.Sub(from).Hours()/24) + 1
-	if days > MaxExportDays {
-		return time.Time{}, time.Time{}, pkgerrors.Validation("range",
-			fmt.Sprintf("rentang maksimum %d hari, diminta %d", MaxExportDays, days))
 	}
 	return from, to, nil
 }

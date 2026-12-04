@@ -20,9 +20,9 @@ type adminService interface {
 	TodayStats(ctx context.Context, loc *time.Location) (*service.TodayStats, error)
 	ListUsers(ctx context.Context, search, status string) ([]domain.User, error)
 	UpdateUser(ctx context.Context, targetID, actorID string, up service.UserUpdate) (*domain.User, error)
-	Trends(ctx context.Context, loc *time.Location, days int) ([]service.DayTrend, error)
-	Reports(ctx context.Context, scope service.ReportScope, loc *time.Location, days int) ([]service.DayReport, error)
-	UserReports(ctx context.Context, scope service.ReportScope, loc *time.Location, days int) ([]service.UserReport, error)
+	Trends(ctx context.Context, loc *time.Location, period service.ReportPeriod) ([]service.DayTrend, error)
+	Reports(ctx context.Context, scope service.ReportScope, loc *time.Location, period service.ReportPeriod) ([]service.DayReport, error)
+	UserReports(ctx context.Context, scope service.ReportScope, loc *time.Location, period service.ReportPeriod) ([]service.UserReport, error)
 	ExportAttendance(ctx context.Context, scope service.ReportScope, loc *time.Location, from, to string) ([]service.ExportRow, error)
 	SummaryReports(ctx context.Context, scope service.ReportScope, loc *time.Location, from, to string) (*service.ReportSummary, error)
 	Locations(ctx context.Context, limit int) ([]domain.LocationStat, error)
@@ -252,8 +252,12 @@ func (h *AdminHandler) createUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AdminHandler) trends(w http.ResponseWriter, r *http.Request) {
-	days := parseDays(r, 7)
-	trends, err := h.svc.Trends(r.Context(), time.Local, days)
+	period, err := reportPeriod(r, 7)
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	trends, err := h.svc.Trends(r.Context(), time.Local, period)
 	if err != nil {
 		h.ttpxErr(w, err)
 		return
@@ -271,8 +275,12 @@ func (h *AdminHandler) trends(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AdminHandler) reports(w http.ResponseWriter, r *http.Request) {
-	days := parseDays(r, 14)
-	reports, err := h.svc.Reports(r.Context(), reportScope(r), time.Local, days)
+	period, err := reportPeriod(r, 14)
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	reports, err := h.svc.Reports(r.Context(), reportScope(r), time.Local, period)
 	if err != nil {
 		h.ttpxErr(w, err)
 		return
@@ -291,17 +299,21 @@ func (h *AdminHandler) reports(w http.ResponseWriter, r *http.Request) {
 }
 
 // userReports returns the per-user attendance summary ("Laporan per
-// Pengguna") for the dashboard. Accepts ?days= (default 14). Each row carries
+// Pengguna") for the dashboard. Accepts ?from=&to= or ?days= (default 14). Each row carries
 // present/late/absent days plus total_minutes/total_hours worked in the
-// window, all bounded to the last ?days= calendar days.
+// window, all bounded to that calendar window.
 func (h *AdminHandler) userReports(w http.ResponseWriter, r *http.Request) {
-	days := parseDays(r, 14)
-	reports, err := h.svc.UserReports(r.Context(), reportScope(r), time.Local, days)
+	period, err := reportPeriod(r, 14)
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	reports, err := h.svc.UserReports(r.Context(), reportScope(r), time.Local, period)
 	if err != nil {
 		h.ttpxErr(w, err)
 		return
 	}
-	httpx.WriteOK(w, map[string]any{"reports": reports, "days": days})
+	httpx.WriteOK(w, map[string]any{"reports": reports, "days": period.Days})
 }
 
 // locationsBreakdown returns the top attendance addresses (dashboard chart).
@@ -661,6 +673,16 @@ func locationResponse(l *domain.Location) map[string]any {
 
 // parseDays reads the ?days= query parameter, clamped to a sane range, falling
 // back to def when absent or invalid.
+// reportPeriod membaca ?from=&to= (maksimal 31 hari). Tanpa keduanya, perilaku
+// lama ?days= tetap berlaku.
+func reportPeriod(r *http.Request, defDays int) (service.ReportPeriod, error) {
+	q := r.URL.Query()
+	if from, to := q.Get("from"), q.Get("to"); from != "" || to != "" {
+		return service.ParseReportPeriod(from, to, time.Local, time.Now())
+	}
+	return service.ReportPeriod{Days: parseDays(r, defDays)}, nil
+}
+
 func parseDays(r *http.Request, def int) int {
 	v := r.URL.Query().Get("days")
 	if v == "" {

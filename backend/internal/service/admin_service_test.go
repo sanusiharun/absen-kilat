@@ -228,7 +228,7 @@ func TestAdminService_Trends(t *testing.T) {
 		t.Fatalf("create late: %v", err)
 	}
 
-	trends, err := svc.Trends(ctx, loc, 7)
+	trends, err := svc.Trends(ctx, loc, ReportPeriod{Days: 7})
 	if err != nil {
 		t.Fatalf("Trends: %v", err)
 	}
@@ -374,7 +374,7 @@ func TestAdminService_UserReports(t *testing.T) {
 		}
 	}
 
-	reports, err := svc.UserReports(ctx, CompanyScope(), time.Local, 14)
+	reports, err := svc.UserReports(ctx, CompanyScope(), time.Local, ReportPeriod{Days: 14})
 	if err != nil {
 		t.Fatalf("UserReports: %v", err)
 	}
@@ -418,7 +418,7 @@ func TestAdminService_UserReports(t *testing.T) {
 	}
 
 	// Default window (days <= 0 → 14) still returns both users.
-	reports, err = svc.UserReports(ctx, CompanyScope(), time.Local, 0)
+	reports, err = svc.UserReports(ctx, CompanyScope(), time.Local, ReportPeriod{})
 	if err != nil {
 		t.Fatalf("UserReports default: %v", err)
 	}
