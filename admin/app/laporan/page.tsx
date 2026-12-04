@@ -35,6 +35,12 @@ type UserReport = {
   last_check_in?: string;
 };
 
+const EXPORT_FORMATS = {
+  csv: { label: "CSV", mime: "text/csv" },
+  xlsx: { label: "Excel", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+} as const;
+type ExportFormat = keyof typeof EXPORT_FORMATS;
+
 const BLUE = "#3b82f6";
 const ORANGE = "#f59e0b";
 const PINK = "#ec4899";
@@ -54,7 +60,7 @@ export default function LaporanPage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [exportError, setExportError] = useState("");
 
   const load = useCallback(async (signal: AbortSignal) => {
@@ -114,31 +120,32 @@ export default function LaporanPage() {
     if (!message) setRange({ ...draft });
   }
 
-  async function exportCSV() {
+  async function exportReport(format: ExportFormat) {
     if (!canDownload || exporting || !from || !to) return;
-    setExporting(true);
+    const { label, mime } = EXPORT_FORMATS[format];
+    setExporting(format);
     setExportError("");
     try {
-      const query = new URLSearchParams({ from, to, format: "csv" });
+      const query = new URLSearchParams({ from, to, format });
       const response = await apiResponse(`/admin/reports/export?${query}`, {
-        headers: { Accept: "text/csv" },
+        headers: { Accept: mime },
       });
-      if (response.headers.get("content-type")?.split(";")[0] !== "text/csv") {
-        throw new Error("Respons ekspor bukan berkas CSV.");
+      if (response.headers.get("content-type")?.split(";")[0] !== mime) {
+        throw new Error(`Respons ekspor bukan berkas ${label}.`);
       }
 
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
-      link.download = `absen-${from}_${to}.csv`;
+      link.download = `absen-${from}_${to}.${format}`;
       document.body.append(link);
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : "Gagal mengunduh CSV.");
+      setExportError(err instanceof Error ? err.message : `Gagal mengunduh ${label}.`);
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   }
 
@@ -148,16 +155,19 @@ export default function LaporanPage() {
       subtitle="Ringkasan harian presensi karyawan"
       actions={(menus) => (
         <>
-          {menus.some((menu) => menu.key === "laporan" && menu.actions.includes("export")) && (
-            <button
-              type="button"
-              onClick={exportCSV}
-              disabled={!canDownload || exporting}
-              className={primaryBtnCls}
-            >
-              {exporting ? "Mengunduh CSV…" : "Ekspor CSV"}
-            </button>
-          )}
+          {menus.some((menu) => menu.key === "laporan" && menu.actions.includes("export")) &&
+            (Object.keys(EXPORT_FORMATS) as ExportFormat[]).map((format) => (
+              <button
+                key={format}
+                type="button"
+                onClick={() => exportReport(format)}
+                disabled={!canDownload || exporting !== null}
+                className={primaryBtnCls}
+              >
+                {exporting === format ? "Mengunduh" : "Ekspor"} {EXPORT_FORMATS[format].label}
+                {exporting === format && "…"}
+              </button>
+            ))}
         </>
       )}
     >
