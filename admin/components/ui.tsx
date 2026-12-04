@@ -3,7 +3,7 @@
 /* ---------- Small shared UI pieces (consistent indigo/slate style) ---------- */
 
 import { mediaURL } from "@/lib/api";
-import { avatarColor, initials } from "@/components/icons";
+import { Icon, avatarColor, initials } from "@/components/icons";
 
 export function Avatar({ name, src, size }: { name: string; src?: string; size: string }) {
   const resolved = mediaURL(src);
@@ -103,20 +103,30 @@ export function LegendRow({
   );
 }
 
-export function ErrorBanner({ message }: { message: string }) {
+export function ErrorBanner({ message, onClose }: { message: string; onClose?: () => void }) {
   if (!message) return null;
   return (
-    <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
-      {message}
+    <div className="mb-6 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+      <span>{message}</span>
+      {onClose && (
+        <button type="button" onClick={onClose} aria-label="Tutup pesan" className="shrink-0 rounded p-0.5 hover:opacity-70">
+          <Icon name="x" className="h-4 w-4" />
+        </button>
+      )}
     </div>
   );
 }
 
-export function SuccessBanner({ message }: { message: string }) {
+export function SuccessBanner({ message, onClose }: { message: string; onClose?: () => void }) {
   if (!message) return null;
   return (
-    <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-      {message}
+    <div className="mb-6 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
+      <span>{message}</span>
+      {onClose && (
+        <button type="button" onClick={onClose} aria-label="Tutup pesan" className="shrink-0 rounded p-0.5 hover:opacity-70">
+          <Icon name="x" className="h-4 w-4" />
+        </button>
+      )}
     </div>
   );
 }

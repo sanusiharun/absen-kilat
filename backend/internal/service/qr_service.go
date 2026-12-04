@@ -52,7 +52,8 @@ func (s *QrService) RateLimited(ip string) bool {
 }
 
 // Generate creates a new permanent (revocable) QR token for a location and
-// returns the token plus the public page URL.
+// returns the token plus the public page URL. A location that still has an
+// active, unexpired token is rejected with ErrConflict.
 func (s *QrService) Generate(ctx context.Context, locationID, createdBy string) (*domain.QrToken, string, error) {
 	if strings.TrimSpace(locationID) == "" {
 		return nil, "", pkgerrors.Validation("location_id", "wajib diisi")
@@ -79,6 +80,15 @@ func (s *QrService) Generate(ctx context.Context, locationID, createdBy string) 
 		return nil, "", err
 	}
 	return t, qrPageBaseURL + token, nil
+}
+
+// PageURL returns the public page URL for a token that is still usable, or ""
+// when it has been revoked or has expired.
+func PageURL(t domain.QrTokenView) string {
+	if !t.Active || (t.ExpiresAt != nil && !t.ExpiresAt.After(time.Now())) {
+		return ""
+	}
+	return qrPageBaseURL + t.Token
 }
 
 // ListTokens returns every token joined with its location name, newest first.
