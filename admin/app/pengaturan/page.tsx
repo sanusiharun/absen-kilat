@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
+import BannerCard from "@/components/banner-card";
 import { Card, ErrorBanner, Spinner, inputCls } from "@/components/ui";
 import { Select } from "@/components/fields";
 
@@ -252,6 +253,8 @@ export default function PengaturanPage() {
           </div>
         </form>
       )}
+
+      <BannerCard />
     </AdminShell>
   );
 }

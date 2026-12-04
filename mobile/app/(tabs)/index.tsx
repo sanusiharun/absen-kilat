@@ -16,6 +16,8 @@ import { ApiError } from '@/src/api/client';
 import {
   attendanceApi,
   Attendance,
+  Banner,
+  bannerApi,
   TodayState,
   AbsenLocation,
   locationApi,
@@ -60,6 +62,7 @@ export default function HomeScreen() {
   const { profile } = useProfile();
   const settings = usePublicSettings();
   const [today, setToday] = useState<TodayState | null>(null);
+  const [banners, setBanners] = useState<Banner[]>([]);
   const [shift, setShift] = useState<TodayShift | null | 'unavailable' | undefined>(undefined);
   const [shiftState, setShiftState] = useState<TodayShiftState | null>(null);
   const shiftRequest = useRef(0);
@@ -75,6 +78,11 @@ export default function HomeScreen() {
 
   const load = useCallback(async () => {
     const request = ++shiftRequest.current;
+    // Pengumuman hanya pelengkap: kegagalan tidak boleh mengganggu absensi.
+    void bannerApi
+      .list()
+      .then((data) => setBanners(data.banners))
+      .catch(() => undefined);
     try {
       const todayState = await attendanceApi.today();
       setToday(todayState);
@@ -227,6 +235,13 @@ export default function HomeScreen() {
           </View>
           <Avatar size={46} />
         </View>
+
+        {banners.map((b) => (
+          <View key={b.id} style={styles.card}>
+            <Text style={styles.cardTitle}>{b.title}</Text>
+            <Text style={styles.statusLabel}>{b.body}</Text>
+          </View>
+        ))}
 
         {shift !== undefined && (
           <View style={styles.card}>

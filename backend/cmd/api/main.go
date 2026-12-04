@@ -124,6 +124,8 @@ func main() {
 	rosterSvc := service.NewRosterService(shiftRepo, userRepo)
 	rosterHandler := transport.NewRosterHandler(rosterSvc)
 
+	bannerHandler := transport.NewBannerHandler(repo.NewBannerRepository(pool))
+
 	// Access control: menu registry lives in code (internal/authz), assignments
 	// in the database (role template + per-user overrides).
 	accessRepo := repo.NewAccessRepository(pool)
@@ -199,6 +201,7 @@ func main() {
 			notificationHandler.RegisterRoutes(r)
 			geocodeHandler.RegisterRoutes(r)
 			appInfoHandler.RegisterRoutes(r)
+			bannerHandler.RegisterRoutes(r)
 			leaveHandler.RegisterRoutes(r)
 			overtimeHandler.RegisterRoutes(r)
 			projectHandler.RegisterRoutes(r)
@@ -217,6 +220,7 @@ func main() {
 				overtimeHandler.RegisterAdminRoutes(r)
 				projectHandler.RegisterAdminRoutes(r)
 				shiftHandler.RegisterRoutes(r)
+				bannerHandler.RegisterAdminRoutes(r)
 				accessHandler.RegisterAdminRoutes(r)
 			})
 

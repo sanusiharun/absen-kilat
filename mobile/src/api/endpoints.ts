@@ -155,6 +155,17 @@ export const notificationApi = {
   markAllRead: () => api.post<{ ok: boolean }>('/notifications/read-all'),
 };
 
+// Pengumuman / berita perusahaan (GET /banners): hanya yang aktif, terbaru dulu.
+export interface Banner {
+  id: string;
+  title: string;
+  body: string;
+}
+
+export const bannerApi = {
+  list: () => api.get<{ banners: Banner[] }>('/banners'),
+};
+
 // Modul Cuti (leave management).
 export interface LeaveType {
   code: string;
