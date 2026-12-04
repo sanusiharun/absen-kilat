@@ -218,7 +218,7 @@ func TestReports_ScopeTeamMemakaiPopulasiTim(t *testing.T) {
 		t.Fatalf("prasyarat: supervisor tidak punya absensi hari ini (err=%v, n=%d)", err, len(n))
 	}
 
-	team, err := f.svc.Reports(ctx, ScopeForActor(domain.RoleSupervisor, f.sup.ID), time.UTC, 1)
+	team, err := f.svc.Reports(ctx, ScopeForActor(domain.RoleSupervisor, f.sup.ID), time.UTC, ReportPeriod{Days: 1})
 	if err != nil {
 		t.Fatalf("Reports supervisor: %v", err)
 	}
@@ -231,7 +231,7 @@ func TestReports_ScopeTeamMemakaiPopulasiTim(t *testing.T) {
 		t.Fatalf("laporan tim salah: %+v", team[0])
 	}
 
-	company, err := f.svc.Reports(ctx, ScopeForActor(domain.RoleSuperAdmin, "admin-id"), time.UTC, 1)
+	company, err := f.svc.Reports(ctx, ScopeForActor(domain.RoleSuperAdmin, "admin-id"), time.UTC, ReportPeriod{Days: 1})
 	if err != nil {
 		t.Fatalf("Reports super_admin: %v", err)
 	}
@@ -248,7 +248,7 @@ func TestUserReports_ScopeTeamHanyaAnggotaTim(t *testing.T) {
 	addAttendance(t, f.ar, f.m1.ID, domain.AttendanceCheckIn, domain.StatusOnTime, now)
 	addAttendance(t, f.ar, f.other.ID, domain.AttendanceCheckIn, domain.StatusOnTime, now)
 
-	team, err := f.svc.UserReports(ctx, ScopeForActor(domain.RoleSupervisor, f.sup.ID), time.UTC, 14)
+	team, err := f.svc.UserReports(ctx, ScopeForActor(domain.RoleSupervisor, f.sup.ID), time.UTC, ReportPeriod{Days: 14})
 	if err != nil {
 		t.Fatalf("UserReports supervisor: %v", err)
 	}
@@ -261,7 +261,7 @@ func TestUserReports_ScopeTeamHanyaAnggotaTim(t *testing.T) {
 		}
 	}
 
-	company, err := f.svc.UserReports(ctx, ScopeForActor(domain.RoleHR, "hr-id"), time.UTC, 14)
+	company, err := f.svc.UserReports(ctx, ScopeForActor(domain.RoleHR, "hr-id"), time.UTC, ReportPeriod{Days: 14})
 	if err != nil {
 		t.Fatalf("UserReports hr: %v", err)
 	}
