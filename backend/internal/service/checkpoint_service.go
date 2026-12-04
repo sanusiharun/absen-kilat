@@ -21,18 +21,19 @@ const minCheckpointReason = 10 // characters, after trimming
 // CheckpointService implements checkpoint ("lupa absen") requests.
 type CheckpointService struct {
 	repo        *repo.CheckpointRepository
-	loc         *time.Location // zone that defines "day"
+	users       *repo.UserRepository // team scoping for approvers
+	loc         *time.Location       // zone that defines "day"
 	maxBackDays int
 	now         func() time.Time
 }
 
 // NewCheckpointService constructs a CheckpointService. maxBackDays <= 0 means
 // DefaultCheckpointMaxBackDays.
-func NewCheckpointService(r *repo.CheckpointRepository, loc *time.Location, maxBackDays int) *CheckpointService {
+func NewCheckpointService(r *repo.CheckpointRepository, users *repo.UserRepository, loc *time.Location, maxBackDays int) *CheckpointService {
 	if maxBackDays <= 0 {
 		maxBackDays = DefaultCheckpointMaxBackDays
 	}
-	return &CheckpointService{repo: r, loc: loc, maxBackDays: maxBackDays, now: time.Now}
+	return &CheckpointService{repo: r, users: users, loc: loc, maxBackDays: maxBackDays, now: time.Now}
 }
 
 // ListMine returns the user's own requests, newest date first.

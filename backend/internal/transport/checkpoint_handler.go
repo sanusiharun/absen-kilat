@@ -28,6 +28,49 @@ func (h *CheckpointHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/me/checkpoints", h.mine)
 }
 
+// RegisterAdminRoutes mounts the approver endpoints. The router must already
+// enforce RequireRole for supervisors/hr/super_admin and Authorize.
+func (h *CheckpointHandler) RegisterAdminRoutes(r chi.Router) {
+	r.Get("/admin/checkpoints", h.queue)
+	r.Post("/admin/checkpoints/{id}", h.decide)
+}
+
+func (h *CheckpointHandler) queue(w http.ResponseWriter, r *http.Request) {
+	list, err := h.svc.ListForApproval(r.Context(), domain.UserRole(UserRoleFromContext(r.Context())),
+		UserIDFromContext(r.Context()), r.URL.Query().Get("status"))
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	writeCheckpoints(w, list)
+}
+
+type decideCheckpointRequest struct {
+	Action string `json:"action"`
+	Reason string `json:"reason"`
+}
+
+func (h *CheckpointHandler) decide(w http.ResponseWriter, r *http.Request) {
+	var req decideCheckpointRequest
+	if err := decodeJSON(r, &req); err != nil {
+		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
+		return
+	}
+	// Approve waits for the owner's decision on the attendance record (issue #30).
+	if req.Action != "reject" {
+		httpx.WriteHTTPError(w, httpx.NewHTTPError(http.StatusUnprocessableEntity, "VALIDATION_ERROR",
+			"action harus reject; approve belum tersedia"))
+		return
+	}
+	c, err := h.svc.Reject(r.Context(), domain.UserRole(UserRoleFromContext(r.Context())),
+		UserIDFromContext(r.Context()), chi.URLParam(r, "id"), req.Reason)
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	httpx.WriteOK(w, map[string]any{"checkpoint": checkpointToResponse(c)})
+}
+
 type submitCheckpointRequest struct {
 	Date       string `json:"date"`
 	CheckInAt  string `json:"check_in_at"`
@@ -58,6 +101,10 @@ func (h *CheckpointHandler) mine(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
+	writeCheckpoints(w, list)
+}
+
+func writeCheckpoints(w http.ResponseWriter, list []domain.CheckpointRequest) {
 	out := make([]checkpointResponse, 0, len(list))
 	for i := range list {
 		out = append(out, checkpointToResponse(&list[i]))

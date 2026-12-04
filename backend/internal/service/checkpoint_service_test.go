@@ -25,7 +25,7 @@ func newCheckpointEnv(t *testing.T, maxBackDays int) (*CheckpointService, string
 	}
 	t.Cleanup(func() { pool.Close() })
 	u := addUser(t, repo.NewUserRepository(pool), "cp@example.test", domain.RoleEmployee)
-	svc := NewCheckpointService(repo.NewCheckpointRepository(pool), checkpointLoc, maxBackDays)
+	svc := NewCheckpointService(repo.NewCheckpointRepository(pool), repo.NewUserRepository(pool), checkpointLoc, maxBackDays)
 	svc.now = func() time.Time { return time.Date(2026, 12, 10, 0, 30, 0, 0, checkpointLoc) }
 	return svc, u.ID
 }

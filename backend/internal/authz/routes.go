@@ -72,6 +72,10 @@ var routes = []RouteRule{
 	{"GET", "/admin/approvals", Permission("approval", ActionView)},
 	{"POST", "/admin/approvals/{id}", Permission("approval", ActionApprove)},
 
+	// Checkpoint (lupa absen): memakai izin menu approval yang sudah ada.
+	{"GET", "/admin/checkpoints", Permission("approval", ActionView)},
+	{"POST", "/admin/checkpoints/{id}", Permission("approval", ActionApprove)},
+
 	// Cuti (admin)
 	{"GET", "/admin/leave", Permission("cuti", ActionView)},
 	{"GET", "/admin/leave/pending", Permission("cuti", ActionView)},
