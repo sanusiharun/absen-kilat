@@ -83,6 +83,41 @@ func TestSettingsService_Update(t *testing.T) {
 	}
 }
 
+func TestSettingsService_UpdateWindow(t *testing.T) {
+	ctx := context.Background()
+	_, _, _, pool := newAdminTestEnvFull(t)
+	sr := repo.NewSettingsRepository(pool)
+	svc := NewSettingsService(sr)
+
+	if _, err := svc.Update(ctx, SettingsUpdate{LateGraceMinutes: ptr(0), AttendanceWindowMode: ptr("off")}); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	st, err := svc.Get(ctx)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if st.LateGraceMinutes != 0 || st.AttendanceWindowMode != "off" {
+		t.Fatalf("persisted = %+v", st)
+	}
+
+	for name, up := range map[string]SettingsUpdate{
+		"negative grace": {LateGraceMinutes: ptr(-1)},
+		"grace too big":  {LateGraceMinutes: ptr(1440)},
+		"block mode":     {AttendanceWindowMode: ptr("block")},
+	} {
+		if _, err := svc.Update(ctx, up); !pkgerrors.IsValidation(err) {
+			t.Fatalf("%s: want validation, got %v", name, err)
+		}
+	}
+
+	if err := sr.Set(ctx, "attendance_window_mode", "block"); err != nil {
+		t.Fatalf("Set: %v", err)
+	}
+	if st, err = svc.Get(ctx); err != nil || st.AttendanceWindowMode != "mark" {
+		t.Fatalf("stored block: got %+v, %v; want mark", st, err)
+	}
+}
+
 func TestAdminService_LocationCRUD(t *testing.T) {
 	ctx := context.Background()
 	svc, _, _ := newAdminTestEnv(t)

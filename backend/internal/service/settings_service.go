@@ -19,6 +19,7 @@ const (
 	DefaultPhotoPolicy = "radius"
 
 	DefaultLateGraceMinutes = 10
+	maxLateGraceMinutes     = 24*60 - 1
 
 	// Mode jendela absensi (settings.attendance_window_mode).
 	AttendanceWindowOff  = "off"
@@ -56,6 +57,9 @@ type SettingsUpdate struct {
 	AbsenMode   *string
 	Workdays    *[]string
 	PhotoPolicy *string
+
+	LateGraceMinutes     *int
+	AttendanceWindowMode *string
 }
 
 // Get returns the full settings, applying defaults for missing keys.
@@ -87,6 +91,12 @@ func (s *SettingsService) Update(ctx context.Context, up SettingsUpdate) (*domai
 	if up.PhotoPolicy != nil && !validPhotoPolicy[*up.PhotoPolicy] {
 		fields["photo_policy"] = "must be radius, always, or off"
 	}
+	if g := up.LateGraceMinutes; g != nil && (*g < 0 || *g > maxLateGraceMinutes) {
+		fields["late_grace_minutes"] = "must be between 0 and 1439"
+	}
+	if m := up.AttendanceWindowMode; m != nil && *m != AttendanceWindowOff && *m != AttendanceWindowMark {
+		fields["attendance_window_mode"] = "must be off or mark"
+	}
 	if up.Workdays != nil {
 		for _, d := range *up.Workdays {
 			if !validWorkday[d] {
@@ -116,6 +126,16 @@ func (s *SettingsService) Update(ctx context.Context, up SettingsUpdate) (*domai
 	}
 	if up.PhotoPolicy != nil {
 		if err := s.repo.Set(ctx, "photo_policy", *up.PhotoPolicy); err != nil {
+			return nil, err
+		}
+	}
+	if up.LateGraceMinutes != nil {
+		if err := s.repo.Set(ctx, "late_grace_minutes", strconv.Itoa(*up.LateGraceMinutes)); err != nil {
+			return nil, err
+		}
+	}
+	if up.AttendanceWindowMode != nil {
+		if err := s.repo.Set(ctx, "attendance_window_mode", *up.AttendanceWindowMode); err != nil {
 			return nil, err
 		}
 	}
@@ -151,8 +171,9 @@ func settingsFromRaw(raw map[string]string) *domain.Settings {
 	if v, err := strconv.Atoi(raw["late_grace_minutes"]); err == nil && v >= 0 {
 		st.LateGraceMinutes = v
 	}
-	if v := raw["attendance_window_mode"]; v != "" {
-		st.AttendanceWindowMode = v
+	// Nilai lain (termasuk block, belum diterapkan) berlaku dan dilaporkan sebagai mark.
+	if raw["attendance_window_mode"] == AttendanceWindowOff {
+		st.AttendanceWindowMode = AttendanceWindowOff
 	}
 	if v := raw["work_end"]; v != "" {
 		st.WorkEnd = v

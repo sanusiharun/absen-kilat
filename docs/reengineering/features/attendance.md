@@ -33,6 +33,8 @@ Sumber: main `c85edc9a96c637037f16e838592a6016902670c9`.
    `early_leave` (turunan, dihitung saat dibaca): dengan shift berlaku mengikuti jam shift; tanpa
    shift, check-out sebelum `work_end` pada hari di `workdays`, kecuali setting
    `attendance_window_mode=off` (default `mark`). Mode `block` belum diterapkan (#25).
+   `attendance_window_mode` (`off`|`mark`) dan `late_grace_minutes` (0–1439) diubah lewat
+   `PUT /admin/settings` atau `/pengaturan`.
 5. Device & IP **dicatat**, bukan ditegakkan (`AttendanceInput.Device/IPAddress:38-39`,
    `migrations/004_device_ip.sql`).
 6. `source` = `app` | `qr` | `manual` (`domain/models.go`), QR publik punya rate limit
