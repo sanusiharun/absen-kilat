@@ -38,3 +38,18 @@ export function groupSchedule<T extends Item>(entries: readonly NavEntry<T>[]): 
     return "item" in e && e.item.key in SCHEDULE_LABELS ? [] : [e];
   });
 }
+
+const REPORT_PAGES = [
+  { label: "Absensi", href: "/laporan" },
+  { label: "Cuti", href: "/laporan/cuti" },
+  { label: "Lembur", href: "/laporan/lembur" },
+];
+
+// Menu "laporan" yang diizinkan dipecah menjadi submenu per jenis laporan.
+export function groupReports<T extends Item & { href: string }>(entries: readonly NavEntry<T>[]): NavEntry<T>[] {
+  return entries.map((e) =>
+    "item" in e && e.item.key === "laporan"
+      ? { group: "Laporan", children: REPORT_PAGES.map((page) => ({ ...e.item, ...page })) }
+      : e,
+  );
+}
