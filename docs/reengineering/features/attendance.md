@@ -30,6 +30,9 @@ Sumber: main `c85edc9a96c637037f16e838592a6016902670c9`.
 4. Tanpa shift yang berlaku, telat = check-in sesudah `work_start` + `late_grace_minutes`
    (default 10) pada hari di `workdays`; di luar `workdays` tidak pernah telat. Bila `work_start`
    kosong, dipakai `cutoffHour:00` lokal (`statusFor`). Absen QR belum memakai aturan ini.
+   `early_leave` (turunan, dihitung saat dibaca): dengan shift berlaku mengikuti jam shift; tanpa
+   shift, check-out sebelum `work_end` pada hari di `workdays`, kecuali setting
+   `attendance_window_mode=off` (default `mark`). Mode `block` belum diterapkan (#25).
 5. Device & IP **dicatat**, bukan ditegakkan (`AttendanceInput.Device/IPAddress:38-39`,
    `migrations/004_device_ip.sql`).
 6. `source` = `app` | `qr` | `manual` (`domain/models.go`), QR publik punya rate limit

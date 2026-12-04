@@ -252,9 +252,6 @@ func (s *AttendanceService) Today(ctx context.Context, userID string, now time.T
 // decorateEarlyLeave mengisi flag turunan EarlyLeave untuk record check_out yang
 // dibaca dari DB (DB tidak menyimpan 'early_leave', lihat catatan di domain).
 func (s *AttendanceService) decorateEarlyLeave(ctx context.Context, userID string, list []domain.Attendance, loc *time.Location) {
-	if s.shifts == nil || len(list) == 0 {
-		return
-	}
 	for i := range list {
 		if list[i].Type != domain.AttendanceCheckOut {
 			continue
@@ -490,8 +487,8 @@ func (s *AttendanceService) checkInStatus(ctx context.Context, userID string, no
 // 'early_leave' akan gagal di DB nyata.
 //
 // Tanpa penugasan shift — atau bila shift tidak dapat dipakai (nonaktif,
-// penugasan ganda, atau data shift tidak terbaca) — fungsi ini mengembalikan
-// false, yaitu perilaku lama dipertahankan.
+// penugasan ganda, atau data shift tidak terbaca) — berlaku jam kantor
+// (earlyLeaveByWorkEnd).
 //
 // live membedakan konteks pemanggilan (lihat resolveCrossingSession): true
 // saat CheckOut() menghitung EarlyLeave SEBELUM baris disimpan; false saat
@@ -506,15 +503,39 @@ func (s *AttendanceService) isEarlyLeave(ctx context.Context, userID string, now
 		threshold := sess.end.Add(-time.Duration(sess.shift.GraceMinutes) * time.Minute)
 		return local.Before(threshold)
 	}
-	sh := s.shiftForDate(ctx, userID, local)
+	sh := s.shiftOnDate(ctx, userID, local)
 	if sh == nil {
-		return false
+		return s.earlyLeaveByWorkEnd(ctx, local)
+	}
+	if sh.CrossesMidnight {
+		return false // di luar sesi yang berlaku: jam kantor tidak dipakai
 	}
 	end, ok := clockOnDate(local, sh.EndTime)
 	if !ok {
 		return false
 	}
 	return local.Before(end)
+}
+
+// earlyLeaveByWorkEnd menandai check-out tanpa shift yang berlaku sebelum
+// settings.work_end pada hari di workdays, kecuali attendance_window_mode=off.
+// Nilai mode lain (termasuk block, yang belum diterapkan) berlaku sebagai mark.
+// Tanpa settings yang bisa dibaca, tidak ada penanda.
+func (s *AttendanceService) earlyLeaveByWorkEnd(ctx context.Context, local time.Time) bool {
+	if s.settings == nil {
+		return false
+	}
+	st, err := s.settings.Get(ctx)
+	if err != nil || st.AttendanceWindowMode == AttendanceWindowOff || !isWorkday(st, local) {
+		return false
+	}
+	end, ok := clockOnDate(local, st.WorkEnd)
+	return ok && local.Before(end)
+}
+
+// isWorkday melaporkan apakah tanggal lokal termasuk settings.workdays.
+func isWorkday(st *domain.Settings, local time.Time) bool {
+	return slices.Contains(st.Workdays, strings.ToLower(local.Weekday().String()[:3])) // "mon".."sun"
 }
 
 // ShiftToday returns the current schedule read model. Unlike attendance
@@ -1071,8 +1092,7 @@ func (s *AttendanceService) statusFor(ctx context.Context, now time.Time, loc *t
 	if s.settings != nil {
 		if st, err := s.settings.Get(ctx); err == nil && st.WorkStartSet {
 			if start, ok := clockOnDate(local, st.WorkStart); ok {
-				day := strings.ToLower(local.Weekday().String()[:3]) // "mon".."sun"
-				if !slices.Contains(st.Workdays, day) {
+				if !isWorkday(st, local) {
 					return domain.StatusOnTime
 				}
 				cutoff = start.Add(time.Duration(st.LateGraceMinutes) * time.Minute)

@@ -80,3 +80,49 @@ func TestStatusForFallsBackWhenSettingsMissing(t *testing.T) {
 		assertStatus(t, svc, time.Date(2026, 8, day, 9, 0, 1, 0, wib), domain.StatusLate)
 	}
 }
+
+func TestCheckOutEarlyMarksEarlyLeave(t *testing.T) {
+	svc, _, sr := newWorkWindowEnv(t, 9)
+	ctx := context.Background()
+	// checkOut menjalankan satu hari absen untuk user tersendiri, lalu membaca
+	// ulang lewat Today supaya penanda turunan saat baca ikut teruji.
+	checkOut := func(user string, at time.Time) bool {
+		t.Helper()
+		in := AttendanceInput{UserID: user, PhotoPath: "p.jpg", Location: wib,
+			Now: time.Date(at.Year(), at.Month(), at.Day(), 9, 0, 0, 0, wib)}
+		if _, err := svc.CheckIn(ctx, in); err != nil {
+			t.Fatalf("CheckIn: %v", err)
+		}
+		in.Now = at
+		co, err := svc.CheckOut(ctx, in)
+		if err != nil {
+			t.Fatalf("CheckOut: %v", err) // mark tidak pernah menolak
+		}
+		today, err := svc.Today(ctx, user, at, wib)
+		if err != nil {
+			t.Fatalf("Today: %v", err)
+		}
+		last := today.Records[len(today.Records)-1]
+		if last.EarlyLeave != co.EarlyLeave {
+			t.Fatalf("Today early_leave = %v, CheckOut = %v", last.EarlyLeave, co.EarlyLeave)
+		}
+		return co.EarlyLeave
+	}
+	friday := func(h, m int) time.Time { return time.Date(2026, 8, 14, h, m, 0, 0, wib) }
+
+	if !checkOut("u-early", friday(16, 59)) {
+		t.Fatal("default mark: 16:59 harus early_leave")
+	}
+	if checkOut("u-end", friday(17, 0)) || checkOut("u-after", friday(17, 5)) {
+		t.Fatal("pada/sesudah work_end tidak boleh early_leave")
+	}
+	if checkOut("u-weekend", time.Date(2026, 8, 15, 12, 0, 0, 0, wib)) {
+		t.Fatal("hari non-kerja tidak ditandai")
+	}
+	if err := sr.Set(ctx, "attendance_window_mode", AttendanceWindowOff); err != nil {
+		t.Fatalf("Set: %v", err)
+	}
+	if checkOut("u-off", friday(12, 0)) {
+		t.Fatal("mode off tidak menandai early_leave")
+	}
+}

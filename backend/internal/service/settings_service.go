@@ -19,6 +19,10 @@ const (
 	DefaultPhotoPolicy = "radius"
 
 	DefaultLateGraceMinutes = 10
+
+	// Mode jendela absensi (settings.attendance_window_mode).
+	AttendanceWindowOff  = "off"
+	AttendanceWindowMark = "mark"
 )
 
 var defaultWorkdays = []string{"mon", "tue", "wed", "thu", "fri"}
@@ -137,7 +141,8 @@ func settingsFromRaw(raw map[string]string) *domain.Settings {
 		Workdays:    append([]string(nil), defaultWorkdays...),
 		PhotoPolicy: DefaultPhotoPolicy,
 
-		LateGraceMinutes: DefaultLateGraceMinutes,
+		LateGraceMinutes:     DefaultLateGraceMinutes,
+		AttendanceWindowMode: AttendanceWindowMark,
 	}
 	if v := raw["work_start"]; v != "" {
 		st.WorkStart = v
@@ -145,6 +150,9 @@ func settingsFromRaw(raw map[string]string) *domain.Settings {
 	}
 	if v, err := strconv.Atoi(raw["late_grace_minutes"]); err == nil && v >= 0 {
 		st.LateGraceMinutes = v
+	}
+	if v := raw["attendance_window_mode"]; v != "" {
+		st.AttendanceWindowMode = v
 	}
 	if v := raw["work_end"]; v != "" {
 		st.WorkEnd = v
