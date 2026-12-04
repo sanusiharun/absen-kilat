@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons";
 import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
 import { DateInput, Select } from "@/components/fields";
 import { formatDateTime } from "@/lib/format";
+import { EMPTY_FILTERS, PAGE_SIZE, attendanceQuery, invalidRange } from "@/lib/attendance-query";
 
 type AdminAttendance = {
   id: string;
@@ -48,6 +49,9 @@ const SOURCE_META: Record<string, { label: string; cls: string }> = {
   app: { label: "Aplikasi", cls: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400" },
 };
 
+const secondaryBtnCls =
+  "rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800";
+
 // ISO -> nilai untuk input datetime-local (zona lokal)
 function toLocalInput(iso: string): string {
   const d = new Date(iso);
@@ -70,25 +74,17 @@ export default function AbsensiPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Filters
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [status, setStatus] = useState("");
-  const [type, setType] = useState("");
-  const [approval, setApproval] = useState("");
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  // draft = isi form; query = filter yang sudah diterapkan lewat Cari/Enter.
+  const [draft, setDraft] = useState(EMPTY_FILTERS);
+  const [query, setQuery] = useState({ filters: EMPTY_FILTERS, page: 0 });
+  const rangeError = invalidRange(draft);
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   // Override modal
   const [overrideRow, setOverrideRow] = useState<AdminAttendance | null>(null);
   const [ovForm, setOvForm] = useState<OverrideForm | null>(null);
   const [ovError, setOvError] = useState("");
   const [ovSaving, setOvSaving] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search), 350);
-    return () => clearTimeout(t);
-  }, [search]);
 
   const load = useCallback(async () => {
     if (!getToken()) {
@@ -98,21 +94,21 @@ export default function AbsensiPage() {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams();
-      if (from) params.set("from", from);
-      if (to) params.set("to", to);
-      if (status) params.set("status", status);
-      if (type) params.set("type", type);
-      if (approval) params.set("approval_status", approval);
-      if (debouncedSearch) params.set("search", debouncedSearch);
-      const qs = params.toString();
       const d = await api<{ attendances: AdminAttendance[]; total: number }>(
-        `/admin/attendance${qs ? `?${qs}` : ""}`,
+        `/admin/attendance?${attendanceQuery(query.filters, query.page)}`,
       );
+      // Halaman bisa jadi kosong setelah override mengeluarkan baris dari filter.
+      if (d.attendances.length === 0 && d.total > 0 && query.page > 0) {
+        setQuery({ ...query, page: Math.ceil(d.total / PAGE_SIZE) - 1 });
+        return;
+      }
       setRows(d.attendances);
       setTotal(d.total);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal memuat absensi");
+      // Jangan tampilkan baris lama di bawah filter/halaman yang baru.
+      setRows([]);
+      setTotal(0);
       if (err instanceof Error && err.message.includes("401")) {
         clearToken();
         router.replace("/login");
@@ -120,12 +116,26 @@ export default function AbsensiPage() {
     } finally {
       setLoading(false);
     }
-  }, [router, from, to, status, type, approval, debouncedSearch]);
+  }, [router, query]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja: effect memanggil loader yang menyalakan state loading.
     load();
   }, [load]);
+
+  // Objek query baru selalu memuat ulang, walau filternya sama.
+  function applyFilters(e: React.FormEvent) {
+    e.preventDefault();
+    if (rangeError) return;
+    setSuccess("");
+    setQuery({ filters: draft, page: 0 });
+  }
+
+  function resetFilters() {
+    setDraft(EMPTY_FILTERS);
+    setSuccess("");
+    setQuery({ filters: EMPTY_FILTERS, page: 0 });
+  }
 
   function openOverride(a: AdminAttendance) {
     setOvError("");
@@ -184,27 +194,31 @@ export default function AbsensiPage() {
         <CardHeader title="Riwayat Absensi" subtitle={`${total} catatan ditemukan`} />
 
         {/* Filters */}
-        <div className="flex flex-wrap items-end gap-3 border-b border-slate-100 px-6 py-4 dark:border-slate-800">
+        <form
+          onSubmit={applyFilters}
+          className="grid grid-cols-1 items-end gap-3 border-b border-slate-100 px-6 py-4 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap dark:border-slate-800"
+        >
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <label htmlFor="f-from" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
               Dari
             </label>
-            <DateInput value={from} onChange={(e) => setFrom(e.target.value)} className="w-36" />
+            <DateInput id="f-from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} max={draft.to || undefined} invalid={rangeError} className="sm:w-40" />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <label htmlFor="f-to" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
               Sampai
             </label>
-            <DateInput value={to} onChange={(e) => setTo(e.target.value)} className="w-36" />
+            <DateInput id="f-to" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} min={draft.from || undefined} invalid={rangeError} className="sm:w-40" />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <label htmlFor="f-status" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
               Status
             </label>
             <Select
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className="w-36"
+              id="f-status"
+              value={draft.status}
+              onChange={(e) => setDraft({ ...draft, status: e.target.value })}
+              className="sm:w-40"
               options={[
                 { value: "", label: "Semua Status" },
                 { value: "on_time", label: "Tepat Waktu" },
@@ -213,13 +227,14 @@ export default function AbsensiPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <label htmlFor="f-type" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
               Tipe
             </label>
             <Select
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              className="w-36"
+              id="f-type"
+              value={draft.type}
+              onChange={(e) => setDraft({ ...draft, type: e.target.value })}
+              className="sm:w-40"
               options={[
                 { value: "", label: "Semua Tipe" },
                 { value: "check_in", label: "Masuk" },
@@ -228,13 +243,14 @@ export default function AbsensiPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <label htmlFor="f-approval" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
               Approval
             </label>
             <Select
-              value={approval}
-              onChange={(e) => setApproval(e.target.value)}
-              className="w-36"
+              id="f-approval"
+              value={draft.approval}
+              onChange={(e) => setDraft({ ...draft, approval: e.target.value })}
+              className="sm:w-40"
               options={[
                 { value: "", label: "Semua Approval" },
                 { value: "pending", label: "Menunggu" },
@@ -243,20 +259,38 @@ export default function AbsensiPage() {
               ]}
             />
           </div>
-          <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+          <div className="relative min-[400px]:col-span-2 sm:min-w-[200px] sm:max-w-xs sm:flex-1">
             <Icon
               name="search"
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
             />
             <input
               type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              value={draft.search}
+              onChange={(e) => setDraft({ ...draft, search: e.target.value })}
+              aria-label="Cari nama atau email"
               placeholder="Cari nama / email..."
               className={`${inputCls} pl-9`}
             />
           </div>
-        </div>
+          <div className="flex gap-2 min-[400px]:col-span-2">
+            <button
+              type="submit"
+              disabled={loading || rangeError}
+              className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+            >
+              Cari
+            </button>
+            <button type="button" onClick={resetFilters} disabled={loading} className={`flex-1 sm:flex-none ${secondaryBtnCls}`}>
+              Reset
+            </button>
+          </div>
+          {rangeError && (
+            <p role="alert" className="w-full text-sm font-medium text-red-600 min-[400px]:col-span-2 dark:text-red-400">
+              Tanggal Sampai tidak boleh sebelum Dari.
+            </p>
+          )}
+        </form>
 
         <div className="overflow-x-auto">
           {loading ? (
@@ -350,6 +384,40 @@ export default function AbsensiPage() {
             </table>
           )}
         </div>
+
+        <nav
+          aria-label="Navigasi halaman"
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-800"
+        >
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {loading
+              ? "Memuat..."
+              : rows.length === 0
+                ? "0 data"
+                : `${query.page * PAGE_SIZE + 1}–${query.page * PAGE_SIZE + rows.length} dari ${total} data`}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setQuery({ ...query, page: query.page - 1 })}
+              disabled={loading || query.page === 0}
+              className={secondaryBtnCls}
+            >
+              Sebelumnya
+            </button>
+            <span className="text-sm text-slate-600 dark:text-slate-300">
+              Halaman {query.page + 1} / {pageCount}
+            </span>
+            <button
+              type="button"
+              onClick={() => setQuery({ ...query, page: query.page + 1 })}
+              disabled={loading || query.page + 1 >= pageCount}
+              className={secondaryBtnCls}
+            >
+              Berikutnya
+            </button>
+          </div>
+        </nav>
       </Card>
 
       {/* Modal Override */}
