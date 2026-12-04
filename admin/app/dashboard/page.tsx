@@ -46,7 +46,8 @@ type AdminUser = {
 };
 type LeavePending = {
   id: string;
-  user_name: string;
+  user_name?: string;
+  user_email?: string;
   leave_type: string;
   start_date: string;
   end_date: string;
@@ -215,7 +216,7 @@ export default function DashboardPage() {
               className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
-              {lv.user_name}
+              {lv.user_name || lv.user_email || "Tanpa nama"}
             </span>
           ))}
           {leaves.length > 3 && (
@@ -223,7 +224,7 @@ export default function DashboardPage() {
           )}
           <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-slate-700 dark:text-indigo-400 dark:hover:bg-indigo-500/10">
             Kelola Cuti
-            <Icon name="chevron-down" className="h-3.5 w-3.5" />
+            <Icon name="chevron-down" className="h-3.5 w-3.5 -rotate-90" />
           </span>
         </div>
       </Link>

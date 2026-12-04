@@ -5,6 +5,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { formatDate } from "@/lib/format";
+import { leavePeriod, type LeavePeriod } from "@/lib/leave-period";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Card, ErrorBanner, Pill, Spinner } from "@/components/ui";
@@ -19,7 +21,7 @@ type Leave = {
   end_date: string;
   total_days: number;
   reason?: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "cancelled";
   approved_by?: string;
   approved_at?: string;
   rejection_reason?: string;
@@ -48,6 +50,13 @@ const STATUS_META: Record<Leave["status"], { label: string; cls: string }> = {
   pending: { label: "Menunggu", cls: "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400" },
   approved: { label: "Disetujui", cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400" },
   rejected: { label: "Ditolak", cls: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400" },
+  cancelled: { label: "Dibatalkan", cls: "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300" },
+};
+
+const PERIOD_META: Record<LeavePeriod, { label: string; cls: string }> = {
+  upcoming: { label: "Akan datang", cls: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400" },
+  ongoing: { label: "Sedang berjalan", cls: "bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400" },
+  past: { label: "Sudah lewat", cls: "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300" },
 };
 
 function typeMeta(code: string) {
@@ -55,7 +64,9 @@ function typeMeta(code: string) {
 }
 
 function formatDateRange(a: string, b: string): string {
-  return `${a} s.d. ${b}`;
+  // "T00:00:00" membuat tanggal dibaca sebagai waktu lokal, bukan UTC.
+  const from = formatDate(`${a}T00:00:00`);
+  return a === b ? from : `${from} s.d. ${formatDate(`${b}T00:00:00`)}`;
 }
 
 export default function CutiPage() {
@@ -71,16 +82,10 @@ export default function CutiPage() {
     setLoading(true);
     setError("");
     try {
-      if (tab === "pending") {
-        const d = await api<{ leaves: Leave[] }>("/admin/leave/pending");
-        setLeaves(d.leaves);
-      } else if (tab === "all") {
-        const d = await api<{ leaves: Leave[] }>("/admin/leave/all");
-        setLeaves(d.leaves);
-      } else {
-        const d = await api<{ leaves: Leave[] }>(`/admin/leave?status=${tab}`);
-        setLeaves(d.leaves);
-      }
+      const path =
+        tab === "pending" ? "/admin/leave/pending" : tab === "all" ? "/admin/leave" : `/admin/leave?status=${tab}`;
+      const d = await api<{ leaves: Leave[] }>(path);
+      setLeaves(d.leaves);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal memuat data cuti");
     } finally {
@@ -195,28 +200,41 @@ export default function CutiPage() {
           {leaves.map((l) => {
             const tm = typeMeta(l.leave_type);
             const sm = STATUS_META[l.status];
+            const period = leavePeriod(l.start_date, l.end_date);
+            const pm = PERIOD_META[period];
+            const stale = period === "past" && l.status === "pending";
             return (
-              <Card key={l.id} className="p-5">
+              <Card key={l.id} className={`p-5 ${stale ? "border-2 border-amber-500" : ""}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Pill className={tm.cls}>{tm.label}</Pill>
                       <Pill className={sm.cls}>{sm.label}</Pill>
+                      <Pill className={pm.cls}>{pm.label}</Pill>
                       <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                         {l.total_days} hari
                       </span>
                     </div>
                     <div className="mt-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      {l.user_name || l.user_email || l.user_id}
+                      {l.user_name || l.user_email || "Tanpa nama"}
                     </div>
+                    {l.user_name && l.user_email ? (
+                      <div className="text-xs text-slate-500 dark:text-slate-400">{l.user_email}</div>
+                    ) : null}
                     <div className="text-xs text-slate-500 dark:text-slate-400">
                       {formatDateRange(l.start_date, l.end_date)}
                     </div>
                   </div>
                   <div className="text-right text-xs text-slate-400">
-                    {l.created_at?.slice(0, 10)}
+                    Diajukan {formatDate(l.created_at)}
                   </div>
                 </div>
+
+                {stale ? (
+                  <p className="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                    Usang: tanggal cuti sudah lewat, tetapi pengajuan masih menunggu persetujuan.
+                  </p>
+                ) : null}
 
                 {l.reason ? (
                   <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
