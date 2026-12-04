@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -304,26 +303,12 @@ func trustedProxies(logger *slog.Logger, raw string) *transport.ClientIPResolver
 	return resolver
 }
 
-// parseWorkdays reads working weekdays from settings (["mon".."sun"]) and maps
-// them to time.Weekday values. Falls back to Mon-Fri when unset/invalid.
+// parseWorkdays reads working weekdays from settings. An empty result makes the
+// leave service fall back to Mon-Fri.
 func parseWorkdays(s *service.SettingsService, ctx context.Context) []time.Weekday {
-	def := []time.Weekday{time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday}
 	st, err := s.Get(ctx)
-	if err != nil || len(st.Workdays) == 0 {
-		return def
+	if err != nil {
+		return nil
 	}
-	lookup := map[string]time.Weekday{
-		"sun": time.Sunday, "mon": time.Monday, "tue": time.Tuesday, "wed": time.Wednesday,
-		"thu": time.Thursday, "fri": time.Friday, "sat": time.Saturday,
-	}
-	out := make([]time.Weekday, 0, len(st.Workdays))
-	for _, w := range st.Workdays {
-		if d, ok := lookup[strings.ToLower(strings.TrimSpace(w))]; ok {
-			out = append(out, d)
-		}
-	}
-	if len(out) == 0 {
-		return def
-	}
-	return out
+	return service.Weekdays(st.Workdays)
 }

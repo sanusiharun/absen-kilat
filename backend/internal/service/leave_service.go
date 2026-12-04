@@ -203,6 +203,22 @@ func (s *LeaveService) LeaveTypes(ctx context.Context) ([]domain.LeaveType, erro
 	return s.leaveTypes.ListActive(ctx)
 }
 
+// Weekdays maps the workdays setting (["mon".."sun"]) to time.Weekday values,
+// ignoring unknown entries.
+func Weekdays(days []string) []time.Weekday {
+	lookup := map[string]time.Weekday{
+		"sun": time.Sunday, "mon": time.Monday, "tue": time.Tuesday, "wed": time.Wednesday,
+		"thu": time.Thursday, "fri": time.Friday, "sat": time.Saturday,
+	}
+	out := make([]time.Weekday, 0, len(days))
+	for _, w := range days {
+		if d, ok := lookup[strings.ToLower(strings.TrimSpace(w))]; ok {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
 // countWorkdays counts weekdays in [start, end] inclusive that are in workdays.
 func countWorkdays(start, end time.Time, workdays []time.Weekday) int {
 	if len(workdays) == 0 {
