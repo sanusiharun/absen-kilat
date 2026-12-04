@@ -41,6 +41,20 @@ func newAdminTestEnvFull(t *testing.T) (*AdminService, *repo.UserRepository, *re
 	return svc, ur, ar, pool
 }
 
+func setWorkdays(t *testing.T, ss *SettingsService, days ...string) {
+	t.Helper()
+	if _, err := ss.Update(context.Background(), SettingsUpdate{Workdays: &days}); err != nil {
+		t.Fatalf("set workdays: %v", err)
+	}
+}
+
+// everyDayWorks membuat hitungan "absent" tidak bergantung pada hari saat tes
+// dijalankan.
+func everyDayWorks(t *testing.T, svc *AdminService) {
+	t.Helper()
+	setWorkdays(t, svc.settings, "mon", "tue", "wed", "thu", "fri", "sat", "sun")
+}
+
 func addUser(t *testing.T, r *repo.UserRepository, email string, role domain.UserRole) *domain.User {
 	t.Helper()
 	u := &domain.User{Email: email, Name: "U", PasswordHash: "x", Role: role}
@@ -81,6 +95,7 @@ func TestAdminService_SeedAdmin(t *testing.T) {
 func TestAdminService_TodayStats(t *testing.T) {
 	ctx := context.Background()
 	svc, ur, ar := newAdminTestEnv(t)
+	everyDayWorks(t, svc)
 
 	// 3 active users; 2 check in today (1 on_time, 1 late).
 	u1 := addUser(t, ur, "a@test.dev", domain.RoleEmployee)
@@ -210,6 +225,7 @@ func TestAdminService_Locations(t *testing.T) {
 func TestAdminService_Trends(t *testing.T) {
 	ctx := context.Background()
 	svc, ur, ar := newAdminTestEnv(t)
+	everyDayWorks(t, svc)
 	u1 := addUser(t, ur, "a@test.dev", domain.RoleEmployee)
 	addUser(t, ur, "b@test.dev", domain.RoleEmployee)
 	addUser(t, ur, "c@test.dev", domain.RoleEmployee)
@@ -346,6 +362,7 @@ func TestAdminService_ListAttendances(t *testing.T) {
 func TestAdminService_UserReports(t *testing.T) {
 	ctx := context.Background()
 	svc, ur, ar := newAdminTestEnv(t)
+	everyDayWorks(t, svc)
 	u1 := addUser(t, ur, "alice@test.dev", domain.RoleEmployee)
 	u2 := addUser(t, ur, "bob@test.dev", domain.RoleEmployee)
 
