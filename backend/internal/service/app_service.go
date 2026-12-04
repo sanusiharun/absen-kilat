@@ -8,12 +8,14 @@ import (
 )
 
 // PublicSettings is the lightweight settings subset exposed to the mobile
-// app (no workdays — those are an admin concern).
+// app. Workdays are included so the device can schedule attendance reminders
+// only on configured working days.
 type PublicSettings struct {
-	WorkStart   string `json:"work_start"`
-	WorkEnd     string `json:"work_end"`
-	AbsenMode   string `json:"absen_mode"`
-	PhotoPolicy string `json:"photo_policy"`
+	WorkStart   string   `json:"work_start"`
+	WorkEnd     string   `json:"work_end"`
+	Workdays    []string `json:"workdays"`
+	AbsenMode   string   `json:"absen_mode"`
+	PhotoPolicy string   `json:"photo_policy"`
 }
 
 // AppService serves the authenticated mobile endpoints: public settings and
@@ -37,6 +39,7 @@ func (s *AppService) PublicSettings(ctx context.Context) (*PublicSettings, error
 	return &PublicSettings{
 		WorkStart:   st.WorkStart,
 		WorkEnd:     st.WorkEnd,
+		Workdays:    append([]string(nil), st.Workdays...),
 		AbsenMode:   st.AbsenMode,
 		PhotoPolicy: st.PhotoPolicy,
 	}, nil

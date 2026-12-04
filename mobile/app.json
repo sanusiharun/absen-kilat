@@ -50,7 +50,13 @@
           "locationWhenInUsePermission": "Izinkan Absen Kilat mengakses lokasi untuk bukti absen"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
