@@ -26,6 +26,7 @@ import { colors, spacing } from '@/src/theme';
 import { notify } from '@/src/lib/notify';
 import { usePublicSettings } from '@/src/hooks/usePublicSettings';
 import { appendPhoto } from '@/src/lib/photoForm';
+import { reconcileLocation } from '@/src/lib/reconcileLocation';
 import { isPhotoRequired, isPhotoRequiredError } from '@/src/lib/photoRequired';
 import {
   clearAbsenLocation,
@@ -41,6 +42,8 @@ interface AbsenFlowProps {
   initialLocationId?: string;
   initialLocationName?: string;
   initialLocationType?: string;
+  // Dibuka lewat tombol absen yang belum menanyakan lokasi: tampilkan pilihan.
+  askLocation?: boolean;
 }
 
 interface Coords {
@@ -49,7 +52,7 @@ interface Coords {
   accuracy: number;
 }
 
-export function AbsenFlow({ type, initialLocationId, initialLocationName, initialLocationType }: AbsenFlowProps) {
+export function AbsenFlow({ type, initialLocationId, initialLocationName, initialLocationType, askLocation }: AbsenFlowProps) {
   const router = useRouter();
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
@@ -102,7 +105,13 @@ export function AbsenFlow({ type, initialLocationId, initialLocationName, initia
       setLocationsLoading(true);
       try {
         const res = await locationApi.list();
-        if (!cancelled) setLocations(res.locations);
+        if (cancelled) return;
+        setLocations(res.locations);
+        // Default tersimpan bisa basi (lokasi dinonaktifkan / diubah admin).
+        const fresh = reconcileLocation(choice, res.locations);
+        setSelectedLocation(fresh);
+        if (choice) await (fresh ? saveAbsenLocation(fresh) : clearAbsenLocation());
+        if (askLocation && res.locations.length > 0) setPickerVisible(true);
       } catch {
         // /locations belum tersedia — alur tetap jalan tanpa daftar lokasi
       } finally {
@@ -112,7 +121,7 @@ export function AbsenFlow({ type, initialLocationId, initialLocationName, initia
     return () => {
       cancelled = true;
     };
-  }, [initialLocationId, initialLocationName, initialLocationType]);
+  }, [initialLocationId, initialLocationName, initialLocationType, askLocation]);
 
   // Ambil lokasi + reverse geocode saat screen terbuka.
   useEffect(() => {
@@ -248,6 +257,17 @@ export function AbsenFlow({ type, initialLocationId, initialLocationName, initia
 
   const accuracyGood = coords ? coords.accuracy < 50 : false;
 
+  const locationPicker = (
+    <LocationPicker
+      visible={pickerVisible}
+      locations={locations}
+      loading={locationsLoading}
+      selectedId={selectedLocation?.id ?? null}
+      onSelect={onPickLocation}
+      onClose={() => setPickerVisible(false)}
+    />
+  );
+
   // ---------- Langkah 1: Scan wajah ----------
   if (step === 'scan') {
     return (
@@ -327,6 +347,7 @@ export function AbsenFlow({ type, initialLocationId, initialLocationName, initia
             </Pressable>
           </View>
         )}
+        {locationPicker}
       </SafeAreaView>
     );
   }
@@ -487,14 +508,7 @@ export function AbsenFlow({ type, initialLocationId, initialLocationName, initia
         <Button title="Kirim Absen" onPress={submit} loading={submitting} />
       </ScrollView>
 
-      <LocationPicker
-        visible={pickerVisible}
-        locations={locations}
-        loading={locationsLoading}
-        selectedId={selectedLocation?.id ?? null}
-        onSelect={onPickLocation}
-        onClose={() => setPickerVisible(false)}
-      />
+      {locationPicker}
     </SafeAreaView>
   );
 }

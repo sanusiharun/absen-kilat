@@ -20,7 +20,7 @@ export default function ScanScreen() {
         Mulai absen masuk atau keluar dengan foto wajah. Pastikan wajah berada di dalam bingkai
         dan izinkan akses lokasi.
       </Text>
-      <Pressable style={styles.button} onPress={() => router.push('/checkin')}>
+      <Pressable style={styles.button} onPress={() => router.push({ pathname: '/checkin', params: { ask_location: '1' } })}>
         <Text style={styles.buttonText}>Mulai Absen</Text>
       </Pressable>
     </View>

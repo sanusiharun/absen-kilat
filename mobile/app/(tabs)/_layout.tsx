@@ -12,7 +12,7 @@ function ScanTabButton() {
   return (
     <Pressable
       style={styles.scanWrap}
-      onPress={() => router.push('/checkin')}
+      onPress={() => router.push({ pathname: '/checkin', params: { ask_location: '1' } })}
       accessibilityLabel="Absen sekarang"
       accessibilityRole="button"
     >

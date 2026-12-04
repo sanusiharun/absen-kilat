@@ -7,6 +7,7 @@ export default function CheckInScreen() {
     location_id?: string;
     location_name?: string;
     location_type?: string;
+    ask_location?: string;
   }>();
   return (
     <AbsenFlow
@@ -14,6 +15,7 @@ export default function CheckInScreen() {
       initialLocationId={typeof p.location_id === 'string' ? p.location_id : undefined}
       initialLocationName={typeof p.location_name === 'string' ? p.location_name : undefined}
       initialLocationType={typeof p.location_type === 'string' ? p.location_type : undefined}
+      askLocation={p.ask_location === '1'}
     />
   );
 }
