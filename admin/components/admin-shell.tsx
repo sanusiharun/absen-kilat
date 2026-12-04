@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { UnauthorizedError, api, getToken, redirectToLogin } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
-import { groupAttendance } from "@/lib/nav-group";
+import { groupAttendance, groupSchedule } from "@/lib/nav-group";
 import { Icon, type IconName } from "@/components/icons";
 import { Avatar } from "@/components/ui";
 
@@ -189,7 +189,7 @@ export default function AdminShell({
               : "font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
           }`}
         >
-          <Icon name="calendar-check" className="h-[18px] w-[18px]" />
+          <Icon name={label === "Absensi" ? "calendar-check" : "clock"} className="h-[18px] w-[18px]" />
           <span className="flex-1">{label}</span>
           <Icon name="chevron-down" className="h-4 w-4 transition-transform group-open:rotate-180" />
         </summary>
@@ -197,6 +197,16 @@ export default function AdminShell({
       </details>
     );
   };
+
+  // Petunjuk alur di halaman Jadwal Kerja. Tautan hanya untuk menu yang diizinkan.
+  const scheduleStep = (key: string, label: string) =>
+    visibleMenus.some((m) => m.key === key) && pathname !== `/${key}` ? (
+      <Link href={`/${key}`} className="font-semibold text-indigo-600 underline dark:text-indigo-400">
+        {label}
+      </Link>
+    ) : (
+      <strong>{label}</strong>
+    );
 
   const themeToggleBtn = (
     <button
@@ -229,7 +239,7 @@ export default function AdminShell({
         <div className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
           Menu Utama
         </div>
-        {groupAttendance(navItems).map((entry) =>
+        {groupSchedule(groupAttendance(navItems)).map((entry) =>
           "group" in entry ? navGroup(entry.group, entry.children) : navLink(entry.item),
         )}
 
@@ -387,7 +397,15 @@ export default function AdminShell({
               </button>
             </div>
           ) : (
-            children
+            <>
+              {(pathname === "/shift" || pathname === "/roster") && (
+                <p className="mb-6 text-sm text-slate-600 dark:text-slate-300">
+                  Alur jadwal kerja: 1. buat shift di {scheduleStep("shift", "Master Shift")}, lalu 2. tugaskan ke
+                  pegawai di {scheduleStep("roster", "Roster Pegawai")}.
+                </p>
+              )}
+              {children}
+            </>
           )}
         </main>
       </div>
