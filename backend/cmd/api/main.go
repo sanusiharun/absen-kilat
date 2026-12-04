@@ -123,6 +123,7 @@ func main() {
 	shiftSvc := service.NewShiftService(shiftRepo, locationRepo)
 	shiftHandler := transport.NewShiftHandler(shiftSvc)
 	attendanceSvc.SetShiftProvider(shiftRepo)
+	adminSvc.SetTeamSources(attendanceSvc, leaveRepo)
 
 	// Roster (EPIC #60 S5): penugasan shift bulk per rentang tanggal.
 	rosterSvc := service.NewRosterService(shiftRepo, userRepo)
