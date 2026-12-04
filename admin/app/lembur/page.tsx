@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Card, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 
 type Overtime = {
   id: string;
@@ -65,6 +66,8 @@ export default function LemburPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+
+  const paged = usePaged(items, tab);
 
   const load = useCallback(async (t: Tab) => {
     setLoading(true);
@@ -138,7 +141,7 @@ export default function LemburPage() {
           <p className="py-8 text-center text-sm text-slate-400">Belum ada pengajuan lembur.</p>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {items.map((o) => (
+            {paged.rows.map((o) => (
               <div key={o.id} className="flex flex-col gap-3 px-4 py-4 sm:px-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1 break-words">
                   <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
@@ -187,6 +190,7 @@ export default function LemburPage() {
             ))}
           </div>
         )}
+        {!loading && <Pagination {...paged.pager} />}
       </Card>
     </AdminShell>
   );

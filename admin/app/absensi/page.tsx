@@ -6,9 +6,11 @@ import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
+import { Pagination } from "@/components/pagination";
 import { DateInput, Select } from "@/components/fields";
 import { formatDateTime } from "@/lib/format";
-import { EMPTY_FILTERS, PAGE_SIZE, attendanceQuery, invalidRange } from "@/lib/attendance-query";
+import { EMPTY_FILTERS, attendanceQuery, invalidRange } from "@/lib/attendance-query";
+import { clampPage } from "@/lib/pagination";
 
 type AdminAttendance = {
   id: string;
@@ -79,7 +81,6 @@ export default function AbsensiPage() {
   const [draft, setDraft] = useState(EMPTY_FILTERS);
   const [query, setQuery] = useState({ filters: EMPTY_FILTERS, page: 0 });
   const rangeError = invalidRange(draft);
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   // Override modal
   const [overrideRow, setOverrideRow] = useState<AdminAttendance | null>(null);
@@ -100,7 +101,7 @@ export default function AbsensiPage() {
       );
       // Halaman bisa jadi kosong setelah override mengeluarkan baris dari filter.
       if (d.attendances.length === 0 && d.total > 0 && query.page > 0) {
-        setQuery({ ...query, page: Math.ceil(d.total / PAGE_SIZE) - 1 });
+        setQuery({ ...query, page: clampPage(query.page, d.total) });
         return;
       }
       setRows(d.attendances);
@@ -416,39 +417,7 @@ export default function AbsensiPage() {
           )}
         </div>
 
-        <nav
-          aria-label="Navigasi halaman"
-          className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-800"
-        >
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {loading
-              ? "Memuat..."
-              : rows.length === 0
-                ? "0 data"
-                : `${query.page * PAGE_SIZE + 1}–${query.page * PAGE_SIZE + rows.length} dari ${total} data`}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setQuery({ ...query, page: query.page - 1 })}
-              disabled={loading || query.page === 0}
-              className={secondaryBtnCls}
-            >
-              Sebelumnya
-            </button>
-            <span className="text-sm text-slate-600 dark:text-slate-300">
-              Halaman {query.page + 1} / {pageCount}
-            </span>
-            <button
-              type="button"
-              onClick={() => setQuery({ ...query, page: query.page + 1 })}
-              disabled={loading || query.page + 1 >= pageCount}
-              className={secondaryBtnCls}
-            >
-              Berikutnya
-            </button>
-          </div>
-        </nav>
+        <Pagination page={query.page} total={total} disabled={loading} onChange={(page) => setQuery({ ...query, page })} />
       </Card>
 
       {/* Modal Override */}

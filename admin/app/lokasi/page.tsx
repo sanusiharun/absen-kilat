@@ -6,6 +6,7 @@ import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Card, CardHeader, ErrorBanner, Pill, Spinner, SuccessBanner, inputCls } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 import { Select } from "@/components/fields";
 import { GpsButton } from "@/components/gps-button";
 import { formatDateTime } from "@/lib/format";
@@ -76,6 +77,9 @@ export default function LokasiPage() {
   const [qrBusy, setQrBusy] = useState<string | null>(null); // id token / lokasi yang sedang diproses
   const [freshQr, setFreshQr] = useState<FreshQr | null>(null);
   const [copied, setCopied] = useState(false);
+  const pagedLocs = usePaged(locs);
+  const pagedActive = usePaged(locs.filter((l) => l.active));
+  const pagedTokens = usePaged(qrTokens);
 
   const loadQrTokens = useCallback(async () => {
     if (!getToken()) return;
@@ -325,7 +329,7 @@ export default function LokasiPage() {
                 </tr>
               </thead>
               <tbody>
-                {locs.map((l) => (
+                {pagedLocs.rows.map((l) => (
                   <tr key={l.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
                     <td className="px-6 py-3 font-medium text-slate-900 dark:text-slate-100">{l.name}</td>
                     <td className="px-6 py-3">
@@ -385,6 +389,7 @@ export default function LokasiPage() {
             </table>
           )}
         </div>
+        {!loading && <Pagination {...pagedLocs.pager} />}
       </Card>
 
       {/* ===== Manajemen QR Absensi (Fase C) ===== */}
@@ -409,9 +414,7 @@ export default function LokasiPage() {
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
-                {locs
-                  .filter((l) => l.active)
-                  .map((l) => (
+                {pagedActive.rows.map((l) => (
                     <button
                       key={l.id}
                       type="button"
@@ -431,6 +434,8 @@ export default function LokasiPage() {
               </div>
             )}
           </div>
+
+          <Pagination {...pagedActive.pager} />
 
           {/* Daftar token */}
           <div className="overflow-x-auto">
@@ -457,7 +462,7 @@ export default function LokasiPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {qrTokens.map((t) => (
+                  {pagedTokens.rows.map((t) => (
                     <tr
                       key={t.id}
                       className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
@@ -507,6 +512,7 @@ export default function LokasiPage() {
               </table>
             )}
           </div>
+          {!qrLoading && <Pagination {...pagedTokens.pager} />}
         </Card>
       </div>
 

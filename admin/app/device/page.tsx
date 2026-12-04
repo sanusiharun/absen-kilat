@@ -6,6 +6,7 @@ import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 
 type DeviceStat = { device: string; count: number };
 
@@ -14,6 +15,7 @@ export default function DevicePage() {
   const [devices, setDevices] = useState<DeviceStat[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const paged = usePaged(devices);
 
   const load = useCallback(async () => {
     if (!getToken()) {
@@ -111,11 +113,11 @@ export default function DevicePage() {
                 </tr>
               </thead>
               <tbody>
-                {devices.map((d, i) => {
+                {paged.rows.map((d, i) => {
                   const pct = totalCount > 0 ? Math.round((d.count / totalCount) * 100) : 0;
                   return (
                     <tr key={d.device} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
-                      <td className="px-6 py-3 text-slate-400 dark:text-slate-500">{i + 1}</td>
+                      <td className="px-6 py-3 text-slate-400 dark:text-slate-500">{paged.start + i + 1}</td>
                       <td className="px-6 py-3">
                         <div className="flex items-center gap-3">
                           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
@@ -152,6 +154,7 @@ export default function DevicePage() {
             </table>
           )}
         </div>
+        {!loading && <Pagination {...paged.pager} />}
       </Card>
     </AdminShell>
   );

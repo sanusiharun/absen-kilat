@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Card, ErrorBanner, Spinner, SuccessBanner, inputCls } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 import { formatDate, formatTimeOnly } from "@/lib/format";
 
 type Checkpoint = {
@@ -28,6 +29,8 @@ export default function CheckpointQueue() {
   const [reason, setReason] = useState("");
   const [rejectError, setRejectError] = useState("");
   const [acting, setActing] = useState(false);
+
+  const paged = usePaged(rows);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -96,7 +99,7 @@ export default function CheckpointQueue() {
           )
         ) : (
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-            {rows.map((c) => (
+            {paged.rows.map((c) => (
               <li key={c.id} className="px-6 py-4 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -160,6 +163,7 @@ export default function CheckpointQueue() {
             ))}
           </ul>
         )}
+        {!loading && <Pagination {...paged.pager} />}
       </Card>
     </>
   );

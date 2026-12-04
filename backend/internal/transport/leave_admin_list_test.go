@@ -56,3 +56,43 @@ func TestLeaveHandler_AdminListsIncludeApplicant(t *testing.T) {
 		}
 	}
 }
+
+// Daftar admin menerima limit/offset dan melaporkan total sebelum dipotong.
+func TestLeaveHandler_AdminListPagination(t *testing.T) {
+	ctx := context.Background()
+	conn, err := db.Open(ctx, filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	users := repo.NewUserRepository(conn)
+	leaves := repo.NewLeaveRepository(conn)
+	u := &domain.User{Email: "pemohon@example.test", Name: "Pemohon Uji", PasswordHash: "x"}
+	if err := users.Create(ctx, u); err != nil {
+		t.Fatal(err)
+	}
+	for _, day := range []string{"2026-01-05", "2026-02-05", "2026-03-05"} {
+		if err := leaves.Create(ctx, &domain.Leave{UserID: u.ID, LeaveType: "annual", StartDate: day, EndDate: day, TotalDays: 1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := NewLeaveHandler(service.NewLeaveService(leaves, repo.NewLeaveTypeRepository(conn), users, nil), nil, users, nil)
+
+	for query, want := range map[string]int{"": 3, "?limit=2": 2, "?limit=2&offset=2": 1, "?limit=2&offset=9": 0} {
+		rec := httptest.NewRecorder()
+		h.listAll(rec, httptest.NewRequest(http.MethodGet, "/admin/leave"+query, nil))
+		var body struct {
+			Data struct {
+				Leaves []map[string]any `json:"leaves"`
+				Total  int              `json:"total"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		if rec.Code != http.StatusOK || len(body.Data.Leaves) != want || body.Data.Total != 3 {
+			t.Fatalf("%q: status %d, %d baris, total %d (%s)", query, rec.Code, len(body.Data.Leaves), body.Data.Total, rec.Body.String())
+		}
+	}
+}

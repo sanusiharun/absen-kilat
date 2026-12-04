@@ -42,7 +42,7 @@ func (h *CheckpointHandler) queue(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	writeCheckpoints(w, list)
+	writeCheckpoints(w, r, list)
 }
 
 type decideCheckpointRequest struct {
@@ -101,15 +101,15 @@ func (h *CheckpointHandler) mine(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	writeCheckpoints(w, list)
+	writeCheckpoints(w, r, list)
 }
 
-func writeCheckpoints(w http.ResponseWriter, list []domain.CheckpointRequest) {
+func writeCheckpoints(w http.ResponseWriter, r *http.Request, list []domain.CheckpointRequest) {
 	out := make([]checkpointResponse, 0, len(list))
 	for i := range list {
 		out = append(out, checkpointToResponse(&list[i]))
 	}
-	httpx.WriteOK(w, map[string]any{"checkpoints": out})
+	httpx.WriteOK(w, listBody(r, "checkpoints", out))
 }
 
 type checkpointResponse struct {

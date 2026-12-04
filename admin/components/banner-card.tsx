@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Card, CardHeader, ErrorBanner, inputCls } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 
 type Banner = { id: string; title: string; body: string; active: boolean };
 
@@ -17,6 +18,8 @@ export default function BannerCard() {
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const paged = usePaged(banners);
 
   const load = useCallback(async () => {
     try {
@@ -99,7 +102,7 @@ export default function BannerCard() {
         </form>
 
         <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
-          {banners.map((b) => (
+          {paged.rows.map((b) => (
             <li key={b.id} className="py-3">
               <p className="text-sm font-semibold break-words text-slate-900 dark:text-slate-100">
                 {b.title}
@@ -133,6 +136,7 @@ export default function BannerCard() {
             </li>
           ))}
         </ul>
+        <Pagination {...paged.pager} />
       </div>
     </Card>
   );

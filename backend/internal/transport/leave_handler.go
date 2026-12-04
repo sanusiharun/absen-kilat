@@ -184,6 +184,7 @@ func (h *LeaveHandler) reject(w http.ResponseWriter, r *http.Request) {
 // applicant's user_name and user_email so the UI does not have to show ids.
 // A leave whose user no longer exists is still listed, without those fields.
 func (h *LeaveHandler) writeAdminLeaves(w http.ResponseWriter, r *http.Request, list []domain.Leave) {
+	list, total := paginate(r, list)
 	out := leavesToResponse(list)
 	// ponytail: one lookup per distinct applicant; switch to a JOIN if lists grow large.
 	users := map[string]*domain.User{}
@@ -203,7 +204,7 @@ func (h *LeaveHandler) writeAdminLeaves(w http.ResponseWriter, r *http.Request, 
 			out[i]["user_email"] = u.Email
 		}
 	}
-	httpx.WriteOK(w, map[string]any{"leaves": out})
+	httpx.WriteOK(w, map[string]any{"leaves": out, "total": total})
 }
 
 func leaveToResponse(l *domain.Leave) map[string]any {

@@ -164,7 +164,7 @@ func (h *AdminHandler) listUsers(w http.ResponseWriter, r *http.Request) {
 	for i := range users {
 		resp = append(resp, toAdminUserResponse(&users[i]))
 	}
-	httpx.WriteOK(w, map[string]any{"users": resp})
+	httpx.WriteOK(w, listBody(r, "users", resp))
 }
 
 func (h *AdminHandler) updateUser(w http.ResponseWriter, r *http.Request) {
@@ -297,7 +297,7 @@ func (h *AdminHandler) reports(w http.ResponseWriter, r *http.Request) {
 			"total":   rep.Total,
 		})
 	}
-	httpx.WriteOK(w, map[string]any{"reports": resp})
+	httpx.WriteOK(w, listBody(r, "reports", resp))
 }
 
 // userReports returns the per-user attendance summary ("Laporan per
@@ -315,7 +315,9 @@ func (h *AdminHandler) userReports(w http.ResponseWriter, r *http.Request) {
 		h.ttpxErr(w, err)
 		return
 	}
-	httpx.WriteOK(w, map[string]any{"reports": reports, "days": period.Days})
+	body := listBody(r, "reports", reports)
+	body["days"] = period.Days
+	httpx.WriteOK(w, body)
 }
 
 // locationsBreakdown returns the top attendance addresses (dashboard chart).
@@ -520,7 +522,7 @@ func (h *AdminHandler) devices(w http.ResponseWriter, r *http.Request) {
 	for _, d := range devs {
 		resp = append(resp, map[string]any{"device": d.Device, "count": d.Count})
 	}
-	httpx.WriteOK(w, map[string]any{"devices": resp})
+	httpx.WriteOK(w, listBody(r, "devices", resp))
 }
 
 // ===== Settings =====
@@ -588,7 +590,7 @@ func (h *AdminHandler) listLocations(w http.ResponseWriter, r *http.Request) {
 		h.ttpxErr(w, err)
 		return
 	}
-	httpx.WriteOK(w, map[string]any{"locations": locationResponses(locs)})
+	httpx.WriteOK(w, listBody(r, "locations", locationResponses(locs)))
 }
 
 func (h *AdminHandler) createLocation(w http.ResponseWriter, r *http.Request) {
@@ -743,7 +745,7 @@ func (h *AdminHandler) team(w http.ResponseWriter, r *http.Request) {
 	for i := range users {
 		resp = append(resp, toAdminUserResponse(&users[i]))
 	}
-	httpx.WriteOK(w, map[string]any{"users": resp})
+	httpx.WriteOK(w, listBody(r, "users", resp))
 }
 
 func (h *AdminHandler) approvals(w http.ResponseWriter, r *http.Request) {

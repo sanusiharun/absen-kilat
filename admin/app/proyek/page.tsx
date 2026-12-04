@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 
 type Partner = { id: string; name: string; contact_name?: string; contact_phone?: string; active: boolean };
 type Project = {
@@ -64,6 +65,9 @@ export default function ProyekPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const pagedProjects = usePaged(projects);
+  const pagedPartners = usePaged(partners);
+  const pagedAssignments = usePaged(assignments);
 
   // project form
   const [code, setCode] = useState("");
@@ -225,7 +229,7 @@ export default function ProyekPage() {
               {projects.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-400">Belum ada proyek.</p>
               ) : (
-                projects.map((p) => (
+                pagedProjects.rows.map((p) => (
                   <div key={p.id} className="flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
@@ -242,6 +246,7 @@ export default function ProyekPage() {
                 ))
               )}
             </div>
+            <Pagination {...pagedProjects.pager} />
           </Card>
         </div>
       ) : tab === "partners" ? (
@@ -266,7 +271,7 @@ export default function ProyekPage() {
               {partners.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-400">Belum ada mitra.</p>
               ) : (
-                partners.map((p) => (
+                pagedPartners.rows.map((p) => (
                   <div key={p.id} className="flex items-center justify-between py-3">
                     <div>
                       <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{p.name}</p>
@@ -279,6 +284,7 @@ export default function ProyekPage() {
                 ))
               )}
             </div>
+            <Pagination {...pagedPartners.pager} />
           </Card>
         </div>
       ) : (
@@ -331,7 +337,7 @@ export default function ProyekPage() {
               {assignments.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-400">Belum ada penugasan.</p>
               ) : (
-                assignments.map((a) => (
+                pagedAssignments.rows.map((a) => (
                   <div key={a.id} className="flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
@@ -350,6 +356,7 @@ export default function ProyekPage() {
                 ))
               )}
             </div>
+            <Pagination {...pagedAssignments.pager} />
           </Card>
         </div>
       )}

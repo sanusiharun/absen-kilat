@@ -85,7 +85,7 @@ func (h *ShiftHandler) list(w http.ResponseWriter, r *http.Request) {
 	for i := range shifts {
 		out = append(out, toShiftResponse(&shifts[i]))
 	}
-	httpx.WriteOK(w, map[string]any{"shifts": out})
+	httpx.WriteOK(w, listBody(r, "shifts", out))
 }
 
 func (h *ShiftHandler) create(w http.ResponseWriter, r *http.Request) {
