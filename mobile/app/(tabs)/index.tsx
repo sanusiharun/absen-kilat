@@ -355,6 +355,21 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        <Pressable
+          style={[styles.card, styles.statusRow]}
+          onPress={() => router.push('/checkpoint')}
+          accessibilityRole="button"
+        >
+          <View style={[styles.statusIcon, { backgroundColor: colors.primarySoft }]}>
+            <Ionicons name="time-outline" size={22} color={colors.primary} />
+          </View>
+          <View style={styles.statusInfo}>
+            <Text style={styles.cardTitle}>Lupa Absen / Checkpoint</Text>
+            <Text style={styles.quickSub}>Ajukan koreksi dan lihat status</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+        </Pressable>
+
         {/* Strip mingguan */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Minggu Ini</Text>
