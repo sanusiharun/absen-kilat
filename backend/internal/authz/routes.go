@@ -67,6 +67,13 @@ var routes = []RouteRule{
 	{"GET", "/admin/settings", Permission("pengaturan", ActionView)},
 	{"PUT", "/admin/settings", Permission("pengaturan", ActionUpdate)},
 
+	// Pengumuman / berita (issue #11): memakai permission Pengaturan, tanpa
+	// permission atau grant role baru.
+	{"GET", "/admin/banners", Permission("pengaturan", ActionView)},
+	{"POST", "/admin/banners", Permission("pengaturan", ActionUpdate)},
+	{"PATCH", "/admin/banners/{id}", Permission("pengaturan", ActionUpdate)},
+	{"DELETE", "/admin/banners/{id}", Permission("pengaturan", ActionUpdate)},
+
 	// Approval (team queue + decisions)
 	{"GET", "/admin/team", Permission("approval", ActionView)},
 	{"GET", "/admin/approvals", Permission("approval", ActionView)},
