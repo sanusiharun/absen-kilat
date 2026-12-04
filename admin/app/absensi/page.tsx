@@ -127,6 +127,23 @@ export default function AbsensiPage() {
     load();
   }, [load]);
 
+  const [reminding, setReminding] = useState(false);
+
+  async function remindNotCheckedIn() {
+    if (!window.confirm("Kirim pengingat ke semua pengguna aktif yang belum absen masuk hari ini?")) return;
+    setReminding(true);
+    setError("");
+    setSuccess("");
+    try {
+      const d = await api<{ sent: number }>("/admin/attendance/remind", { method: "POST" });
+      setSuccess(`${d.sent} pengingat terkirim`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengirim pengingat");
+    } finally {
+      setReminding(false);
+    }
+  }
+
   function openOverride(a: AdminAttendance) {
     setOvError("");
     setOvForm({
@@ -181,7 +198,20 @@ export default function AbsensiPage() {
       )}
 
       <Card>
-        <CardHeader title="Riwayat Absensi" subtitle={`${total} catatan ditemukan`} />
+        <CardHeader
+          title="Riwayat Absensi"
+          subtitle={`${total} catatan ditemukan`}
+          right={
+            <button
+              type="button"
+              onClick={remindNotCheckedIn}
+              disabled={reminding}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {reminding ? "Mengirim..." : "Ingatkan yang belum absen"}
+            </button>
+          }
+        />
 
         {/* Filters */}
         <div className="flex flex-wrap items-end gap-3 border-b border-slate-100 px-6 py-4 dark:border-slate-800">

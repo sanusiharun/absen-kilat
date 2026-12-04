@@ -314,6 +314,10 @@ type SettingsRepository interface {
 type NotificationRepository interface {
 	// Create inserts a new notification.
 	Create(ctx context.Context, n *Notification) error
+	// RemindNotCheckedIn creates n (UserID ignored) for every active user with
+	// notifications enabled who has no check-in in [start, end), skipping users
+	// already given the same title in that window. Returns how many were created.
+	RemindNotCheckedIn(ctx context.Context, n Notification, start, end time.Time) (int, error)
 	// ListByUser returns a user's notifications newest first.
 	ListByUser(ctx context.Context, userID string) ([]Notification, error)
 	// MarkRead marks a user's notification (or all if id == "") as read.

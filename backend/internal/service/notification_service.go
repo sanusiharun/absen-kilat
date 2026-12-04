@@ -3,6 +3,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/sanusi/absen-kilat/backend/internal/domain"
 )
@@ -46,6 +47,17 @@ func (s *NotificationService) Create(ctx context.Context, userID, title, body st
 		return nil, err
 	}
 	return n, nil
+}
+
+// RemindNotCheckedIn sends an in-app reminder to everyone who has not checked
+// in on now's calendar day (in now's location). Safe to repeat: a user gets at
+// most one reminder per day. Returns the number of reminders sent.
+func (s *NotificationService) RemindNotCheckedIn(ctx context.Context, now time.Time) (int, error) {
+	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	return s.repo.RemindNotCheckedIn(ctx, domain.Notification{
+		Title: "Pengingat absen",
+		Body:  "Anda belum absen masuk hari ini.",
+	}, start.UTC(), start.AddDate(0, 0, 1).UTC())
 }
 
 // ReminderPreference returns a user's attendance reminder preference
