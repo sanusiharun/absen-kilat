@@ -35,6 +35,11 @@ func NewCheckpointService(r *repo.CheckpointRepository, loc *time.Location, maxB
 	return &CheckpointService{repo: r, loc: loc, maxBackDays: maxBackDays, now: time.Now}
 }
 
+// ListMine returns the user's own requests, newest date first.
+func (s *CheckpointService) ListMine(ctx context.Context, userID string) ([]domain.CheckpointRequest, error) {
+	return s.repo.ListByUser(ctx, userID)
+}
+
 // Request files a pending checkpoint for one date (YYYY-MM-DD). A second request
 // for the same user and date is a conflict, whatever the first one's status.
 func (s *CheckpointService) Request(ctx context.Context, userID, date string, checkIn, checkOut time.Time, reason string) (*domain.CheckpointRequest, error) {

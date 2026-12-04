@@ -55,22 +55,52 @@ func (r *CheckpointRepository) Create(ctx context.Context, c *domain.CheckpointR
 	return nil
 }
 
+const checkpointColumns = `id, user_id, date, check_in_at, check_out_at, reason, status,
+	decided_by, decided_at, rejection_reason, attendance_id, created_at, updated_at`
+
 // FindByID returns one request or a not-found error.
 func (r *CheckpointRepository) FindByID(ctx context.Context, id string) (*domain.CheckpointRequest, error) {
-	var c domain.CheckpointRequest
-	var status, createdAt, updatedAt string
-	var checkIn, checkOut, decidedBy, decidedAt, attendanceID sql.NullString
-	err := r.db.QueryRowContext(ctx, `
-		SELECT id, user_id, date, check_in_at, check_out_at, reason, status, decided_by,
-			decided_at, rejection_reason, attendance_id, created_at, updated_at
-		FROM checkpoint_requests WHERE id = ?`, id).Scan(
-		&c.ID, &c.UserID, &c.Date, &checkIn, &checkOut, &c.Reason, &status, &decidedBy,
-		&decidedAt, &c.RejectionReason, &attendanceID, &createdAt, &updatedAt)
+	c, err := scanCheckpoint(r.db.QueryRowContext(ctx,
+		`SELECT `+checkpointColumns+` FROM checkpoint_requests WHERE id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, pkgerrors.NotFound("checkpoint", id)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("repo.CheckpointRepository.FindByID: %w", err)
+	}
+	return &c, nil
+}
+
+// ListByUser returns one user's requests, newest date first.
+func (r *CheckpointRepository) ListByUser(ctx context.Context, userID string) ([]domain.CheckpointRequest, error) {
+	rows, err := r.db.QueryContext(ctx,
+		`SELECT `+checkpointColumns+` FROM checkpoint_requests WHERE user_id = ? ORDER BY date DESC`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("repo.CheckpointRepository.ListByUser: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	out := make([]domain.CheckpointRequest, 0)
+	for rows.Next() {
+		c, err := scanCheckpoint(rows)
+		if err != nil {
+			return nil, fmt.Errorf("repo.CheckpointRepository.ListByUser: %w", err)
+		}
+		out = append(out, c)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("repo.CheckpointRepository.ListByUser: %w", err)
+	}
+	return out, nil
+}
+
+func scanCheckpoint(row interface{ Scan(...any) error }) (domain.CheckpointRequest, error) {
+	var c domain.CheckpointRequest
+	var status, createdAt, updatedAt string
+	var checkIn, checkOut, decidedBy, decidedAt, attendanceID sql.NullString
+	if err := row.Scan(&c.ID, &c.UserID, &c.Date, &checkIn, &checkOut, &c.Reason, &status, &decidedBy,
+		&decidedAt, &c.RejectionReason, &attendanceID, &createdAt, &updatedAt); err != nil {
+		return c, err
 	}
 	optionalTime := func(s sql.NullString) *time.Time {
 		if !s.Valid {
@@ -83,5 +113,5 @@ func (r *CheckpointRepository) FindByID(ctx context.Context, id string) (*domain
 	c.Status = domain.CheckpointStatus(status)
 	c.DecidedBy, c.AttendanceID = decidedBy.String, attendanceID.String
 	c.CreatedAt, c.UpdatedAt = parseTime(createdAt), parseTime(updatedAt)
-	return &c, nil
+	return c, nil
 }
