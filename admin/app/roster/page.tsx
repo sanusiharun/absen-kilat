@@ -12,6 +12,7 @@
 // adanya dan UI tidak boleh berpura-pura memvalidasinya.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { UnauthorizedError, api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
@@ -44,6 +45,7 @@ export default function RosterPage() {
   const [permissions, setPermissions] = useState<string[] | null>(null);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [optionsError, setOptionsError] = useState("");
+  const [noShift, setNoShift] = useState(false);
   const canView = permissions?.includes("menu.roster.view") ?? false;
   const canCreate = permissions?.includes("menu.roster.create") ?? false;
   const canDelete = canView && (permissions?.includes("menu.roster.delete") ?? false);
@@ -107,7 +109,7 @@ export default function RosterPage() {
     }
   }, [handleAuthFailure, router]);
 
-  async function loadOptions() {
+  const loadOptions = useCallback(async () => {
     setOptionsLoading(true);
     setOptionsError("");
     setShifts([]);
@@ -116,13 +118,14 @@ export default function RosterPage() {
       const data = await api<{ shifts: Shift[]; users: UserOption[] }>("/admin/roster/options");
       setShifts(data.shifts);
       setUsers(data.users);
+      setNoShift(data.shifts.length === 0);
     } catch (err) {
       handleAuthFailure(err);
       setOptionsError(err instanceof Error ? err.message : "Gagal memuat pilihan penugasan.");
     } finally {
       setOptionsLoading(false);
     }
-  }
+  }, [handleAuthFailure]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- memuat izin dari server.
@@ -133,6 +136,26 @@ export default function RosterPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja.
     if (canView) void load();
   }, [canView, load]);
+
+  // Pilihan dimuat sejak awal supaya roster tanpa shift aktif langsung terlihat.
+  // Endpoint ini butuh izin roster.create.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja.
+    if (canCreate) void loadOptions();
+  }, [canCreate, loadOptions]);
+
+  const noShiftNotice = noShift && (
+    <div className="m-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+      Belum ada shift aktif, jadi roster belum bisa dibuat.{" "}
+      {permissions?.includes("menu.shift.view") && permissions.includes("menu.shift.create") ? (
+        <Link href="/shift" className="font-semibold underline">
+          Buat shift dulu
+        </Link>
+      ) : (
+        "Minta administrator membuat shift terlebih dahulu."
+      )}
+    </div>
+  );
 
   const shiftOptions = useMemo(() => {
     const choices = new Map(roster.map((entry) => [
@@ -217,7 +240,7 @@ export default function RosterPage() {
   }
 
   return (
-    <AdminShell title="Roster" subtitle="Tugaskan shift ke pegawai per rentang tanggal">
+    <AdminShell title="Roster Pegawai" subtitle="Tugaskan shift ke pegawai per rentang tanggal">
       <ErrorBanner message={error} />
       {success && (
         <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
@@ -255,6 +278,8 @@ export default function RosterPage() {
               </div>
             }
           />
+
+          {noShiftNotice}
 
           {canView && (
             <div className="overflow-x-auto">
@@ -337,6 +362,7 @@ export default function RosterPage() {
                   </button>
                 </>
               )}
+              {noShiftNotice}
               <div>
                 <label htmlFor="r-shift" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
                   Shift
