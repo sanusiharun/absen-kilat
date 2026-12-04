@@ -212,6 +212,8 @@ type Settings struct {
 
 	WorkStartSet     bool // false: work_start belum diisi, WorkStart hanya default
 	LateGraceMinutes int  // toleransi telat setelah WorkStart
+
+	AttendanceWindowMode string // off | mark
 }
 
 // Notification is a user-facing message shown in the Notifications tab.
