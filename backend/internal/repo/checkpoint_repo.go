@@ -1,0 +1,81 @@
+package repo
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/sanusi/absen-kilat/backend/internal/domain"
+	pkgerrors "github.com/sanusi/absen-kilat/backend/pkg/errors"
+)
+
+// CheckpointRepository is the SQLite store of checkpoint requests.
+type CheckpointRepository struct {
+	db *sql.DB
+}
+
+// NewCheckpointRepository builds the repository.
+func NewCheckpointRepository(db *sql.DB) *CheckpointRepository {
+	return &CheckpointRepository{db: db}
+}
+
+// Create inserts a request, generating the id, status and timestamps when empty.
+func (r *CheckpointRepository) Create(ctx context.Context, c *domain.CheckpointRequest) error {
+	if c.ID == "" {
+		c.ID = uuid.NewString()
+	}
+	now := time.Now().UTC()
+	if c.CreatedAt.IsZero() {
+		c.CreatedAt = now
+	}
+	c.UpdatedAt = now
+	if c.Status == "" {
+		c.Status = domain.CheckpointPending
+	}
+	_, err := r.db.ExecContext(ctx, `
+		INSERT INTO checkpoint_requests (id, user_id, date, check_in_at, check_out_at, reason,
+			status, decided_by, decided_at, rejection_reason, attendance_id, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		c.ID, c.UserID, c.Date, nullTime(c.CheckInAt), nullTime(c.CheckOutAt), c.Reason,
+		string(c.Status), nullString(c.DecidedBy), nullTime(c.DecidedAt), c.RejectionReason,
+		nullString(c.AttendanceID), formatTime(c.CreatedAt), formatTime(c.UpdatedAt))
+	if err != nil {
+		return fmt.Errorf("repo.CheckpointRepository.Create: %w", err)
+	}
+	return nil
+}
+
+// FindByID returns one request or a not-found error.
+func (r *CheckpointRepository) FindByID(ctx context.Context, id string) (*domain.CheckpointRequest, error) {
+	var c domain.CheckpointRequest
+	var status, createdAt, updatedAt string
+	var checkIn, checkOut, decidedBy, decidedAt, attendanceID sql.NullString
+	err := r.db.QueryRowContext(ctx, `
+		SELECT id, user_id, date, check_in_at, check_out_at, reason, status, decided_by,
+			decided_at, rejection_reason, attendance_id, created_at, updated_at
+		FROM checkpoint_requests WHERE id = ?`, id).Scan(
+		&c.ID, &c.UserID, &c.Date, &checkIn, &checkOut, &c.Reason, &status, &decidedBy,
+		&decidedAt, &c.RejectionReason, &attendanceID, &createdAt, &updatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, pkgerrors.NotFound("checkpoint", id)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("repo.CheckpointRepository.FindByID: %w", err)
+	}
+	optionalTime := func(s sql.NullString) *time.Time {
+		if !s.Valid {
+			return nil
+		}
+		t := parseTime(s.String)
+		return &t
+	}
+	c.CheckInAt, c.CheckOutAt, c.DecidedAt = optionalTime(checkIn), optionalTime(checkOut), optionalTime(decidedAt)
+	c.Status = domain.CheckpointStatus(status)
+	c.DecidedBy, c.AttendanceID = decidedBy.String, attendanceID.String
+	c.CreatedAt, c.UpdatedAt = parseTime(createdAt), parseTime(updatedAt)
+	return &c, nil
+}
