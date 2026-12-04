@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -44,6 +45,11 @@ func (r *CheckpointRepository) Create(ctx context.Context, c *domain.CheckpointR
 		string(c.Status), nullString(c.DecidedBy), nullTime(c.DecidedAt), c.RejectionReason,
 		nullString(c.AttendanceID), formatTime(c.CreatedAt), formatTime(c.UpdatedAt))
 	if err != nil {
+		// Matched exactly: isUniqueViolation also catches FK and CHECK failures.
+		if strings.Contains(err.Error(), "UNIQUE constraint failed: checkpoint_requests.user_id") {
+			return pkgerrors.ConflictMessage("checkpoint", "date", c.Date,
+				"pengajuan checkpoint untuk tanggal ini sudah ada")
+		}
 		return fmt.Errorf("repo.CheckpointRepository.Create: %w", err)
 	}
 	return nil
