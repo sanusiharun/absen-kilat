@@ -1,7 +1,7 @@
 // Jalankan: node --test lib/nav-group.test.mjs (Node >= 22.18)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { groupAttendance } from "./nav-group.ts";
+import { groupAttendance, groupSchedule } from "./nav-group.ts";
 
 const menu = (key) => ({ key, label: key });
 const shape = (keys) =>
@@ -21,4 +21,22 @@ test("hanya menu yang diizinkan yang tampil", () => {
   assert.deepEqual(shape(["dashboard", "approval"]), ["dashboard", ["Absensi", "approval:approval"]]);
   assert.deepEqual(shape(["dashboard", "absensi"]), ["dashboard", "absensi"]);
   assert.deepEqual(shape(["dashboard"]), ["dashboard"]);
+});
+
+const schedule = (keys) =>
+  groupSchedule(groupAttendance(keys.map(menu))).map((e) =>
+    "group" in e ? [e.group, ...e.children.map((c) => `${c.key}:${c.label}`)] : e.item.key,
+  );
+
+test("shift dan roster menjadi satu grup Jadwal Kerja", () => {
+  assert.deepEqual(schedule(["dashboard", "roster", "lokasi", "shift"]), [
+    "dashboard",
+    ["Jadwal Kerja", "shift:Master Shift", "roster:Roster Pegawai"],
+    "lokasi",
+  ]);
+});
+
+test("grup Jadwal Kerja tidak menambah menu yang tidak diizinkan", () => {
+  assert.deepEqual(schedule(["roster"]), [["Jadwal Kerja", "roster:Roster Pegawai"]]);
+  assert.deepEqual(schedule(["dashboard"]), ["dashboard"]);
 });
