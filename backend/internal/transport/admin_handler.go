@@ -539,6 +539,9 @@ func (h *AdminHandler) putSettings(w http.ResponseWriter, r *http.Request) {
 		AbsenMode   *string   `json:"absen_mode"`
 		Workdays    *[]string `json:"workdays"`
 		PhotoPolicy *string   `json:"photo_policy"`
+
+		LateGraceMinutes     *int    `json:"late_grace_minutes"`
+		AttendanceWindowMode *string `json:"attendance_window_mode"`
 	}
 	if err := decodeJSON(r, &body); err != nil {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
@@ -550,6 +553,9 @@ func (h *AdminHandler) putSettings(w http.ResponseWriter, r *http.Request) {
 		AbsenMode:   body.AbsenMode,
 		Workdays:    body.Workdays,
 		PhotoPolicy: body.PhotoPolicy,
+
+		LateGraceMinutes:     body.LateGraceMinutes,
+		AttendanceWindowMode: body.AttendanceWindowMode,
 	})
 	if err != nil {
 		h.ttpxErr(w, err)
@@ -565,6 +571,9 @@ func settingsResponse(st *domain.Settings) map[string]any {
 		"absen_mode":   st.AbsenMode,
 		"workdays":     st.Workdays,
 		"photo_policy": st.PhotoPolicy,
+
+		"late_grace_minutes":     st.LateGraceMinutes,
+		"attendance_window_mode": st.AttendanceWindowMode,
 	}
 }
 
