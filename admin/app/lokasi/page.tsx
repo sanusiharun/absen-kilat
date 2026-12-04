@@ -7,6 +7,7 @@ import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
 import { Select } from "@/components/fields";
+import { GpsButton } from "@/components/gps-button";
 import { formatDateTime } from "@/lib/format";
 
 type Location = {
@@ -664,6 +665,7 @@ export default function LokasiPage() {
                   />
                 </div>
               </div>
+              <GpsButton onPosition={(lat, lng) => setForm((f) => ({ ...f, lat, lng }))} />
               <div>
                 <label htmlFor="l-radius" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
                   Radius (meter)
