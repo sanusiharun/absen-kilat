@@ -135,6 +135,11 @@ export default function AdminShell({
   // menu default apa pun supaya tidak ada menu "berkedip" yang ternyata ditolak.
   const visibleMenus = denied || !menusLoaded ? [] : menus;
   const navItems = visibleMenus.filter((m) => !BOTTOM_MENU_KEYS.includes(m.key)).map(toNavItem);
+  // "Tim Saya" bukan menu server tersendiri: datanya (GET /admin/team/attendance)
+  // dijaga izin approval.view, jadi tampil mengikuti izin itu.
+  if (visibleMenus.some((m) => m.key === "approval" && m.actions.includes("view"))) {
+    navItems.splice(1, 0, { label: "Tim Saya", href: "/tim", icon: "users" });
+  }
   const navBottom = visibleMenus.filter((m) => BOTTOM_MENU_KEYS.includes(m.key)).map(toNavItem);
 
   const isActive = (href: string) =>

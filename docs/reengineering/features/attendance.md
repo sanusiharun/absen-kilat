@@ -20,6 +20,8 @@ Sumber: main `c85edc9a96c637037f16e838592a6016902670c9`.
   `admin_service.go:772` mewajibkan `reason` (422 bila kosong).
 - Approval queue: `GET /admin/approvals`, `POST /admin/approvals/{id}` (`admin_handler.go:79-81`),
   scope supervisor = tim sendiri (`admin_service.go:537`).
+- Admin "Tim Saya" (`admin/app/tim/page.tsx`, #34): membaca `GET /admin/team/attendance`; menu tampil
+  bila pengguna punya izin `approval.view`; tab dan tanggal disimpan di URL.
 
 ### Aturan bisnis (observed)
 1. Satu check-in & satu check-out per hari: `ErrAlreadyCheckedIn` / `ErrAlreadyCheckedOut`
