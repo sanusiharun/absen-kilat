@@ -22,3 +22,34 @@ export function groupAttendance<T extends Item>(menus: readonly T[]): NavEntry<T
     return m.key === "absensi" || m.key === "approval" ? [] : [{ item: m }];
   });
 }
+
+const SCHEDULE_LABELS: Record<string, string> = { shift: "Master Shift", roster: "Roster Pegawai" };
+
+// Shift dan Roster tampil sebagai satu grup "Jadwal Kerja" di posisi menu
+// pertama yang diizinkan; Master Shift selalu di atas karena dikerjakan dulu.
+export function groupSchedule<T extends Item>(entries: readonly NavEntry<T>[]): NavEntry<T>[] {
+  const children = Object.entries(SCHEDULE_LABELS).flatMap(([key, label]) =>
+    entries.flatMap((e) => ("item" in e && e.item.key === key ? [{ ...e.item, label }] : [])),
+  );
+  if (children.length === 0) return [...entries];
+  const anchor = entries.findIndex((e) => "item" in e && e.item.key in SCHEDULE_LABELS);
+  return entries.flatMap((e, i): NavEntry<T>[] => {
+    if (i === anchor) return [{ group: "Jadwal Kerja", children }];
+    return "item" in e && e.item.key in SCHEDULE_LABELS ? [] : [e];
+  });
+}
+
+const REPORT_PAGES = [
+  { label: "Absensi", href: "/laporan" },
+  { label: "Cuti", href: "/laporan/cuti" },
+  { label: "Lembur", href: "/laporan/lembur" },
+];
+
+// Menu "laporan" yang diizinkan dipecah menjadi submenu per jenis laporan.
+export function groupReports<T extends Item & { href: string }>(entries: readonly NavEntry<T>[]): NavEntry<T>[] {
+  return entries.map((e) =>
+    "item" in e && e.item.key === "laporan"
+      ? { group: "Laporan", children: REPORT_PAGES.map((page) => ({ ...e.item, ...page })) }
+      : e,
+  );
+}

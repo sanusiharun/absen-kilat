@@ -1,8 +1,8 @@
 "use client";
 
+import { Pagination, usePaged } from "@/components/pagination";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import {
   Line,
   LineChart,
@@ -17,7 +17,8 @@ import {
   BarChart,
   Bar,
 } from "recharts";
-import { api, getToken, clearToken } from "@/lib/api";
+import { api } from "@/lib/api";
+import { Section, SectionError, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Icon, type IconName } from "@/components/icons";
 import { Avatar, Empty, LegendRow } from "@/components/ui";
@@ -69,47 +70,30 @@ const TONE_ICON: Record<Tone, string> = {
 };
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [trends, setTrends] = useState<Trend[]>([]);
-  const [locs, setLocs] = useState<Loc[]>([]);
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [leaves, setLeaves] = useState<LeavePending[]>([]);
-  const [error, setError] = useState("");
   const [days, setDays] = useState(7);
-
-  const load = useCallback(async () => {
-    if (!getToken()) {
-      router.replace("/login");
-      return;
-    }
-    setError("");
-    try {
-      const [s, t, l, u, lv] = await Promise.all([
-        api<Stats>("/admin/stats"),
-        api<{ trends: Trend[] }>(`/admin/trends?days=${days}`),
-        api<{ locations: Loc[] }>("/admin/locations"),
-        api<{ users: AdminUser[] }>("/admin/users"),
-        api<{ leaves: LeavePending[] }>("/admin/leave/pending").catch(() => ({ leaves: [] })),
-      ]);
-      setStats(s);
-      setTrends(t.trends);
-      setLocs(l.locations);
-      setUsers(u.users);
-      setLeaves(lv.leaves);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat data");
-      if (err instanceof Error && err.message.includes("401")) {
-        clearToken();
-        router.replace("/login");
-      }
-    }
-  }, [router, days]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja: effect memanggil loader yang menyalakan state loading.
-    load();
-  }, [load]);
+  const [chartsRef, chartsVisible] = useVisible();
+  const [usersRef, usersVisible] = useVisible();
+  const statsSection = useSection((signal) => api<Stats>("/admin/stats", { signal }));
+  const leaveSection = useSection((signal) => api<{ leaves: LeavePending[] }>("/admin/leave/pending", { signal }));
+  const trendSection = useSection(
+    (signal) => api<{ trends: Trend[] }>(`/admin/trends?days=${days}`, { signal }),
+    String(days),
+    chartsVisible,
+  );
+  const locSection = useSection(
+    (signal) => api<{ locations: Loc[] }>("/admin/locations", { signal }),
+    "",
+    chartsVisible,
+  );
+  const userSection = useSection(
+    (signal) => api<{ users: AdminUser[] }>("/admin/users", { signal }),
+    "",
+    usersVisible,
+  );
+  const stats = statsSection.data;
+  const leaves = leaveSection.data?.leaves ?? [];
+  const users = userSection.data?.users ?? [];
+  const pagedUsers = usePaged(users);
 
   const donut = stats
     ? [
@@ -119,8 +103,6 @@ export default function DashboardPage() {
       ]
     : [];
   const donutTotal = donut.reduce((a, b) => a + b.value, 0);
-
-  const topLocs = [...locs].sort((a, b) => b.count - a.count).slice(0, 5);
 
   return (
     <AdminShell
@@ -152,11 +134,7 @@ export default function DashboardPage() {
         </>
       }
     >
-      {error && (
-        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
-          {error}
-        </div>
-      )}
+      <SectionError message={statsSection.error} onRetry={statsSection.reload} />
 
       {/* Stat cards */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -203,9 +181,11 @@ export default function DashboardPage() {
             <div className="text-sm font-medium text-slate-600 dark:text-slate-300">Pengajuan Cuti</div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-3xl font-bold leading-none text-slate-900 dark:text-slate-100">
-                {leaves.length}
+                {leaveSection.data ? leaves.length : "—"}
               </span>
-              <span className="text-sm text-slate-500 dark:text-slate-400">menunggu persetujuan</span>
+              <span className="text-sm text-slate-500 dark:text-slate-400">
+                {leaveSection.error ? "gagal dimuat" : "menunggu persetujuan"}
+              </span>
             </div>
           </div>
         </div>
@@ -230,12 +210,13 @@ export default function DashboardPage() {
       </Link>
 
       {/* Charts row */}
-      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div ref={chartsRef} className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Line chart */}
         <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800 lg:col-span-1">
           <h2 className="mb-1 font-semibold text-slate-900 dark:text-slate-100">Grafik Presensi</h2>
           <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{days} hari terakhir</p>
-          {trends.length === 0 ? (
+          <Section state={trendSection} minHeight={220}>
+          {({ trends }) => trends.length === 0 ? (
             <Empty height={220} />
           ) : (
             <>
@@ -276,12 +257,14 @@ export default function DashboardPage() {
               />
             </>
           )}
+          </Section>
         </div>
 
         {/* Donut */}
         <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
           <h2 className="mb-4 font-semibold text-slate-900 dark:text-slate-100">Presensi per Status</h2>
-          {donutTotal === 0 ? (
+          <Section state={statsSection} minHeight={220}>
+          {() => donutTotal === 0 ? (
             <Empty height={220} />
           ) : (
             <>
@@ -316,16 +299,18 @@ export default function DashboardPage() {
               />
             </>
           )}
+          </Section>
         </div>
 
         {/* Bar chart */}
         <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
           <h2 className="mb-4 font-semibold text-slate-900 dark:text-slate-100">Absensi per Lokasi (Top 5)</h2>
-          {topLocs.length === 0 ? (
+          <Section state={locSection} minHeight={220}>
+          {({ locations }) => locations.length === 0 ? (
             <Empty height={220} />
           ) : (
             <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={topLocs} layout="vertical" margin={{ top: 0, right: 12, left: 8, bottom: 0 }}>
+              <BarChart data={[...locations].sort((a, b) => b.count - a.count).slice(0, 5)} layout="vertical" margin={{ top: 0, right: 12, left: 8, bottom: 0 }}>
                 <XAxis
                   type="number"
                   tick={{ fontSize: 10, fill: "#94a3b8" }}
@@ -346,20 +331,23 @@ export default function DashboardPage() {
               </BarChart>
             </ResponsiveContainer>
           )}
+          </Section>
         </div>
       </div>
 
       {/* Users table */}
-      <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
+      <div ref={usersRef} className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
           <div>
             <h2 className="font-semibold text-slate-900 dark:text-slate-100">Manajemen Pengguna</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">Daftar akun terdaftar di sistem</p>
           </div>
           <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400">
-            {users.length} pengguna
+            {userSection.data ? users.length : "—"} pengguna
           </span>
         </div>
+        <Section state={userSection} minHeight={400}>
+        {() => (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -371,7 +359,7 @@ export default function DashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
+              {pagedUsers.rows.map((u) => (
                 <tr key={u.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
                   <td className="px-6 py-3">
                     <div className="flex items-center gap-3">
@@ -413,6 +401,9 @@ export default function DashboardPage() {
             </tbody>
           </table>
         </div>
+        )}
+        </Section>
+        <Pagination {...pagedUsers.pager} />
       </div>
     </AdminShell>
   );

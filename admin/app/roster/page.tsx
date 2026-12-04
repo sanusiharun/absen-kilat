@@ -12,11 +12,13 @@
 // adanya dan UI tidak boleh berpura-pura memvalidasinya.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { UnauthorizedError, api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Card, CardHeader, ErrorBanner, Spinner, inputCls } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 import { Select } from "@/components/fields";
 
 type Shift = { id: string; code: string; name: string };
@@ -44,6 +46,7 @@ export default function RosterPage() {
   const [permissions, setPermissions] = useState<string[] | null>(null);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [optionsError, setOptionsError] = useState("");
+  const [noShift, setNoShift] = useState(false);
   const canView = permissions?.includes("menu.roster.view") ?? false;
   const canCreate = permissions?.includes("menu.roster.create") ?? false;
   const canDelete = canView && (permissions?.includes("menu.roster.delete") ?? false);
@@ -107,7 +110,7 @@ export default function RosterPage() {
     }
   }, [handleAuthFailure, router]);
 
-  async function loadOptions() {
+  const loadOptions = useCallback(async () => {
     setOptionsLoading(true);
     setOptionsError("");
     setShifts([]);
@@ -116,13 +119,14 @@ export default function RosterPage() {
       const data = await api<{ shifts: Shift[]; users: UserOption[] }>("/admin/roster/options");
       setShifts(data.shifts);
       setUsers(data.users);
+      setNoShift(data.shifts.length === 0);
     } catch (err) {
       handleAuthFailure(err);
       setOptionsError(err instanceof Error ? err.message : "Gagal memuat pilihan penugasan.");
     } finally {
       setOptionsLoading(false);
     }
-  }
+  }, [handleAuthFailure]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- memuat izin dari server.
@@ -134,6 +138,26 @@ export default function RosterPage() {
     if (canView) void load();
   }, [canView, load]);
 
+  // Pilihan dimuat sejak awal supaya roster tanpa shift aktif langsung terlihat.
+  // Endpoint ini butuh izin roster.create.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja.
+    if (canCreate) void loadOptions();
+  }, [canCreate, loadOptions]);
+
+  const noShiftNotice = noShift && (
+    <div className="m-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+      Belum ada shift aktif, jadi roster belum bisa dibuat.{" "}
+      {permissions?.includes("menu.shift.view") && permissions.includes("menu.shift.create") ? (
+        <Link href="/shift" className="font-semibold underline">
+          Buat shift dulu
+        </Link>
+      ) : (
+        "Minta administrator membuat shift terlebih dahulu."
+      )}
+    </div>
+  );
+
   const shiftOptions = useMemo(() => {
     const choices = new Map(roster.map((entry) => [
       entry.shift_id,
@@ -144,6 +168,7 @@ export default function RosterPage() {
 
   const selectedShift = shiftOptions.some((option) => option.value === filterShift) ? filterShift : "";
   const visibleRoster = selectedShift ? roster.filter((entry) => entry.shift_id === selectedShift) : roster;
+  const paged = usePaged(visibleRoster, selectedShift);
 
   function openAssign() {
     setForm(EMPTY_FORM);
@@ -217,7 +242,7 @@ export default function RosterPage() {
   }
 
   return (
-    <AdminShell title="Roster" subtitle="Tugaskan shift ke pegawai per rentang tanggal">
+    <AdminShell title="Roster Pegawai" subtitle="Tugaskan shift ke pegawai per rentang tanggal">
       <ErrorBanner message={error} />
       {success && (
         <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
@@ -256,6 +281,8 @@ export default function RosterPage() {
             }
           />
 
+          {noShiftNotice}
+
           {canView && (
             <div className="overflow-x-auto">
               {loading ? (
@@ -272,7 +299,7 @@ export default function RosterPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleRoster.map((r) => (
+                    {paged.rows.map((r) => (
                       <tr
                         key={r.id}
                         className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
@@ -309,6 +336,8 @@ export default function RosterPage() {
               )}
             </div>
           )}
+          {canView && !loading && <Pagination {...paged.pager} />}
+
         </Card>
       )}
 
@@ -337,6 +366,7 @@ export default function RosterPage() {
                   </button>
                 </>
               )}
+              {noShiftNotice}
               <div>
                 <label htmlFor="r-shift" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
                   Shift

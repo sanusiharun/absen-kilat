@@ -16,6 +16,7 @@ import { UnauthorizedError, api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 import { Select } from "@/components/fields";
 
 type Shift = {
@@ -135,6 +136,7 @@ export default function ShiftPage() {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const paged = usePaged(shifts, String(showAll));
 
   const handleAuthFailure = useCallback(
     (err: unknown) => {
@@ -327,7 +329,7 @@ export default function ShiftPage() {
   }
 
   return (
-    <AdminShell title="Shift" subtitle="Kelola jam kerja shift dan toleransi keterlambatan">
+    <AdminShell title="Master Shift" subtitle="Kelola jam kerja shift dan toleransi keterlambatan">
       <ErrorBanner message={error} />
       {success && (
         <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
@@ -396,7 +398,7 @@ export default function ShiftPage() {
                 </tr>
               </thead>
               <tbody>
-                {shifts.map((s) => (
+                {paged.rows.map((s) => (
                   <tr
                     key={s.id}
                     className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
@@ -477,6 +479,7 @@ export default function ShiftPage() {
             </table>
           )}
         </div>
+        {!loading && <Pagination {...paged.pager} />}
       </Card>
 
       {/* Modal tambah/ubah shift */}

@@ -69,7 +69,7 @@ func (h *BannerHandler) list(activeOnly bool) http.HandlerFunc {
 			httpx.WriteError(w, err)
 			return
 		}
-		httpx.WriteOK(w, map[string]any{"banners": banners})
+		httpx.WriteOK(w, listBody(r, "banners", banners))
 	}
 }
 

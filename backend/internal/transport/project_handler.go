@@ -69,7 +69,7 @@ func (h *ProjectHandler) listPartners(w http.ResponseWriter, r *http.Request) {
 	for i := range list {
 		out = append(out, partnerToResponse(&list[i]))
 	}
-	httpx.WriteOK(w, map[string]any{"partners": out})
+	httpx.WriteOK(w, listBody(r, "partners", out))
 }
 
 type createProjectRequest struct {
@@ -109,7 +109,7 @@ func (h *ProjectHandler) listProjects(w http.ResponseWriter, r *http.Request) {
 	for i := range list {
 		out = append(out, projectToResponse(&list[i]))
 	}
-	httpx.WriteOK(w, map[string]any{"projects": out})
+	httpx.WriteOK(w, listBody(r, "projects", out))
 }
 
 func (h *ProjectHandler) getProject(w http.ResponseWriter, r *http.Request) {
@@ -154,7 +154,7 @@ func (h *ProjectHandler) listAssignments(w http.ResponseWriter, r *http.Request)
 		httpx.WriteError(w, err)
 		return
 	}
-	httpx.WriteOK(w, map[string]any{"assignments": assignmentResponses(list)})
+	httpx.WriteOK(w, listBody(r, "assignments", assignmentResponses(list)))
 }
 
 func (h *ProjectHandler) myAssignments(w http.ResponseWriter, r *http.Request) {

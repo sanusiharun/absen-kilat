@@ -104,7 +104,7 @@ func (h *RosterHandler) list(w http.ResponseWriter, r *http.Request) {
 	for i := range list {
 		out = append(out, toRosterEntryResponse(&list[i]))
 	}
-	httpx.WriteOK(w, map[string]any{"roster": out})
+	httpx.WriteOK(w, listBody(r, "roster", out))
 }
 
 func (h *RosterHandler) options(w http.ResponseWriter, r *http.Request) {

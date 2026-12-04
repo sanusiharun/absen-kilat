@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useCanViewReports } from "@/components/range-report";
 import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import MenuAccessModal from "@/components/menu-access";
 import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 import { Select } from "@/components/fields";
 
 type AdminUser = {
@@ -45,6 +48,7 @@ type EditForm = {
 
 export default function PenggunaPage() {
   const router = useRouter();
+  const canViewReports = useCanViewReports();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -77,6 +81,8 @@ export default function PenggunaPage() {
     const t = setTimeout(() => setDebouncedSearch(search), 350);
     return () => clearTimeout(t);
   }, [search]);
+
+  const paged = usePaged(users, `${debouncedSearch}|${status}`);
 
   const load = useCallback(async () => {
     if (!getToken()) {
@@ -299,7 +305,7 @@ export default function PenggunaPage() {
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => (
+                {paged.rows.map((u) => (
                   <tr key={u.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
                     <td className="px-6 py-3">
                       <div className="flex items-center gap-3">
@@ -338,6 +344,14 @@ export default function PenggunaPage() {
                     </td>
                     <td className="px-6 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
+                        {canViewReports && (
+                          <Link
+                            href={`/laporan/pegawai/${u.id}`}
+                            className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                          >
+                            Ringkasan
+                          </Link>
+                        )}
                         <button
                           type="button"
                           onClick={() => setAccessUser(u)}
@@ -383,6 +397,7 @@ export default function PenggunaPage() {
             </table>
           )}
         </div>
+        {!loading && <Pagination {...paged.pager} />}
       </Card>
 
       {/* Add-user modal */}

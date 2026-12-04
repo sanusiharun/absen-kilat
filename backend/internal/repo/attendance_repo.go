@@ -292,6 +292,7 @@ type AdminAttendanceFilter struct {
 	ApprovalStatus string
 	Search         string
 	ManagerID      *string
+	UserID         string
 	Limit          int
 	Offset         int
 }
@@ -330,6 +331,10 @@ func (r *AttendanceRepository) ListAdmin(ctx context.Context, f AdminAttendanceF
 	if f.ManagerID != nil && *f.ManagerID != "" {
 		conds = append(conds, "u.manager_id = ?")
 		args = append(args, *f.ManagerID)
+	}
+	if f.UserID != "" {
+		conds = append(conds, "a.user_id = ?")
+		args = append(args, f.UserID)
 	}
 	where := " WHERE " + strings.Join(conds, " AND ")
 

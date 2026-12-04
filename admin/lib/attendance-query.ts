@@ -1,4 +1,4 @@
-export const PAGE_SIZE = 25;
+import { PAGE_SIZE } from "./pagination.ts";
 
 export type AttendanceFilters = {
   from: string;

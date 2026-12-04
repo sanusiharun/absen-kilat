@@ -36,6 +36,9 @@ func NewQrTokenRepository(db *sql.DB) *QrTokenRepository {
 	return &QrTokenRepository{db: db}
 }
 
+// Create inserts a token unless the location already has an active, unexpired
+// one (ErrConflict). Check and insert are a single statement, so concurrent
+// requests cannot both succeed.
 func (r *QrTokenRepository) Create(ctx context.Context, t *domain.QrToken) error {
 	if t.ID == "" {
 		t.ID = uuid.NewString()
@@ -43,16 +46,30 @@ func (r *QrTokenRepository) Create(ctx context.Context, t *domain.QrToken) error
 	if t.CreatedAt.IsZero() {
 		t.CreatedAt = time.Now().UTC()
 	}
-	_, err := r.db.ExecContext(ctx, `
+	// julianday: RFC3339Nano strings do not sort chronologically as text.
+	res, err := r.db.ExecContext(ctx, `
 		INSERT INTO qr_tokens (id, location_id, token, active, expires_at, created_by, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		SELECT ?, ?, ?, ?, ?, ?, ?
+		WHERE NOT EXISTS (
+			SELECT 1 FROM qr_tokens
+			WHERE location_id = ? AND active = 1
+				AND (expires_at IS NULL OR julianday(expires_at) > julianday(?)))`,
 		t.ID, t.LocationID, t.Token, boolToInt(t.Active),
-		nullTime(t.ExpiresAt), t.CreatedBy, formatTime(t.CreatedAt))
+		nullTime(t.ExpiresAt), t.CreatedBy, formatTime(t.CreatedAt),
+		t.LocationID, formatTime(time.Now()))
 	if err != nil {
 		if isUniqueViolation(err) {
 			return pkgerrors.Conflict("qr_token", "token", t.Token)
 		}
 		return fmt.Errorf("repo.QrTokenRepository.Create: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("repo.QrTokenRepository.Create: rows: %w", err)
+	}
+	if n == 0 {
+		return pkgerrors.ConflictMessage("qr_token", "location_id", t.LocationID,
+			"lokasi ini masih punya QR aktif, revoke dulu untuk membuat yang baru")
 	}
 	return nil
 }

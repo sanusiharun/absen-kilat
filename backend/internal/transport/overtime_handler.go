@@ -101,7 +101,7 @@ func (h *OvertimeHandler) listAll(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	httpx.WriteOK(w, map[string]any{"overtimes": overtimeToResponseList(list)})
+	httpx.WriteOK(w, listBody(r, "overtimes", overtimeToResponseList(list)))
 }
 
 func (h *OvertimeHandler) listPending(w http.ResponseWriter, r *http.Request) {
@@ -110,7 +110,7 @@ func (h *OvertimeHandler) listPending(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	httpx.WriteOK(w, map[string]any{"overtimes": overtimeToResponseList(list)})
+	httpx.WriteOK(w, listBody(r, "overtimes", overtimeToResponseList(list)))
 }
 
 func (h *OvertimeHandler) approve(w http.ResponseWriter, r *http.Request) {

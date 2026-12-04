@@ -83,17 +83,22 @@ func (h *QrHandler) list(w http.ResponseWriter, r *http.Request) {
 			"id":            t.ID,
 			"location_id":   t.LocationID,
 			"location_name": t.LocationName,
-			"token":         t.Token,
 			"active":        t.Active,
 			"created_by":    t.CreatedBy,
 			"created_at":    t.CreatedAt.Format(time.RFC3339),
+		}
+		// Token hanya dikirim untuk QR yang masih bisa dipakai; yang dicabut atau
+		// kedaluwarsa tidak membocorkannya lagi.
+		if url := service.PageURL(t); url != "" {
+			row["token"] = t.Token
+			row["url"] = url
 		}
 		if t.ExpiresAt != nil {
 			row["expires_at"] = t.ExpiresAt.Format(time.RFC3339)
 		}
 		resp = append(resp, row)
 	}
-	httpx.WriteOK(w, map[string]any{"tokens": resp})
+	httpx.WriteOK(w, listBody(r, "tokens", resp))
 }
 
 func (h *QrHandler) revoke(w http.ResponseWriter, r *http.Request) {
@@ -144,9 +149,9 @@ func (h *QrHandler) publicAttendance(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.WriteCreated(w, map[string]any{
 		"attendance": map[string]any{
-			"id":               att.ID,
-			"approval_status":  string(att.ApprovalStatus),
-			"source":           string(att.Source),
+			"id":              att.ID,
+			"approval_status": string(att.ApprovalStatus),
+			"source":          string(att.Source),
 		},
 	})
 }
