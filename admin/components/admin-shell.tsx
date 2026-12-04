@@ -1,13 +1,14 @@
 "use client";
 
-/* Shared admin layout: sidebar (with active state), mobile top bar, header.
+/* Shared admin layout: sidebar (with active state), mobile top bar + drawer, header.
  * Every admin page renders inside <AdminShell title=... subtitle=...>. */
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { UnauthorizedError, api, getToken, redirectToLogin } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
+import { groupAttendance } from "@/lib/nav-group";
 import { Icon, type IconName } from "@/components/icons";
 import { Avatar } from "@/components/ui";
 
@@ -22,7 +23,7 @@ export type Me = {
   notification_enabled: boolean;
 };
 
-type NavItem = { label: string; href: string; icon: IconName };
+type NavItem = { key: string; label: string; href: string; icon: IconName };
 
 // Menu yang boleh dibuka datang dari server (GET /me/permissions), bukan dari
 // daftar hardcoded di frontend. Dengan begitu akses bisa diatur per user tanpa
@@ -53,7 +54,7 @@ const ROLE_KEY = "absenkilat_role";
 const ADMIN_ROLES = ["super_admin", "hr", "supervisor"];
 
 function toNavItem(menu: MenuAccess): NavItem {
-  return { label: menu.label, href: menu.href, icon: MENU_ICONS[menu.key] ?? "dashboard" };
+  return { key: menu.key, label: menu.label, href: menu.href, icon: MENU_ICONS[menu.key] ?? "dashboard" };
 }
 
 export default function AdminShell({
@@ -122,6 +123,20 @@ export default function AdminShell({
     loadMe();
   }, [loadMe]);
 
+  // Menu layar kecil memakai <dialog> modal: Escape, fokus, dan latar inert
+  // sudah ditangani browser.
+  const drawer = useRef<HTMLDialogElement>(null);
+  // Dialog modal yang tersembunyi tetap membuat halaman inert, jadi tutup saat
+  // layar melebar ke breakpoint lg.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const close = () => {
+      if (desktop.matches) drawer.current?.close();
+    };
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
+  }, []);
+
   const logout = () => {
     try {
       window.localStorage.removeItem(ROLE_KEY);
@@ -158,6 +173,26 @@ export default function AdminShell({
     );
   };
 
+  const navGroup = (label: string, children: NavItem[]) => {
+    const active = children.some((c) => isActive(c.href));
+    return (
+      <details key={label} open={active} className="group mb-1">
+        <summary
+          className={`flex cursor-pointer list-none items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden ${
+            active
+              ? "font-semibold text-indigo-700 dark:text-indigo-400"
+              : "font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+          }`}
+        >
+          <Icon name="calendar-check" className="h-[18px] w-[18px]" />
+          <span className="flex-1">{label}</span>
+          <Icon name="chevron-down" className="h-4 w-4 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="mt-1 pl-4">{children.map(navLink)}</div>
+      </details>
+    );
+  };
+
   const themeToggleBtn = (
     <button
       type="button"
@@ -169,71 +204,115 @@ export default function AdminShell({
     </button>
   );
 
+  // Isi menu dipakai bersama oleh sidebar desktop dan drawer layar kecil.
+  const sidebarContent = (closeButton?: React.ReactNode) => (
+    <>
+      {/* Brand */}
+      <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 dark:border-slate-800">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white shadow-sm">
+          A
+        </div>
+        <div>
+          <div className="text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">AbsenKilat</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">Admin Dashboard</div>
+        </div>
+        {closeButton}
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 overflow-y-auto px-3 py-4 text-sm">
+        <div className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          Menu Utama
+        </div>
+        {groupAttendance(navItems).map((entry) =>
+          "group" in entry ? navGroup(entry.group, entry.children) : navLink(entry.item),
+        )}
+
+        {navBottom.length > 0 && (
+          <>
+            <div className="mb-1.5 mt-5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Pengaturan
+            </div>
+            {navBottom.map(navLink)}
+          </>
+        )}
+      </nav>
+
+      {/* Account info section (clickable -> profil login) + logout */}
+      <div className="border-t border-slate-100 p-4 dark:border-slate-800">
+        <Link
+          href="/akun-admin"
+          className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 transition-colors hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700"
+        >
+          <Avatar name={me?.name || "Admin"} src={me?.avatar_url} size="h-10 w-10 text-sm" />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {me?.name || "Admin"}
+            </div>
+            <div className="truncate text-xs text-slate-500 dark:text-slate-400">{me?.email || ""}</div>
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              logout();
+            }}
+            title="Keluar"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+          >
+            <Icon name="logout" className="h-4 w-4" />
+          </button>
+        </Link>
+      </div>
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-slate-950">
       {/* ===== Sidebar (desktop) ===== */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex dark:border-slate-800 dark:bg-slate-900">
-        {/* Brand */}
-        <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 dark:border-slate-800">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white shadow-sm">
-            A
-          </div>
-          <div>
-            <div className="text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">AbsenKilat</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">Admin Dashboard</div>
-          </div>
-        </div>
+        {sidebarContent()}
+      </aside>
 
-        {/* Nav */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 text-sm">
-          <div className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Menu Utama
-          </div>
-          {navItems.map(navLink)}
-
-          {navBottom.length > 0 && (
-            <>
-              <div className="mb-1.5 mt-5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Pengaturan
-              </div>
-              {navBottom.map(navLink)}
-            </>
-          )}
-        </nav>
-
-        {/* Account info section (clickable -> profil login) + logout */}
-        <div className="border-t border-slate-100 p-4 dark:border-slate-800">
-          <Link
-            href="/akun-admin"
-            className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 transition-colors hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700"
-          >
-            <Avatar name={me?.name || "Admin"} src={me?.avatar_url} size="h-10 w-10 text-sm" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {me?.name || "Admin"}
-              </div>
-              <div className="truncate text-xs text-slate-500 dark:text-slate-400">{me?.email || ""}</div>
-            </div>
+      {/* ===== Drawer menu (di bawah lg) ===== */}
+      <dialog
+        ref={drawer}
+        aria-label="Menu"
+        onClick={(e) => {
+          // Klik di backdrop menyasar <dialog> sendiri; klik menu menyasar <a>.
+          const target = e.target as Element;
+          if (target === e.currentTarget || target.closest("a")) e.currentTarget.close();
+        }}
+        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] border-0 bg-white p-0 backdrop:bg-slate-900/50 lg:hidden dark:bg-slate-900"
+      >
+        <div className="flex h-full flex-col">
+          {sidebarContent(
             <button
               type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                logout();
-              }}
-              title="Keluar"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+              aria-label="Tutup menu"
+              onClick={() => drawer.current?.close()}
+              className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
             >
-              <Icon name="logout" className="h-4 w-4" />
-            </button>
-          </Link>
+              <Icon name="x" className="h-5 w-5" />
+            </button>,
+          )}
         </div>
-      </aside>
+      </dialog>
 
       {/* ===== Main ===== */}
       <div className="lg:pl-64">
         {/* Mobile top bar */}
         <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Buka menu"
+              aria-haspopup="dialog"
+              onClick={() => drawer.current?.showModal()}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <Icon name="menu" className="h-5 w-5" />
+            </button>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">
               A
             </div>
