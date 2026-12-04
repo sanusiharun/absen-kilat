@@ -1,5 +1,6 @@
 "use client";
 
+import { Pagination, usePaged } from "@/components/pagination";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -77,6 +78,7 @@ export default function DashboardPage() {
   const [leaves, setLeaves] = useState<LeavePending[]>([]);
   const [error, setError] = useState("");
   const [days, setDays] = useState(7);
+  const pagedUsers = usePaged(users);
 
   const load = useCallback(async () => {
     if (!getToken()) {
@@ -371,7 +373,7 @@ export default function DashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
+              {pagedUsers.rows.map((u) => (
                 <tr key={u.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
                   <td className="px-6 py-3">
                     <div className="flex items-center gap-3">
@@ -413,6 +415,7 @@ export default function DashboardPage() {
             </tbody>
           </table>
         </div>
+        <Pagination {...pagedUsers.pager} />
       </div>
     </AdminShell>
   );

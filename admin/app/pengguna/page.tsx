@@ -7,6 +7,7 @@ import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import MenuAccessModal from "@/components/menu-access";
 import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 import { Select } from "@/components/fields";
 
 type AdminUser = {
@@ -77,6 +78,8 @@ export default function PenggunaPage() {
     const t = setTimeout(() => setDebouncedSearch(search), 350);
     return () => clearTimeout(t);
   }, [search]);
+
+  const paged = usePaged(users, `${debouncedSearch}|${status}`);
 
   const load = useCallback(async () => {
     if (!getToken()) {
@@ -299,7 +302,7 @@ export default function PenggunaPage() {
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => (
+                {paged.rows.map((u) => (
                   <tr key={u.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
                     <td className="px-6 py-3">
                       <div className="flex items-center gap-3">
@@ -383,6 +386,7 @@ export default function PenggunaPage() {
             </table>
           )}
         </div>
+        {!loading && <Pagination {...paged.pager} />}
       </Card>
 
       {/* Add-user modal */}

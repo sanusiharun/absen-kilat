@@ -10,6 +10,7 @@ import { leavePeriod, type LeavePeriod } from "@/lib/leave-period";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Card, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 
 type Leave = {
   id: string;
@@ -77,6 +78,8 @@ export default function CutiPage() {
   const [acting, setActing] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+
+  const paged = usePaged(leaves, tab);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -197,7 +200,7 @@ export default function CutiPage() {
         </Card>
       ) : (
         <div className="grid gap-4">
-          {leaves.map((l) => {
+          {paged.rows.map((l) => {
             const tm = typeMeta(l.leave_type);
             const sm = STATUS_META[l.status];
             const period = leavePeriod(l.start_date, l.end_date);
@@ -284,6 +287,9 @@ export default function CutiPage() {
               </Card>
             );
           })}
+          <Card>
+            <Pagination {...paged.pager} />
+          </Card>
         </div>
       )}
 

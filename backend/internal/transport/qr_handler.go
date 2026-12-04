@@ -96,7 +96,7 @@ func (h *QrHandler) list(w http.ResponseWriter, r *http.Request) {
 		}
 		resp = append(resp, row)
 	}
-	httpx.WriteOK(w, map[string]any{"tokens": resp})
+	httpx.WriteOK(w, listBody(r, "tokens", resp))
 }
 
 func (h *QrHandler) revoke(w http.ResponseWriter, r *http.Request) {

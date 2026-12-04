@@ -18,6 +18,7 @@ import { UnauthorizedError, api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Card, CardHeader, ErrorBanner, Spinner, inputCls } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 import { Select } from "@/components/fields";
 
 type Shift = { id: string; code: string; name: string };
@@ -167,6 +168,7 @@ export default function RosterPage() {
 
   const selectedShift = shiftOptions.some((option) => option.value === filterShift) ? filterShift : "";
   const visibleRoster = selectedShift ? roster.filter((entry) => entry.shift_id === selectedShift) : roster;
+  const paged = usePaged(visibleRoster, selectedShift);
 
   function openAssign() {
     setForm(EMPTY_FORM);
@@ -297,7 +299,7 @@ export default function RosterPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleRoster.map((r) => (
+                    {paged.rows.map((r) => (
                       <tr
                         key={r.id}
                         className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
@@ -334,6 +336,8 @@ export default function RosterPage() {
               )}
             </div>
           )}
+          {canView && !loading && <Pagination {...paged.pager} />}
+
         </Card>
       )}
 

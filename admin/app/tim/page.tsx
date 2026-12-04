@@ -10,6 +10,7 @@ import { Fragment, Suspense, useEffect, useState } from "react";
 import { api, mediaURL } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Avatar, Card, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 import { formatTimeOnly } from "@/lib/format";
 
 type Status = "absent" | "late" | "in" | "out" | "leave";
@@ -110,6 +111,7 @@ function TeamView() {
   const shown = rows
     .filter((r) => tab.key === "all" || r.status === tab.key)
     .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.user.name.localeCompare(b.user.name));
+  const paged = usePaged(shown, `${date}|${tab.key}`);
 
   return (
     <>
@@ -171,11 +173,11 @@ function TeamView() {
                 </tr>
               </thead>
               <tbody>
-                {shown.map((r, i) => {
+                {paged.rows.map((r, i) => {
                   const meta = STATUS_META[r.status];
                   const photo = mediaURL(r.check_in?.photo_url);
                   const pending = [r.check_in, r.check_out].some((a) => a?.approval_status === "pending");
-                  const newGroup = i === 0 || needsAction(shown[i - 1]) !== needsAction(r);
+                  const newGroup = i === 0 || needsAction(paged.rows[i - 1]) !== needsAction(r);
                   return (
                     <Fragment key={r.user.id}>
                       {newGroup && (
@@ -233,6 +235,7 @@ function TeamView() {
             </table>
           )}
         </div>
+        {!loading && !error && <Pagination {...paged.pager} />}
       </Card>
     </>
   );

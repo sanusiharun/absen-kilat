@@ -4,10 +4,10 @@ import { test } from "node:test";
 import { EMPTY_FILTERS, attendanceQuery, invalidRange } from "./attendance-query.ts";
 
 test("attendanceQuery hanya mengirim filter terisi plus limit/offset", () => {
-  assert.equal(attendanceQuery(EMPTY_FILTERS, 0), "limit=25&offset=0");
+  assert.equal(attendanceQuery(EMPTY_FILTERS, 0), "limit=10&offset=0");
   assert.equal(
     attendanceQuery({ ...EMPTY_FILTERS, approval: "pending", search: "a b" }, 2),
-    "approval=pending&search=a+b&limit=25&offset=50",
+    "approval=pending&search=a+b&limit=10&offset=20",
   );
 });
 

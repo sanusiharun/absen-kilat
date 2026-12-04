@@ -14,6 +14,7 @@ import {
 import { api, apiResponse, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Card, CardHeader, Empty, ErrorBanner, LegendRow, Pill, Spinner } from "@/components/ui";
+import { Pagination, usePaged } from "@/components/pagination";
 import { DateInput, Input } from "@/components/fields";
 import { formatDate, formatDuration } from "@/lib/format";
 import { rangeDays, rangeError, reportQuery, type ReportRange } from "@/lib/report-range";
@@ -111,6 +112,18 @@ export default function LaporanPage() {
   const canDownload = !loading && !error && reports.length === expectedDays && !!from && !!to;
   const periodLabel =
     "days" in range ? `${range.days} hari terakhir` : `${formatDate(range.from)} – ${formatDate(range.to)}`;
+
+  const q = search.trim().toLowerCase();
+  const filtered = q
+    ? userReports.filter(
+        (u) =>
+          u.name.toLowerCase().includes(q) ||
+          u.email.toLowerCase().includes(q) ||
+          (u.department || "").toLowerCase().includes(q),
+      )
+    : userReports;
+  const pagedDays = usePaged(reports, periodLabel);
+  const pagedUsers = usePaged(filtered, `${periodLabel}|${q}`);
 
   function applyRange(e: React.FormEvent) {
     e.preventDefault();
@@ -286,7 +299,7 @@ export default function LaporanPage() {
                 </tr>
               </thead>
               <tbody>
-                {reports.map((r) => {
+                {pagedDays.rows.map((r) => {
                   const pct = r.total > 0 ? Math.round((r.present / r.total) * 100) : 0;
                   return (
                     <tr key={r.date} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
@@ -326,6 +339,7 @@ export default function LaporanPage() {
             </table>
           )}
         </div>
+        {!loading && <Pagination {...pagedDays.pager} />}
       </Card>
 
       {/* Per-user report table */}
@@ -346,17 +360,6 @@ export default function LaporanPage() {
           {loading ? (
             <Spinner />
           ) : (
-            (() => {
-              const q = search.trim().toLowerCase();
-              const filtered = q
-                ? userReports.filter(
-                    (u) =>
-                      u.name.toLowerCase().includes(q) ||
-                      u.email.toLowerCase().includes(q) ||
-                      (u.department || "").toLowerCase().includes(q),
-                  )
-                : userReports;
-              return (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
@@ -372,7 +375,7 @@ export default function LaporanPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((u) => (
+                {pagedUsers.rows.map((u) => (
                   <tr
                     key={u.user_id}
                     className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
@@ -425,10 +428,9 @@ export default function LaporanPage() {
                 )}
               </tbody>
             </table>
-              );
-            })()
           )}
         </div>
+        {!loading && <Pagination {...pagedUsers.pager} />}
       </Card>
     </AdminShell>
   );

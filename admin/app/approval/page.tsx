@@ -9,7 +9,9 @@ import { api, clearToken, getToken, mediaURL } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Card, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Pagination } from "@/components/pagination";
 import { formatDateTime } from "@/lib/format";
+import { PAGE_SIZE, clampPage } from "@/lib/pagination";
 import CheckpointQueue from "./checkpoint-queue";
 
 type Approval = {
@@ -72,7 +74,8 @@ function friendlyError(err: unknown, fallback: string): string {
 export default function ApprovalPage() {
   const router = useRouter();
   const [view, setView] = useState<"absensi" | "checkpoint">("absensi");
-  const [tab, setTab] = useState<StatusTab>("pending");
+  const [query, setQuery] = useState<{ tab: StatusTab; page: number }>({ tab: "pending", page: 0 });
+  const { tab, page } = query;
   const [rows, setRows] = useState<Approval[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -95,8 +98,13 @@ export default function ApprovalPage() {
     setError("");
     try {
       const d = await api<{ approvals: Approval[]; total: number }>(
-        `/admin/approvals?status=${tab}&limit=100&offset=0`,
+        `/admin/approvals?status=${tab}&limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`,
       );
+      // Halaman bisa jadi kosong setelah baris terakhirnya diputuskan.
+      if (d.approvals?.length === 0 && d.total > 0 && page > 0) {
+        setQuery({ tab, page: clampPage(page, d.total) });
+        return;
+      }
       setRows(d.approvals || []);
       setTotal(d.total ?? (d.approvals || []).length);
     } catch (err) {
@@ -110,7 +118,7 @@ export default function ApprovalPage() {
     } finally {
       setLoading(false);
     }
-  }, [router, tab]);
+  }, [router, tab, page]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja: effect memanggil loader yang menyalakan state loading.
@@ -206,7 +214,7 @@ export default function ApprovalPage() {
                 <button
                   key={t.key}
                   type="button"
-                  onClick={() => setTab(t.key)}
+                  onClick={() => setQuery({ tab: t.key, page: 0 })}
                   className={`rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
                     active
                       ? "border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-400"
@@ -330,6 +338,7 @@ export default function ApprovalPage() {
               </table>
             )}
           </div>
+          <Pagination page={page} total={total} disabled={loading} onChange={(p) => setQuery({ tab, page: p })} />
         </Card>
         </>
       )}

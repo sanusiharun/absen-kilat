@@ -33,7 +33,7 @@ func (h *AdminHandler) teamAttendance(w http.ResponseWriter, r *http.Request) {
 		}
 		resp = append(resp, item)
 	}
-	httpx.WriteOK(w, map[string]any{"attendance": resp})
+	httpx.WriteOK(w, listBody(r, "attendance", resp))
 }
 
 // teamRecord merender satu record absensi (waktu, lokasi, foto); nil → null.
