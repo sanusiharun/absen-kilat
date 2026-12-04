@@ -135,7 +135,7 @@ func (h *LeaveHandler) listAll(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	httpx.WriteOK(w, map[string]any{"leaves": leavesToResponse(list)})
+	h.writeAdminLeaves(w, r, list)
 }
 
 func (h *LeaveHandler) listPending(w http.ResponseWriter, r *http.Request) {
@@ -144,7 +144,7 @@ func (h *LeaveHandler) listPending(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	httpx.WriteOK(w, map[string]any{"leaves": leavesToResponse(list)})
+	h.writeAdminLeaves(w, r, list)
 }
 
 func (h *LeaveHandler) approve(w http.ResponseWriter, r *http.Request) {
@@ -178,6 +178,32 @@ func (h *LeaveHandler) reject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteOK(w, map[string]any{"leave": leaveToResponse(l)})
+}
+
+// writeAdminLeaves writes an approver-facing leave list, adding the
+// applicant's user_name and user_email so the UI does not have to show ids.
+// A leave whose user no longer exists is still listed, without those fields.
+func (h *LeaveHandler) writeAdminLeaves(w http.ResponseWriter, r *http.Request, list []domain.Leave) {
+	out := leavesToResponse(list)
+	// ponytail: one lookup per distinct applicant; switch to a JOIN if lists grow large.
+	users := map[string]*domain.User{}
+	for i, l := range list {
+		u, seen := users[l.UserID]
+		if !seen {
+			var err error
+			u, err = h.users.FindByID(r.Context(), l.UserID)
+			if err != nil && !pkgerrors.IsNotFound(err) {
+				httpx.WriteError(w, err)
+				return
+			}
+			users[l.UserID] = u
+		}
+		if u != nil {
+			out[i]["user_name"] = u.Name
+			out[i]["user_email"] = u.Email
+		}
+	}
+	httpx.WriteOK(w, map[string]any{"leaves": out})
 }
 
 func leaveToResponse(l *domain.Leave) map[string]any {
