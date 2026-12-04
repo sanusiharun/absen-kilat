@@ -122,3 +122,24 @@ Urutan wajib: S1 → S2 → S3 → (S4 paralel dengan S5) → S6 → S7.
 
 Konsekuensi untuk tiket #61–#67: S1 tetap aditif dengan `grace_minutes` default 15; S3 wajib
 mempertahankan fallback `CUTOFF_HOUR` (bukan menghapusnya); S7 memakai aturan hari libur = lembur penuh.
+
+## 9. Status S7: keterkaitan lembur dan checkpoint (issue #67)
+
+Status: **SEBAGIAN**. Hanya aturan yang sudah diputuskan owner yang dicatat sebagai berlaku.
+
+- **Hari libur = lembur penuh** (§8.4): klaim lembur manual yang mencakup seluruh jam shift disimpan
+  utuh, tanpa dikurangi jam jadwal. Dikunci oleh
+  `backend/internal/service/overtime_holiday_shift_test.go`. Batas lama tetap berlaku: 30 menit
+  sampai 12 jam per pengajuan, status awal `pending`.
+- Modul lembur **belum membaca** shift maupun absensi. Tidak ada perhitungan lembur otomatis.
+- Aturan §3.7 (lembur dari `check_out - shift.end`) masih **usulan**, belum disetujui.
+
+Menunggu keputusan owner (ditanyakan di issue #67):
+
+1. Dasar dan pembulatan lembur hari kerja, serta ambang minimum dan batas harian.
+2. Bentuk keterkaitan: otomatis membuat klaim, hanya informasi pendukung di respons API, atau
+   validasi yang menolak klaim.
+3. Definisi hari libur: hanya di luar `workdays`, atau juga libur nasional; perlakuan shift yang
+   melintasi hari kerja dan hari libur.
+4. Shift hari libur lebih dari 12 jam: dipecah beberapa klaim atau batas dinaikkan.
+5. Keterkaitan shift dengan checkpoint: belum ada aturan sama sekali.
