@@ -68,7 +68,7 @@ Urutan berikut bersifat tetap dan sama untuk CSV dan XLSX.
 | 5 | `tipe` | enum string | mungkin | `check_in` untuk masuk atau `check_out` untuk pulang. |
 | 6 | `status` | enum string | mungkin | Status ketepatan waktu record: `on_time` atau `late`. Status ini berbeda dari status persetujuan. Early leave tidak menjadi nilai kolom ini. |
 | 7 | `approval_status` | enum string | mungkin | Siklus persetujuan record: `pending`, `approved`, atau `rejected`. |
-| 8 | `sumber` | enum string | mungkin | Cara record dibuat: `app` (aplikasi), `qr` (scan QR), atau `manual` (dibuat/diubah admin). |
+| 8 | `sumber` | enum string | mungkin | Cara record dibuat: `app` (aplikasi) atau `qr` (scan QR). Schema database juga mengizinkan `manual`, tetapi saat ini tidak ada alur yang menulisnya; override admin tidak mengubah `sumber`. |
 | 9 | `perangkat` | string | ya | Identifier/deskripsi perangkat yang tersimpan pada record. |
 | 10 | `ip` | string | ya | Alamat IP yang tersimpan pada record. |
 | 11 | `jarak_meter` | string bilangan bulat desimal | ya | Jarak dalam meter dari lokasi geofence. Kosong bila jarak tidak tersimpan; tidak memuat satuan di dalam nilainya. |
@@ -86,6 +86,13 @@ nilai tersimpan. XLSX menulis seluruh cell sebagai inline string tanpa formula;
 awalan apostrof tambahan tidak diterapkan pada XLSX.
 
 ## Semantik rentang dan zona waktu
+
+### Sumber waktu
+
+`occurred_at` pada absen dari aplikasi maupun scan QR diambil dari jam
+**server** saat permintaan diproses, bukan dari jam HP atau browser pengguna.
+Pengecualian: admin dapat mengganti `occurred_at` lewat override absensi; export
+memakai nilai hasil override tersebut, dan kolom `sumber` tidak berubah.
 
 `from` dan `to` adalah tanggal kalender inklusif. Query database memakai interval
 setengah terbuka berikut setelah batas lokal dikonversi ke UTC:
@@ -166,6 +173,8 @@ Schema di dokumen ini diberi label **export attendance v1**. Endpoint dan file
 saat ini tidak mengirim nomor versi schema sebagai header, query parameter,
 metadata, maupun kolom. Karena itu integrasi harus mengenali schema dari header
 kolom persis dan memperlakukan ketidakcocokan sebagai error, bukan menebak posisi.
+
+### Perubahan yang merusak
 
 Perubahan berikut adalah breaking change dan memerlukan versi kontrak/endpoint
 baru atau mekanisme negosiasi versi sebelum dirilis:
