@@ -106,8 +106,8 @@ func main() {
 	overtimeSvc := service.NewOvertimeService(overtimeRepo)
 	overtimeHandler := transport.NewOvertimeHandler(overtimeSvc)
 
-	// Checkpoint ("lupa absen"): pengajuan oleh staff.
-	checkpointSvc := service.NewCheckpointService(repo.NewCheckpointRepository(pool), time.Local, service.DefaultCheckpointMaxBackDays)
+	// Checkpoint ("lupa absen"): pengajuan oleh staff, keputusan oleh atasan.
+	checkpointSvc := service.NewCheckpointService(repo.NewCheckpointRepository(pool), userRepo, time.Local, service.DefaultCheckpointMaxBackDays)
 	checkpointHandler := transport.NewCheckpointHandler(checkpointSvc)
 
 	// Mitra (partner crew) + Proyek/Kapal + Penugasan master data.
@@ -232,6 +232,7 @@ func main() {
 				r.Use(transport.Authorize(profileSvc, accessResolver))
 				adminHandler.RegisterApprovalRoutes(r)
 				overtimeHandler.RegisterAdminRoutes(r)
+				checkpointHandler.RegisterAdminRoutes(r)
 			})
 		})
 	})

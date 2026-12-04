@@ -36,7 +36,7 @@ func TestCheckpointEndpoints(t *testing.T) {
 		}
 		ids = append(ids, u.ID)
 	}
-	h := NewCheckpointHandler(service.NewCheckpointService(repo.NewCheckpointRepository(pool), time.UTC, 0))
+	h := NewCheckpointHandler(service.NewCheckpointService(repo.NewCheckpointRepository(pool), users, time.UTC, 0))
 
 	call := func(userID, method, path, body string) *httptest.ResponseRecorder {
 		r := chi.NewRouter()
