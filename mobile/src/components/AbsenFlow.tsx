@@ -14,12 +14,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text, TextInput } from '@/src/components/Text';
 import { attendanceApi, geocodeApi, locationApi, AbsenLocation } from '@/src/api/endpoints';
 import { Button } from '@/src/components/AuthForm';
 import { LOCATION_TYPE_ICON, LOCATION_TYPE_LABEL, LocationPicker } from '@/src/components/LocationPicker';

@@ -8,10 +8,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 
+import { Text } from '@/src/components/Text';
 import { attendanceApi, Attendance } from '@/src/api/endpoints';
 import { ApprovalBadge } from '@/src/components/ApprovalBadge';
 import { mediaURL } from '@/src/api/config';

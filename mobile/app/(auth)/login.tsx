@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/src/components/Text';
 import { authApi } from '@/src/api/endpoints';
 import { saveTokens } from '@/src/api/tokenStorage';
 import { AuthScreen, Button, ErrorText, Field } from '@/src/components/AuthForm';
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
   forgot: {
     alignSelf: 'flex-end',
     color: colors.primary,
-    fontWeight: '600',
+    fontFamily: 'PlusJakartaSans_600SemiBold',
     fontSize: 13,
     marginTop: -spacing.xs,
   },
@@ -120,5 +121,5 @@ const styles = StyleSheet.create({
   },
   googleText: { fontSize: 15, fontWeight: '600', color: colors.text },
   footer: { textAlign: 'center', fontSize: 14, color: colors.textMuted, marginTop: spacing.sm },
-  footerLink: { color: colors.primary, fontWeight: '700' },
+  footerLink: { color: colors.primary, fontFamily: 'PlusJakartaSans_700Bold' },
 });

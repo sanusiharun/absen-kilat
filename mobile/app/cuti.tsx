@@ -7,11 +7,11 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/src/components/Text';
 import { leaveApi, type Leave } from '@/src/api/endpoints';
 import { colors, spacing } from '@/src/theme';
 import { confirmAction, notifyError } from '@/src/lib/notify';

@@ -8,11 +8,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/src/components/Text';
 import { AbsenLocation } from '@/src/api/endpoints';
 import { colors, spacing } from '@/src/theme';
 import { LocationChoice } from '@/src/utils/absenLocation';
