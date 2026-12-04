@@ -16,6 +16,7 @@ const (
 type CheckpointRequest struct {
 	ID              string
 	UserID          string
+	UserName        string // filled for the approver queue only
 	Date            string // YYYY-MM-DD
 	CheckInAt       *time.Time
 	CheckOutAt      *time.Time

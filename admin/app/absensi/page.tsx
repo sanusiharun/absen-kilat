@@ -45,6 +45,7 @@ const APPROVAL_META: Record<AdminAttendance["approval_status"], { label: string;
 const SOURCE_META: Record<string, { label: string; cls: string }> = {
   qr: { label: "QR", cls: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400" },
   manual: { label: "Manual", cls: "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300" },
+  checkpoint: { label: "Checkpoint", cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400" },
   app: { label: "Aplikasi", cls: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400" },
 };
 

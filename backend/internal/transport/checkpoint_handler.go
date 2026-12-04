@@ -115,6 +115,7 @@ func writeCheckpoints(w http.ResponseWriter, list []domain.CheckpointRequest) {
 type checkpointResponse struct {
 	ID              string     `json:"id"`
 	UserID          string     `json:"user_id"`
+	UserName        string     `json:"user_name,omitempty"`
 	Date            string     `json:"date"`
 	CheckInAt       *time.Time `json:"check_in_at,omitempty"`
 	CheckOutAt      *time.Time `json:"check_out_at,omitempty"`
@@ -129,7 +130,7 @@ type checkpointResponse struct {
 
 func checkpointToResponse(c *domain.CheckpointRequest) checkpointResponse {
 	return checkpointResponse{
-		ID: c.ID, UserID: c.UserID, Date: c.Date, CheckInAt: c.CheckInAt, CheckOutAt: c.CheckOutAt,
+		ID: c.ID, UserID: c.UserID, UserName: c.UserName, Date: c.Date, CheckInAt: c.CheckInAt, CheckOutAt: c.CheckOutAt,
 		Reason: c.Reason, Status: string(c.Status), DecidedBy: c.DecidedBy, DecidedAt: c.DecidedAt,
 		RejectionReason: c.RejectionReason, AttendanceID: c.AttendanceID, CreatedAt: c.CreatedAt,
 	}
