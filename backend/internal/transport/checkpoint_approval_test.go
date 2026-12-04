@@ -147,6 +147,9 @@ func TestSupervisorCannotDecideOtherTeam(t *testing.T) {
 		}
 		ids := []string{}
 		for _, c := range out.Data.Checkpoints {
+			if c.UserName == "" {
+				t.Fatalf("queue row without user_name: %s", res.Body)
+			}
 			ids = append(ids, c.ID)
 		}
 		slices.Sort(ids)

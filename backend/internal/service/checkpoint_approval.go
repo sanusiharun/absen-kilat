@@ -26,7 +26,19 @@ func (s *CheckpointService) ListForApproval(ctx context.Context, role domain.Use
 	if !seesAllCheckpoints(role) {
 		supervisorID = &actorID
 	}
-	return s.repo.ListForApproval(ctx, status, supervisorID)
+	list, err := s.repo.ListForApproval(ctx, status, supervisorID)
+	if err != nil {
+		return nil, err
+	}
+	// ponytail: one lookup per row; join users in the repo if the queue grows large.
+	for i := range list {
+		u, err := s.users.FindByID(ctx, list[i].UserID)
+		if err != nil {
+			return nil, err
+		}
+		list[i].UserName = u.Name
+	}
+	return list, nil
 }
 
 // Reject rejects a pending request; a reason is mandatory.
