@@ -209,6 +209,9 @@ type Settings struct {
 	AbsenMode   string   // both | checkin_only
 	Workdays    []string // ["mon".."sun"]
 	PhotoPolicy string   // radius | always | off
+
+	WorkStartSet     bool // false: work_start belum diisi, WorkStart hanya default
+	LateGraceMinutes int  // toleransi telat setelah WorkStart
 }
 
 // Notification is a user-facing message shown in the Notifications tab.

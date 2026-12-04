@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"regexp"
+	"strconv"
 
 	"github.com/sanusi/absen-kilat/backend/internal/domain"
 	"github.com/sanusi/absen-kilat/backend/internal/repo"
@@ -16,6 +17,8 @@ const (
 	DefaultWorkEnd     = "17:00"
 	DefaultAbsenMode   = "both"
 	DefaultPhotoPolicy = "radius"
+
+	DefaultLateGraceMinutes = 10
 )
 
 var defaultWorkdays = []string{"mon", "tue", "wed", "thu", "fri"}
@@ -133,9 +136,15 @@ func settingsFromRaw(raw map[string]string) *domain.Settings {
 		AbsenMode:   DefaultAbsenMode,
 		Workdays:    append([]string(nil), defaultWorkdays...),
 		PhotoPolicy: DefaultPhotoPolicy,
+
+		LateGraceMinutes: DefaultLateGraceMinutes,
 	}
 	if v := raw["work_start"]; v != "" {
 		st.WorkStart = v
+		st.WorkStartSet = true
+	}
+	if v, err := strconv.Atoi(raw["late_grace_minutes"]); err == nil && v >= 0 {
+		st.LateGraceMinutes = v
 	}
 	if v := raw["work_end"]; v != "" {
 		st.WorkEnd = v
