@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -11,9 +10,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api, apiResponse, clearToken, getToken } from "@/lib/api";
+import { api, apiResponse } from "@/lib/api";
+import { Section, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
-import { Card, CardHeader, Empty, ErrorBanner, LegendRow, Pill, Spinner } from "@/components/ui";
+import { Card, CardHeader, Empty, ErrorBanner, LegendRow, Pill } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { DateInput, Input } from "@/components/fields";
 import { formatDate, formatDuration } from "@/lib/format";
@@ -50,66 +50,48 @@ const primaryBtnCls =
   "rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-60";
 
 export default function LaporanPage() {
-  const router = useRouter();
   const [range, setRange] = useState<ReportRange>({ days: 14 });
   // Isi form tanggal; baru diterapkan lewat Cari/Enter.
   const [draft, setDraft] = useState({ from: "", to: "" });
   const [formError, setFormError] = useState("");
-  const [reports, setReports] = useState<Report[]>([]);
-  const [trends, setTrends] = useState<Trend[]>([]);
-  const [userReports, setUserReports] = useState<UserReport[]>([]);
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [exportError, setExportError] = useState("");
 
-  const load = useCallback(async (signal: AbortSignal) => {
-    if (!getToken()) {
-      router.replace("/login");
-      return;
-    }
-    setLoading(true);
-    setError("");
-    try {
-      const query = reportQuery(range);
-      const [r, t, u] = await Promise.all([
-        api<{ reports: Report[] }>(`/admin/reports?${query}`, { signal }),
-        api<{ trends: Trend[] }>(`/admin/trends?${query}`, { signal }),
-        api<{ reports: UserReport[] }>(`/admin/reports/users?${query}`, { signal }),
-      ]);
-      if (signal.aborted) return;
-      setReports(r.reports);
-      setTrends(t.trends);
-      setUserReports(u.reports);
-      setDraft({ from: r.reports[0]?.date ?? "", to: r.reports.at(-1)?.date ?? "" });
-    } catch (err) {
-      if (signal.aborted) return;
-      setError(err instanceof Error ? err.message : "Gagal memuat laporan");
-      // Jangan tampilkan data rentang lama di bawah label rentang baru.
-      setReports([]);
-      setTrends([]);
-      setUserReports([]);
-      if (err instanceof Error && err.message.includes("401")) {
-        clearToken();
-        router.replace("/login");
-      }
-    } finally {
-      if (!signal.aborted) setLoading(false);
-    }
-  }, [router, range]);
+  const query = reportQuery(range);
+  const rangeKey = query.toString();
+  const [usersRef, usersVisible] = useVisible();
+  const daily = useSection(async (signal) => {
+    const r = await api<{ reports: Report[] }>(`/admin/reports?${query}`, { signal });
+    if (!signal.aborted) setDraft({ from: r.reports[0]?.date ?? "", to: r.reports.at(-1)?.date ?? "" });
+    return r;
+  }, rangeKey);
+  const trendSection = useSection(
+    (signal) => api<{ trends: Trend[] }>(`/admin/trends?${query}`, { signal }),
+    rangeKey,
+  );
+  const userSection = useSection(
+    (signal) => api<{ reports: UserReport[] }>(`/admin/reports/users?${query}`, { signal }),
+    rangeKey,
+    usersVisible,
+  );
+  const reports = daily.data?.reports ?? [];
+  const userReports = userSection.data?.reports ?? [];
+  const loading = daily.loading;
 
-  useEffect(() => {
-    const controller = new AbortController();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja: effect memanggil loader yang menyalakan state loading.
-    load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+  // Rentang baru (objek baru) selalu memuat ulang, walau tanggalnya sama.
+  function applyQuery(next: ReportRange) {
+    setRange(next);
+    if (reportQuery(next).toString() !== rangeKey) return;
+    daily.reload();
+    trendSection.reload();
+    if (usersVisible) userSection.reload();
+  }
 
   const from = reports[0]?.date;
   const to = reports.at(-1)?.date;
   const expectedDays = "days" in range ? range.days : rangeDays(range.from, range.to);
-  const canDownload = !loading && !error && reports.length === expectedDays && !!from && !!to;
+  const canDownload = !loading && !daily.error && reports.length === expectedDays && !!from && !!to;
   const periodLabel =
     "days" in range ? `${range.days} hari terakhir` : `${formatDate(range.from)} – ${formatDate(range.to)}`;
 
@@ -129,8 +111,7 @@ export default function LaporanPage() {
     e.preventDefault();
     const message = rangeError(draft.from, draft.to);
     setFormError(message);
-    // Objek baru selalu memuat ulang, walau tanggalnya sama.
-    if (!message) setRange({ ...draft });
+    if (!message) applyQuery({ ...draft });
   }
 
   async function exportReport(format: ExportFormat) {
@@ -184,7 +165,6 @@ export default function LaporanPage() {
         </>
       )}
     >
-      <ErrorBanner message={error} />
       <div role="alert">
         <ErrorBanner message={exportError} />
       </div>
@@ -219,7 +199,7 @@ export default function LaporanPage() {
                 aria-pressed={"days" in range && range.days === n}
                 onClick={() => {
                   setFormError("");
-                  setRange({ days: n });
+                  applyQuery({ days: n });
                 }}
                 className="rounded-full border border-slate-300 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-60 aria-pressed:border-indigo-600 aria-pressed:text-indigo-600 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
@@ -239,9 +219,8 @@ export default function LaporanPage() {
       <Card className="mb-6 p-5">
         <h2 className="font-semibold text-slate-900 dark:text-slate-100">Grafik Tren Presensi</h2>
         <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{periodLabel}</p>
-        {loading ? (
-          <Spinner />
-        ) : trends.length === 0 ? (
+        <Section state={trendSection} minHeight={290}>
+        {({ trends }) => trends.length === 0 ? (
           <Empty height={240} />
         ) : (
           <>
@@ -278,15 +257,15 @@ export default function LaporanPage() {
             />
           </>
         )}
+        </Section>
       </Card>
 
       {/* Daily summary table */}
       <Card className="mt-6">
         <CardHeader title="Ringkasan Harian" subtitle={periodLabel} />
         <div className="overflow-x-auto">
-          {loading ? (
-            <Spinner />
-          ) : (
+          <Section state={daily} minHeight={480}>
+          {() => (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
@@ -328,7 +307,7 @@ export default function LaporanPage() {
                     </tr>
                   );
                 })}
-                {reports.length === 0 && !loading && (
+                {reports.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
                       Belum ada data laporan
@@ -338,11 +317,13 @@ export default function LaporanPage() {
               </tbody>
             </table>
           )}
+          </Section>
         </div>
         {!loading && <Pagination {...pagedDays.pager} />}
       </Card>
 
       {/* Per-user report table */}
+      <div ref={usersRef}>
       <Card className="mt-6">
         <CardHeader
           title="Laporan per Pengguna"
@@ -357,9 +338,8 @@ export default function LaporanPage() {
           }
         />
         <div className="overflow-x-auto">
-          {loading ? (
-            <Spinner />
-          ) : (
+          <Section state={userSection} minHeight={320}>
+          {() => (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
@@ -419,7 +399,7 @@ export default function LaporanPage() {
                     </td>
                   </tr>
                 ))}
-                {filtered.length === 0 && !loading && (
+                {filtered.length === 0 && (
                   <tr>
                     <td colSpan={9} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
                       {q ? `Tidak ada hasil untuk "${q}"` : "Belum ada data pengguna"}
@@ -429,9 +409,11 @@ export default function LaporanPage() {
               </tbody>
             </table>
           )}
+          </Section>
         </div>
-        {!loading && <Pagination {...pagedUsers.pager} />}
+        {!userSection.loading && <Pagination {...pagedUsers.pager} />}
       </Card>
+      </div>
     </AdminShell>
   );
 }
