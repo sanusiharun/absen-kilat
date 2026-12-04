@@ -3,7 +3,9 @@ package service
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/sanusi/absen-kilat/backend/internal/domain"
@@ -470,11 +472,11 @@ func (s *AttendanceService) checkInStatus(ctx context.Context, userID string, no
 	}
 	sh := s.shiftForDate(ctx, userID, local)
 	if sh == nil {
-		return s.statusFor(now, loc)
+		return s.statusFor(ctx, now, loc)
 	}
 	start, ok := clockOnDate(local, sh.StartTime)
 	if !ok {
-		return s.statusFor(now, loc)
+		return s.statusFor(ctx, now, loc)
 	}
 	if local.After(start.Add(time.Duration(sh.GraceMinutes) * time.Minute)) {
 		return domain.StatusLate
@@ -1057,11 +1059,26 @@ func clockOnDate(day time.Time, hhmm string) (time.Time, bool) {
 	return time.Date(day.Year(), day.Month(), day.Day(), t.Hour(), t.Minute(), 0, 0, day.Location()), true
 }
 
-// statusFor derives on_time/late for a check-in from the legacy CUTOFF_HOUR:
-// at or before cutoffHour:00 (local) is on time; anything after is late.
-func (s *AttendanceService) statusFor(now time.Time, loc *time.Location) domain.AttendanceStatus {
+// statusFor derives on_time/late for a check-in without a usable shift. With
+// work_start configured, a check-in is late only on a workday and only after
+// work_start + late_grace_minutes. Settings are read on every call so changes
+// apply without a restart. Without them (no provider, read error, work_start
+// empty or invalid) the legacy CUTOFF_HOUR rule applies: at or before
+// cutoffHour:00 (local) is on time.
+func (s *AttendanceService) statusFor(ctx context.Context, now time.Time, loc *time.Location) domain.AttendanceStatus {
 	local := now.In(loc)
 	cutoff := time.Date(local.Year(), local.Month(), local.Day(), s.cutoffHour, 0, 0, 0, loc)
+	if s.settings != nil {
+		if st, err := s.settings.Get(ctx); err == nil && st.WorkStartSet {
+			if start, ok := clockOnDate(local, st.WorkStart); ok {
+				day := strings.ToLower(local.Weekday().String()[:3]) // "mon".."sun"
+				if !slices.Contains(st.Workdays, day) {
+					return domain.StatusOnTime
+				}
+				cutoff = start.Add(time.Duration(st.LateGraceMinutes) * time.Minute)
+			}
+		}
+	}
 	if local.After(cutoff) {
 		return domain.StatusLate
 	}
