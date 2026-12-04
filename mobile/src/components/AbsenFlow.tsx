@@ -25,8 +25,9 @@ import { Button } from '@/src/components/AuthForm';
 import { LOCATION_TYPE_ICON, LOCATION_TYPE_LABEL, LocationPicker } from '@/src/components/LocationPicker';
 import { colors, spacing } from '@/src/theme';
 import { notify } from '@/src/lib/notify';
+import { usePublicSettings } from '@/src/hooks/usePublicSettings';
 import { appendPhoto } from '@/src/lib/photoForm';
-import { isPhotoRequiredError } from '@/src/lib/photoRequired';
+import { isPhotoRequired, isPhotoRequiredError } from '@/src/lib/photoRequired';
 import {
   clearAbsenLocation,
   getSavedAbsenLocation,
@@ -79,12 +80,8 @@ export function AbsenFlow({ type, initialLocationId, initialLocationName, initia
   const title = isCheckIn ? 'Absen Masuk' : 'Absen Keluar';
   const now = new Date();
 
-  // Foto WAJIB kalau lokasi type='field' (dinas lapangan). Kalau office/client,
-  // foto opsional sampai server menyatakan wajib (mis. di luar radius). Tanpa
-  // pilihan lokasi: pertahankan perilaku lama (foto wajib) karena radius tidak
-  // diketahui.
-  const photoRequired =
-    serverRequiresPhoto || (selectedLocation ? selectedLocation.type === 'field' : true);
+  const photoPolicy = usePublicSettings()?.photo_policy;
+  const photoRequired = serverRequiresPhoto || isPhotoRequired(photoPolicy, selectedLocation);
 
   // Muat lokasi terpilih (dari params Home / default tersimpan) + daftar lokasi.
   useEffect(() => {
