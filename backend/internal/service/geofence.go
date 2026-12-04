@@ -19,13 +19,14 @@ type OfficeConfig struct {
 // rejected for being outside anymore: the result only informs the photo
 // requirement and the auto-approval decision.
 type geoResult struct {
-	// DistanceM is the distance (meters, rounded) to the selected or
-	// nearest active location. Nil when no coordinates were provided.
+	// DistanceM is the distance (meters, rounded) to the matched (see
+	// LocationID) location. Nil when no coordinates were provided.
 	DistanceM *int
 	// Outside is true when coordinates exist and no active location is
 	// within its allowed radius (or the selected location is outside).
 	Outside bool
-	// LocationID is the matched (selected or nearest) location id.
+	// LocationID is the matched location id: the selected one, else the
+	// nearest whose radius contains the point, else the nearest.
 	LocationID string
 	// LocationType is the type of the matched location ("" when none).
 	LocationType string
@@ -74,18 +75,21 @@ func (s *AttendanceService) checkGeofence(ctx context.Context, in AttendanceInpu
 		res.DistanceM = &dm
 		res.Outside = dm > selected.RadiusM
 	case len(locations) > 0:
-		best := locations[0]
-		bestDist := haversineMeters(best.Lat, best.Lng, lat, lng)
-		for i := 1; i < len(locations); i++ {
-			d := haversineMeters(locations[i].Lat, locations[i].Lng, lat, lng)
-			if d < bestDist {
-				bestDist = d
-				best = locations[i]
+		// A location whose radius contains the point beats a nearer one that
+		// does not; with none containing it, report the nearest.
+		var best domain.Location
+		var bestDist float64
+		bestInside := false
+		for i, l := range locations {
+			d := haversineMeters(l.Lat, l.Lng, lat, lng)
+			inside := int(math.Round(d)) <= l.RadiusM
+			if i == 0 || (inside && !bestInside) || (inside == bestInside && d < bestDist) {
+				best, bestDist, bestInside = l, d, inside
 			}
 		}
 		dm := int(math.Round(bestDist))
 		res.DistanceM = &dm
-		res.Outside = dm > best.RadiusM
+		res.Outside = !bestInside
 		res.LocationID = best.ID
 		res.LocationType = best.Type
 	case s.office.RadiusM > 0:
