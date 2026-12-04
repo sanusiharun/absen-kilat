@@ -139,8 +139,8 @@ export default function LemburPage() {
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {items.map((o) => (
-              <div key={o.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
+              <div key={o.id} className="flex flex-col gap-3 px-4 py-4 sm:px-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1 break-words">
                   <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
                     {o.user_name || o.user_email || o.user_id}
                   </p>
@@ -155,28 +155,33 @@ export default function LemburPage() {
                   ) : null}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
-                  <Pill className={STATUS_CLS[o.status] ?? STATUS_CLS.cancelled}>
-                    {STATUS_LABEL[o.status] ?? o.status}
-                  </Pill>
-                  {o.status === "pending" ? (
-                    <>
-                      <button
-                        disabled={busy === o.id}
-                        onClick={() => void decide(o.id, "approve")}
-                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                      >
-                        Setujui
-                      </button>
-                      <button
-                        disabled={busy === o.id}
-                        onClick={() => void decide(o.id, "reject")}
-                        className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-                      >
-                        Tolak
-                      </button>
-                    </>
-                  ) : null}
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <div className="sm:w-24">
+                    <Pill className={STATUS_CLS[o.status] ?? STATUS_CLS.cancelled}>
+                      {STATUS_LABEL[o.status] ?? o.status}
+                    </Pill>
+                  </div>
+                  {/* Lebar tetap di sm+ (juga saat kosong) agar status & tombol sejajar antar item. */}
+                  <div className="flex gap-2 sm:w-36 sm:justify-end">
+                    {o.status === "pending" ? (
+                      <>
+                        <button
+                          disabled={busy === o.id}
+                          onClick={() => void decide(o.id, "approve")}
+                          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                          Setujui
+                        </button>
+                        <button
+                          disabled={busy === o.id}
+                          onClick={() => void decide(o.id, "reject")}
+                          className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                        >
+                          Tolak
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             ))}
