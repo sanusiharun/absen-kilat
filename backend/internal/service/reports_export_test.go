@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -108,5 +109,55 @@ func TestExportAttendance_MatchesDatabaseRows(t *testing.T) {
 	}
 	if dbTotal != len(rows) {
 		t.Fatalf("jumlah CSV (%d) harus sama dengan jumlah DB (%d)", len(rows), dbTotal)
+	}
+}
+
+// Kontrak timezone export tidak boleh mengikuti timezone proses/VPS. Instan di
+// sekitar tengah malam WIB harus menghasilkan batas query dan tanggal lokal
+// yang sama saat time.Local diubah ke zona non-Jakarta.
+func TestExportAttendance_UsesJakartaTimezoneRegardlessOfProcessTimezone(t *testing.T) {
+	ctx := context.Background()
+	svc, ur, ar := newAdminTestEnv(t)
+	u := addUser(t, ur, "export-timezone@test.dev", domain.RoleEmployee)
+
+	for _, occurredAt := range []time.Time{
+		time.Date(2026, 5, 10, 16, 59, 59, 0, time.UTC), // 10 Mei 23:59:59 WIB
+		time.Date(2026, 5, 10, 17, 0, 0, 0, time.UTC),   // 11 Mei 00:00:00 WIB
+		time.Date(2026, 5, 11, 16, 59, 59, 0, time.UTC), // 11 Mei 23:59:59 WIB
+		time.Date(2026, 5, 11, 17, 0, 0, 0, time.UTC),   // 12 Mei 00:00:00 WIB
+	} {
+		if err := ar.Create(ctx, &domain.Attendance{
+			UserID: u.ID, Type: domain.AttendanceCheckIn,
+			Status: domain.StatusOnTime, OccurredAt: occurredAt,
+		}); err != nil {
+			t.Fatalf("create attendance %s: %v", occurredAt, err)
+		}
+	}
+
+	originalLocal := time.Local
+	t.Cleanup(func() { time.Local = originalLocal })
+
+	var baseline []ExportRow
+	for _, processLocation := range []*time.Location{time.UTC, time.FixedZone("UTC-05", -5*60*60)} {
+		time.Local = processLocation
+		rows, err := svc.ExportAttendance(ctx, CompanyScope(), time.Local, "2026-05-11", "2026-05-11")
+		if err != nil {
+			t.Fatalf("ExportAttendance with process timezone %s: %v", processLocation, err)
+		}
+		if len(rows) != 2 {
+			t.Fatalf("process timezone %s: got %d rows, want 2", processLocation, len(rows))
+		}
+		for _, row := range rows {
+			if row.Date != "2026-05-11" {
+				t.Fatalf("process timezone %s: exported date = %q, want 2026-05-11", processLocation, row.Date)
+			}
+		}
+		if baseline == nil {
+			baseline = rows
+			continue
+		}
+		if !reflect.DeepEqual(rows, baseline) {
+			t.Fatalf("process timezone %s changed export rows: got %+v, want %+v", processLocation, rows, baseline)
+		}
 	}
 }
