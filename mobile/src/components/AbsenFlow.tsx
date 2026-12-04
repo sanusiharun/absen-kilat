@@ -25,6 +25,7 @@ import { LOCATION_TYPE_ICON, LOCATION_TYPE_LABEL, LocationPicker } from '@/src/c
 import { colors, spacing } from '@/src/theme';
 import { notify } from '@/src/lib/notify';
 import { appendPhoto } from '@/src/lib/photoForm';
+import { isPhotoRequiredError } from '@/src/lib/photoRequired';
 import {
   clearAbsenLocation,
   getSavedAbsenLocation,
@@ -71,16 +72,18 @@ export function AbsenFlow({ type, initialLocationId, initialLocationName, initia
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [serverRequiresPhoto, setServerRequiresPhoto] = useState(false);
 
   const isCheckIn = type === 'check_in';
   const title = isCheckIn ? 'Absen Masuk' : 'Absen Keluar';
   const now = new Date();
 
   // Foto WAJIB kalau lokasi type='field' (dinas lapangan). Kalau office/client,
-  // foto opsional — backend tetap bisa menolak kalau di luar radius (pesan
-  // error server ditampilkan apa adanya). Tanpa pilihan lokasi: pertahankan
-  // perilaku lama (foto wajib) karena radius tidak diketahui.
-  const photoRequired = selectedLocation ? selectedLocation.type === 'field' : true;
+  // foto opsional sampai server menyatakan wajib (mis. di luar radius). Tanpa
+  // pilihan lokasi: pertahankan perilaku lama (foto wajib) karena radius tidak
+  // diketahui.
+  const photoRequired =
+    serverRequiresPhoto || (selectedLocation ? selectedLocation.type === 'field' : true);
 
   // Muat lokasi terpilih (dari params Home / default tersimpan) + daftar lokasi.
   useEffect(() => {
@@ -189,6 +192,8 @@ export function AbsenFlow({ type, initialLocationId, initialLocationName, initia
   const onPickLocation = async (choice: LocationChoice | null) => {
     setPickerVisible(false);
     setSelectedLocation(choice);
+    setServerRequiresPhoto(false);
+    setError('');
     if (choice) {
       await saveAbsenLocation(choice);
     } else {
@@ -233,6 +238,11 @@ export function AbsenFlow({ type, initialLocationId, initialLocationName, initia
         () => router.replace('/(tabs)')
       );
     } catch (e) {
+      if (isPhotoRequiredError(e)) {
+        setServerRequiresPhoto(true);
+        setError('Foto wajib untuk absen ini (mis. di luar radius lokasi). Ambil foto lalu kirim lagi.');
+        return;
+      }
       setError(e instanceof Error ? e.message : 'Absen gagal dikirim');
     } finally {
       setSubmitting(false);
