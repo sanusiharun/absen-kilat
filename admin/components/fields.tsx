@@ -61,11 +61,17 @@ export function DateInput({
   onChange,
   id,
   className = "",
+  min,
+  max,
+  invalid,
 }: {
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   id?: string;
   className?: string;
+  min?: string;
+  max?: string;
+  invalid?: boolean;
 }) {
   return (
     <input
@@ -73,7 +79,10 @@ export function DateInput({
       type="date"
       value={value}
       onChange={onChange}
-      className={`w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-colors focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:[color-scheme:dark] dark:focus:border-indigo-500 dark:focus:ring-indigo-500/20 ${className}`}
+      min={min}
+      max={max}
+      aria-invalid={invalid || undefined}
+      className={`block h-[38px] w-full min-w-0 appearance-none rounded-lg border border-slate-300 aria-invalid:border-red-500 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-colors focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:[color-scheme:dark] dark:focus:border-indigo-500 dark:focus:ring-indigo-500/20 ${className}`}
     />
   );
 }
