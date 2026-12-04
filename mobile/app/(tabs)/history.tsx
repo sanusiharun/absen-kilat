@@ -7,11 +7,11 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/src/components/Text';
 import { attendanceApi, Attendance } from '@/src/api/endpoints';
 import { ApprovalBadge } from '@/src/components/ApprovalBadge';
 import { colors, spacing } from '@/src/theme';

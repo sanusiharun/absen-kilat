@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -106,6 +105,10 @@ func main() {
 	overtimeSvc := service.NewOvertimeService(overtimeRepo)
 	overtimeHandler := transport.NewOvertimeHandler(overtimeSvc)
 
+	// Checkpoint ("lupa absen"): pengajuan oleh staff, keputusan oleh atasan.
+	checkpointSvc := service.NewCheckpointService(repo.NewCheckpointRepository(pool), userRepo, time.Local, service.DefaultCheckpointMaxBackDays)
+	checkpointHandler := transport.NewCheckpointHandler(checkpointSvc)
+
 	// Mitra (partner crew) + Proyek/Kapal + Penugasan master data.
 	partnerRepo := repo.NewPartnerRepository(pool)
 	projectRepo := repo.NewProjectRepository(pool)
@@ -119,10 +122,13 @@ func main() {
 	shiftSvc := service.NewShiftService(shiftRepo, locationRepo)
 	shiftHandler := transport.NewShiftHandler(shiftSvc)
 	attendanceSvc.SetShiftProvider(shiftRepo)
+	adminSvc.SetTeamSources(attendanceSvc, leaveRepo)
 
 	// Roster (EPIC #60 S5): penugasan shift bulk per rentang tanggal.
 	rosterSvc := service.NewRosterService(shiftRepo, userRepo)
 	rosterHandler := transport.NewRosterHandler(rosterSvc)
+
+	bannerHandler := transport.NewBannerHandler(repo.NewBannerRepository(pool))
 
 	// Access control: menu registry lives in code (internal/authz), assignments
 	// in the database (role template + per-user overrides).
@@ -199,8 +205,10 @@ func main() {
 			notificationHandler.RegisterRoutes(r)
 			geocodeHandler.RegisterRoutes(r)
 			appInfoHandler.RegisterRoutes(r)
+			bannerHandler.RegisterRoutes(r)
 			leaveHandler.RegisterRoutes(r)
 			overtimeHandler.RegisterRoutes(r)
+			checkpointHandler.RegisterRoutes(r)
 			projectHandler.RegisterRoutes(r)
 			accessHandler.RegisterRoutes(r)
 			rosterHandler.RegisterAdminRoutes(r, profileSvc, accessResolver)
@@ -211,12 +219,14 @@ func main() {
 				r.Use(transport.RequireRole(profileSvc, domain.RoleSuperAdmin, domain.RoleHR))
 				r.Use(transport.Authorize(profileSvc, accessResolver))
 				adminHandler.RegisterRoutes(r)
+				notificationHandler.RegisterAdminRoutes(r)
 				adminHandler.RegisterApprovalRoutes(r)
 				qrHandler.RegisterRoutes(r)
 				leaveHandler.RegisterAdminRoutes(r)
 				overtimeHandler.RegisterAdminRoutes(r)
 				projectHandler.RegisterAdminRoutes(r)
 				shiftHandler.RegisterRoutes(r)
+				bannerHandler.RegisterAdminRoutes(r)
 				accessHandler.RegisterAdminRoutes(r)
 			})
 
@@ -227,6 +237,7 @@ func main() {
 				r.Use(transport.Authorize(profileSvc, accessResolver))
 				adminHandler.RegisterApprovalRoutes(r)
 				overtimeHandler.RegisterAdminRoutes(r)
+				checkpointHandler.RegisterAdminRoutes(r)
 			})
 		})
 	})
@@ -293,26 +304,12 @@ func trustedProxies(logger *slog.Logger, raw string) *transport.ClientIPResolver
 	return resolver
 }
 
-// parseWorkdays reads working weekdays from settings (["mon".."sun"]) and maps
-// them to time.Weekday values. Falls back to Mon-Fri when unset/invalid.
+// parseWorkdays reads working weekdays from settings. An empty result makes the
+// leave service fall back to Mon-Fri.
 func parseWorkdays(s *service.SettingsService, ctx context.Context) []time.Weekday {
-	def := []time.Weekday{time.Monday, time.Tuesday, time.Wednesday, time.Thursday, time.Friday}
 	st, err := s.Get(ctx)
-	if err != nil || len(st.Workdays) == 0 {
-		return def
+	if err != nil {
+		return nil
 	}
-	lookup := map[string]time.Weekday{
-		"sun": time.Sunday, "mon": time.Monday, "tue": time.Tuesday, "wed": time.Wednesday,
-		"thu": time.Thursday, "fri": time.Friday, "sat": time.Saturday,
-	}
-	out := make([]time.Weekday, 0, len(st.Workdays))
-	for _, w := range st.Workdays {
-		if d, ok := lookup[strings.ToLower(strings.TrimSpace(w))]; ok {
-			out = append(out, d)
-		}
-	}
-	if len(out) == 0 {
-		return def
-	}
-	return out
+	return service.Weekdays(st.Workdays)
 }

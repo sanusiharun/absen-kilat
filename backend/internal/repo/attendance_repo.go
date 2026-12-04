@@ -416,7 +416,6 @@ type UserReportRow struct {
 	Department    string
 	PresentDays   int // distinct dates with a check_in (on_time or late)
 	LateDays      int // distinct dates with a late check_in
-	AbsentDays    int // working days in range minus PresentDays
 	CheckInCount  int
 	CheckOutCount int
 	TotalMinutes  int // sum over days of (last check_out - first check_in)
@@ -425,15 +424,14 @@ type UserReportRow struct {
 
 // UserReports aggregates attendance per user across [start, end). It joins the
 // users table for display name/email/department and counts distinct
-// check-in dates as "present days". Absent days = working days in range
-// (calendar days, simplistic) minus present days; negative clamped to 0.
+// check-in dates as "present days".
 // managerID, when non-empty, restricts the listing to users whose manager_id
 // matches (supervisor team scoping).
 //
 // Every attendance metric is bounded to [start, end) (check_in/check_out
 // counts included), and total worked minutes are the per-day sum of
 // (last check_out - first check_in); a day without a check_out adds zero.
-func (r *AttendanceRepository) UserReports(ctx context.Context, start, end time.Time, workingDays int, managerID string) ([]UserReportRow, error) {
+func (r *AttendanceRepository) UserReports(ctx context.Context, start, end time.Time, managerID string) ([]UserReportRow, error) {
 	userWhere := ""
 	args := []any{formatTime(start), formatTime(end)}
 	if managerID != "" {
@@ -491,14 +489,46 @@ func (r *AttendanceRepository) UserReports(ctx context.Context, start, end time.
 				row.LastCheckIn = &t
 			}
 		}
-		if workingDays > 0 {
-			absent := workingDays - row.PresentDays
-			if absent < 0 {
-				absent = 0
-			}
-			row.AbsentDays = absent
-		}
 		out = append(out, row)
+	}
+	return out, rows.Err()
+}
+
+// CheckInTime is the owner and instant of one check_in record.
+type CheckInTime struct {
+	UserID     string
+	OccurredAt time.Time
+}
+
+// CheckInTimes lists every check_in within [start, end), so the caller can
+// bucket them into calendar days of its own time zone. managerID, when
+// non-empty, restricts the result to that supervisor's team.
+func (r *AttendanceRepository) CheckInTimes(ctx context.Context, start, end time.Time, managerID string) ([]CheckInTime, error) {
+	join, where := "", ""
+	args := []any{formatTime(start), formatTime(end)}
+	if managerID != "" {
+		join = " JOIN users u ON u.id = a.user_id"
+		where = " AND u.manager_id = ?"
+		args = append(args, managerID)
+	}
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT a.user_id, a.occurred_at
+		FROM attendances a`+join+`
+		WHERE a.type = 'check_in' AND a.occurred_at >= ? AND a.occurred_at < ?`+where, args...)
+	if err != nil {
+		return nil, fmt.Errorf("repo.AttendanceRepository.CheckInTimes: query: %w", err)
+	}
+	defer rows.Close()
+
+	var out []CheckInTime
+	for rows.Next() {
+		var c CheckInTime
+		var occurredAt string
+		if err := rows.Scan(&c.UserID, &occurredAt); err != nil {
+			return nil, fmt.Errorf("repo.AttendanceRepository.CheckInTimes: scan: %w", err)
+		}
+		c.OccurredAt = parseTime(occurredAt)
+		out = append(out, c)
 	}
 	return out, rows.Err()
 }

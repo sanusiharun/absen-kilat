@@ -24,6 +24,9 @@ type AdminService struct {
 	locations   *repo.LocationRepository
 	settings    *SettingsService
 	adminEmail  string
+	// Dipasang lewat SetTeamSources (absensi tim).
+	teamAttendance *AttendanceService
+	teamLeaves     *repo.LeaveRepository
 }
 
 // NewAdminService creates an AdminService.
@@ -86,12 +89,31 @@ func (s *AdminService) TodayStats(ctx context.Context, loc *time.Location) (*Tod
 	if err != nil {
 		return nil, err
 	}
-	// Present = checked in on time; absent = active users who never checked in.
-	absent := total - present
-	if absent < 0 {
-		absent = 0
+	// Present = checked in on time; absent = total - present, only on workdays.
+	workdays, err := s.workdays(ctx)
+	if err != nil {
+		return nil, err
 	}
+	absent := absentOn(now, workdays, total, present)
 	return &TodayStats{TotalUsers: total, Present: present, Late: late, Absent: absent}, nil
+}
+
+// workdays membaca hari kerja dari pengaturan pada setiap pemanggilan, sehingga
+// perubahan di /pengaturan langsung berlaku tanpa restart.
+func (s *AdminService) workdays(ctx context.Context) ([]time.Weekday, error) {
+	st, err := s.settings.Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return Weekdays(st.Workdays), nil
+}
+
+// absentOn menghitung "tidak hadir" untuk satu hari; hari non-kerja selalu 0.
+func absentOn(day time.Time, workdays []time.Weekday, total, present int) int {
+	if countWorkdays(day, day, workdays) == 0 {
+		return 0
+	}
+	return max(total-present, 0)
 }
 
 // UserUpdate describes an optional administrative change to a user account.
@@ -207,7 +229,7 @@ type DayReport struct {
 	Total   int
 }
 
-// Trends computes per-day attendance counts for the given period. Absent is derived as total active users minus on-time present.
+// Trends computes per-day attendance counts for the given period. Absent is derived as total active users minus on-time present, and is zero on non-workdays.
 // Trends mengikuti dashboard (registry: ScopeAll), jadi selalu memakai cakupan
 // perusahaan. Penegakan ScopeTeam hanya berlaku pada menu laporan.
 func (s *AdminService) Trends(ctx context.Context, loc *time.Location, period ReportPeriod) ([]DayTrend, error) {
@@ -234,6 +256,10 @@ func (s *AdminService) Reports(ctx context.Context, scope ReportScope, loc *time
 	if err != nil {
 		return nil, err
 	}
+	workdays, err := s.workdays(ctx)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]DayReport, 0, days)
 	for i := 0; i < days; i++ {
 		day := first.AddDate(0, 0, i)
@@ -244,10 +270,7 @@ func (s *AdminService) Reports(ctx context.Context, scope ReportScope, loc *time
 		if err != nil {
 			return nil, err
 		}
-		absent := total - present
-		if absent < 0 {
-			absent = 0
-		}
+		absent := absentOn(day, workdays, total, present)
 		out = append(out, DayReport{
 			Date:    day.Format("2006-01-02"),
 			Present: present,
@@ -286,14 +309,37 @@ type UserReport struct {
 }
 
 // UserReports aggregates attendance per user over the period (default: the
-// last 14 calendar days). Absent days = days in range minus present days.
+// last 14 calendar days). Absent days = workdays in range without a check-in.
 // Untuk scope tim, hanya bawahan supervisor yang muncul sebagai baris.
 func (s *AdminService) UserReports(ctx context.Context, scope ReportScope, loc *time.Location, period ReportPeriod) ([]UserReport, error) {
 	first, days := period.bounds(loc, 14)
 
-	rows, err := s.attendances.UserReports(ctx, first.UTC(), first.AddDate(0, 0, days).UTC(), days, scope.managerIDValue())
+	start, end := first.UTC(), first.AddDate(0, 0, days).UTC()
+	rows, err := s.attendances.UserReports(ctx, start, end, scope.managerIDValue())
 	if err != nil {
 		return nil, err
+	}
+	workdays, err := s.workdays(ctx)
+	if err != nil {
+		return nil, err
+	}
+	workingDays := countWorkdays(first, first.AddDate(0, 0, days-1), workdays)
+	checkIns, err := s.attendances.CheckInTimes(ctx, start, end, scope.managerIDValue())
+	if err != nil {
+		return nil, err
+	}
+	// Hari kerja yang terisi, per pengguna, menurut tanggal di loc (bukan UTC).
+	// Absen di hari non-kerja tidak menutup ketidakhadiran di hari kerja.
+	attended := map[string]map[string]bool{}
+	for _, c := range checkIns {
+		day := c.OccurredAt.In(loc)
+		if countWorkdays(day, day, workdays) == 0 {
+			continue
+		}
+		if attended[c.UserID] == nil {
+			attended[c.UserID] = map[string]bool{}
+		}
+		attended[c.UserID][day.Format("2006-01-02")] = true
 	}
 	out := make([]UserReport, 0, len(rows))
 	for _, r := range rows {
@@ -304,7 +350,7 @@ func (s *AdminService) UserReports(ctx context.Context, scope ReportScope, loc *
 			Department:    r.Department,
 			PresentDays:   r.PresentDays,
 			LateDays:      r.LateDays,
-			AbsentDays:    r.AbsentDays,
+			AbsentDays:    max(workingDays-len(attended[r.UserID]), 0),
 			CheckInCount:  r.CheckInCount,
 			CheckOutCount: r.CheckOutCount,
 			TotalMinutes:  r.TotalMinutes,

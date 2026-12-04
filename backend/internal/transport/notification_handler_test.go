@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"context"
 
@@ -32,6 +33,10 @@ func (f *fakeReminderService) List(context.Context, string) ([]domain.Notificati
 }
 func (f *fakeReminderService) UnreadCount(context.Context, string) (int, error) { return 0, nil }
 func (f *fakeReminderService) MarkRead(context.Context, string, string) error   { return nil }
+
+func (f *fakeReminderService) RemindNotCheckedIn(context.Context, time.Time) (int, error) {
+	return 3, nil
+}
 
 func (f *fakeReminderService) ReminderPreference(_ context.Context, userID string) (*domain.NotificationPreference, error) {
 	if p, ok := f.prefs[userID]; ok {

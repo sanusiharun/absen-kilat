@@ -46,6 +46,7 @@ const APPROVAL_META: Record<AdminAttendance["approval_status"], { label: string;
 const SOURCE_META: Record<string, { label: string; cls: string }> = {
   qr: { label: "QR", cls: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400" },
   manual: { label: "Manual", cls: "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300" },
+  checkpoint: { label: "Checkpoint", cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400" },
   app: { label: "Aplikasi", cls: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400" },
 };
 
@@ -137,6 +138,23 @@ export default function AbsensiPage() {
     setQuery({ filters: EMPTY_FILTERS, page: 0 });
   }
 
+  const [reminding, setReminding] = useState(false);
+
+  async function remindNotCheckedIn() {
+    if (!window.confirm("Kirim pengingat ke semua pengguna aktif yang belum absen masuk hari ini?")) return;
+    setReminding(true);
+    setError("");
+    setSuccess("");
+    try {
+      const d = await api<{ sent: number }>("/admin/attendance/remind", { method: "POST" });
+      setSuccess(`${d.sent} pengingat terkirim`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengirim pengingat");
+    } finally {
+      setReminding(false);
+    }
+  }
+
   function openOverride(a: AdminAttendance) {
     setOvError("");
     setOvForm({
@@ -191,7 +209,20 @@ export default function AbsensiPage() {
       )}
 
       <Card>
-        <CardHeader title="Riwayat Absensi" subtitle={`${total} catatan ditemukan`} />
+        <CardHeader
+          title="Riwayat Absensi"
+          subtitle={`${total} catatan ditemukan`}
+          right={
+            <button
+              type="button"
+              onClick={remindNotCheckedIn}
+              disabled={reminding}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {reminding ? "Mengirim..." : "Ingatkan yang belum absen"}
+            </button>
+          }
+        />
 
         {/* Filters */}
         <form

@@ -1,7 +1,8 @@
 // Badge kecil status persetujuan absen (approval_status).
 // pending → "Menunggu" (oranye), approved → "Disetujui" (hijau), rejected → "Ditolak" (merah).
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/src/components/Text';
 import { colors } from '@/src/theme';
 
 type ApprovalStatus = 'pending' | 'approved' | 'rejected';

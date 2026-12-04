@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
+import BannerCard from "@/components/banner-card";
 import { Card, ErrorBanner, Spinner, inputCls } from "@/components/ui";
 import { Select } from "@/components/fields";
 
@@ -13,6 +14,8 @@ type AppSettings = {
   absen_mode: "both" | "checkin_only";
   workdays: string[];
   photo_policy: "radius" | "always" | "off";
+  late_grace_minutes: number;
+  attendance_window_mode: "off" | "mark";
 };
 
 const DAYS: { value: string; label: string }[] = [
@@ -85,6 +88,8 @@ export default function PengaturanPage() {
           absen_mode: settings.absen_mode,
           workdays: settings.workdays,
           photo_policy: settings.photo_policy,
+          late_grace_minutes: settings.late_grace_minutes,
+          attendance_window_mode: settings.attendance_window_mode,
         }),
       });
       setSettings(d.settings);
@@ -153,6 +158,51 @@ export default function PengaturanPage() {
                 />
               </div>
             </div>
+          </Card>
+
+          {/* Jendela absensi */}
+          <Card className="p-6">
+            <h2 className="font-semibold text-slate-900 dark:text-slate-100">Jendela Absensi</h2>
+            <p className="mb-5 text-xs text-slate-500 dark:text-slate-400">
+              Berlaku untuk karyawan tanpa shift; karyawan ber-shift mengikuti jam shift.
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="s-window-mode" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  Mode Jendela
+                </label>
+                <Select
+                  id="s-window-mode"
+                  value={settings.attendance_window_mode}
+                  onChange={(e) => set("attendance_window_mode", e.target.value as AppSettings["attendance_window_mode"])}
+                >
+                  <option value="off">Off</option>
+                  <option value="mark">Mark (tandai)</option>
+                  <option value="block" disabled>Block (belum tersedia)</option>
+                </Select>
+              </div>
+              <div>
+                <label htmlFor="s-late-grace" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  Toleransi Telat (menit)
+                </label>
+                <input
+                  id="s-late-grace"
+                  type="number"
+                  required
+                  min={0}
+                  max={1439}
+                  value={Number.isNaN(settings.late_grace_minutes) ? "" : settings.late_grace_minutes}
+                  onChange={(e) => set("late_grace_minutes", e.target.valueAsNumber)}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            <ul className="mt-4 list-disc space-y-1 pl-4 text-xs text-slate-500 dark:text-slate-400">
+              <li><strong>Off</strong>: pulang sebelum Jam Selesai tidak ditandai.</li>
+              <li><strong>Mark</strong>: absen tetap diterima; pulang sebelum Jam Selesai pada hari kerja ditandai pulang awal.</li>
+              <li><strong>Block</strong> (belum tersedia): absen di luar jendela akan ditolak, dan checkpoint menjadi jalur resminya.</li>
+              <li><strong>Toleransi telat</strong>: absen masuk pada hari kerja dihitung telat setelah Jam Mulai ditambah toleransi, apa pun modenya.</li>
+            </ul>
           </Card>
 
           {/* Mode absensi */}
@@ -252,6 +302,8 @@ export default function PengaturanPage() {
           </div>
         </form>
       )}
+
+      <BannerCard />
     </AdminShell>
   );
 }

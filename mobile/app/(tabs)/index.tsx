@@ -7,15 +7,17 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/src/components/Text';
 import { ApiError } from '@/src/api/client';
 import {
   attendanceApi,
   Attendance,
+  Banner,
+  bannerApi,
   TodayState,
   AbsenLocation,
   locationApi,
@@ -60,6 +62,7 @@ export default function HomeScreen() {
   const { profile } = useProfile();
   const settings = usePublicSettings();
   const [today, setToday] = useState<TodayState | null>(null);
+  const [banners, setBanners] = useState<Banner[]>([]);
   const [shift, setShift] = useState<TodayShift | null | 'unavailable' | undefined>(undefined);
   const [shiftState, setShiftState] = useState<TodayShiftState | null>(null);
   const shiftRequest = useRef(0);
@@ -75,6 +78,11 @@ export default function HomeScreen() {
 
   const load = useCallback(async () => {
     const request = ++shiftRequest.current;
+    // Pengumuman hanya pelengkap: kegagalan tidak boleh mengganggu absensi.
+    void bannerApi
+      .list()
+      .then((data) => setBanners(data.banners))
+      .catch(() => undefined);
     try {
       const todayState = await attendanceApi.today();
       setToday(todayState);
@@ -228,6 +236,13 @@ export default function HomeScreen() {
           <Avatar size={46} />
         </View>
 
+        {banners.map((b) => (
+          <View key={b.id} style={styles.card}>
+            <Text style={styles.cardTitle}>{b.title}</Text>
+            <Text style={styles.statusLabel}>{b.body}</Text>
+          </View>
+        ))}
+
         {shift !== undefined && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Shift Hari Ini</Text>
@@ -354,6 +369,21 @@ export default function HomeScreen() {
             <Text style={styles.quickSub}>Kelola akun</Text>
           </Pressable>
         </View>
+
+        <Pressable
+          style={[styles.card, styles.statusRow]}
+          onPress={() => router.push('/checkpoint')}
+          accessibilityRole="button"
+        >
+          <View style={[styles.statusIcon, { backgroundColor: colors.primarySoft }]}>
+            <Ionicons name="time-outline" size={22} color={colors.primary} />
+          </View>
+          <View style={styles.statusInfo}>
+            <Text style={styles.cardTitle}>Lupa Absen / Checkpoint</Text>
+            <Text style={styles.quickSub}>Ajukan koreksi dan lihat status</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+        </Pressable>
 
         {/* Strip mingguan */}
         <View style={styles.card}>

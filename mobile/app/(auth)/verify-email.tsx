@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/src/components/Text';
 import { authApi } from '@/src/api/endpoints';
 import { AuthScreen, Button, ErrorText, Field } from '@/src/components/AuthForm';
 import { colors, spacing } from '@/src/theme';
@@ -56,5 +57,5 @@ export default function VerifyEmailScreen() {
 }
 
 const styles = StyleSheet.create({
-  skip: { color: colors.textMuted, fontWeight: '600', fontSize: 14 },
+  skip: { color: colors.textMuted, fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 14 },
 });

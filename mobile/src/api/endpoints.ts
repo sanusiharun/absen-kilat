@@ -155,6 +155,17 @@ export const notificationApi = {
   markAllRead: () => api.post<{ ok: boolean }>('/notifications/read-all'),
 };
 
+// Pengumuman / berita perusahaan (GET /banners): hanya yang aktif, terbaru dulu.
+export interface Banner {
+  id: string;
+  title: string;
+  body: string;
+}
+
+export const bannerApi = {
+  list: () => api.get<{ banners: Banner[] }>('/banners'),
+};
+
 // Modul Cuti (leave management).
 export interface LeaveType {
   code: string;
@@ -190,4 +201,22 @@ export const leaveApi = {
     extra_days?: number;
   }) => api.post<{ leave: Leave }>('/leave', body),
   cancel: (id: string) => api.post<{ leave: Leave }>(`/leave/${id}/cancel`),
+};
+
+// Checkpoint / lupa absen (regularisasi).
+export interface Checkpoint {
+  id: string;
+  date: string;
+  check_in_at?: string;
+  check_out_at?: string;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  rejection_reason?: string;
+  created_at: string;
+}
+
+export const checkpointApi = {
+  list: () => api.get<{ checkpoints: Checkpoint[] }>('/me/checkpoints'),
+  submit: (body: { date: string; check_in_at: string; check_out_at: string; reason: string }) =>
+    api.post<{ checkpoint: Checkpoint }>('/me/checkpoints', body),
 };

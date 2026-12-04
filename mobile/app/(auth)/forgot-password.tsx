@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/src/components/Text';
 import { authApi } from '@/src/api/endpoints';
 import { AuthScreen, Button, ErrorText, Field } from '@/src/components/AuthForm';
 import { colors, spacing } from '@/src/theme';
@@ -69,5 +70,5 @@ export default function ForgotPasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  backLink: { color: colors.primary, fontWeight: '600', fontSize: 14 },
+  backLink: { color: colors.primary, fontFamily: 'PlusJakartaSans_600SemiBold', fontSize: 14 },
 });

@@ -20,6 +20,8 @@ Sumber: main `c85edc9a96c637037f16e838592a6016902670c9`.
   `admin_service.go:772` mewajibkan `reason` (422 bila kosong).
 - Approval queue: `GET /admin/approvals`, `POST /admin/approvals/{id}` (`admin_handler.go:79-81`),
   scope supervisor = tim sendiri (`admin_service.go:537`).
+- Admin "Tim Saya" (`admin/app/tim/page.tsx`, #34): membaca `GET /admin/team/attendance`; menu tampil
+  bila pengguna punya izin `approval.view`; tab dan tanggal disimpan di URL.
 
 ### Aturan bisnis (observed)
 1. Satu check-in & satu check-out per hari: `ErrAlreadyCheckedIn` / `ErrAlreadyCheckedOut`
@@ -27,8 +29,14 @@ Sumber: main `c85edc9a96c637037f16e838592a6016902670c9`.
 2. Di luar radius **tidak ditolak**: foto jadi wajib dan record masuk `approval_status='pending'`
    (`attendance_service.go:74-77`, `ErrPhotoRequired:23`, `approvalFor():184`).
 3. Auto-approve hanya bila: di dalam radius **dan** lokasi bukan `field` **dan** foto ada (`:185`).
-4. Status telat dihitung dari `cutoffHour:00` lokal, **bukan** dari setting `work_start`
-   (`attendance_service.go:56,228-234`) → jam kerja di `/pengaturan` belum mengikat.
+4. Tanpa shift yang berlaku, telat = check-in sesudah `work_start` + `late_grace_minutes`
+   (default 10) pada hari di `workdays`; di luar `workdays` tidak pernah telat. Bila `work_start`
+   kosong, dipakai `cutoffHour:00` lokal (`statusFor`). Absen QR belum memakai aturan ini.
+   `early_leave` (turunan, dihitung saat dibaca): dengan shift berlaku mengikuti jam shift; tanpa
+   shift, check-out sebelum `work_end` pada hari di `workdays`, kecuali setting
+   `attendance_window_mode=off` (default `mark`). Mode `block` belum diterapkan (#25).
+   `attendance_window_mode` (`off`|`mark`) dan `late_grace_minutes` (0–1439) diubah lewat
+   `PUT /admin/settings` atau `/pengaturan`.
 5. Device & IP **dicatat**, bukan ditegakkan (`AttendanceInput.Device/IPAddress:38-39`,
    `migrations/004_device_ip.sql`).
 6. `source` = `app` | `qr` | `manual` (`domain/models.go`), QR publik punya rate limit

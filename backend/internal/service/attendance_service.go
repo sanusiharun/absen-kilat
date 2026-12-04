@@ -3,7 +3,9 @@ package service
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/sanusi/absen-kilat/backend/internal/domain"
@@ -250,9 +252,6 @@ func (s *AttendanceService) Today(ctx context.Context, userID string, now time.T
 // decorateEarlyLeave mengisi flag turunan EarlyLeave untuk record check_out yang
 // dibaca dari DB (DB tidak menyimpan 'early_leave', lihat catatan di domain).
 func (s *AttendanceService) decorateEarlyLeave(ctx context.Context, userID string, list []domain.Attendance, loc *time.Location) {
-	if s.shifts == nil || len(list) == 0 {
-		return
-	}
 	for i := range list {
 		if list[i].Type != domain.AttendanceCheckOut {
 			continue
@@ -470,11 +469,11 @@ func (s *AttendanceService) checkInStatus(ctx context.Context, userID string, no
 	}
 	sh := s.shiftForDate(ctx, userID, local)
 	if sh == nil {
-		return s.statusFor(now, loc)
+		return s.statusFor(ctx, now, loc)
 	}
 	start, ok := clockOnDate(local, sh.StartTime)
 	if !ok {
-		return s.statusFor(now, loc)
+		return s.statusFor(ctx, now, loc)
 	}
 	if local.After(start.Add(time.Duration(sh.GraceMinutes) * time.Minute)) {
 		return domain.StatusLate
@@ -488,8 +487,8 @@ func (s *AttendanceService) checkInStatus(ctx context.Context, userID string, no
 // 'early_leave' akan gagal di DB nyata.
 //
 // Tanpa penugasan shift — atau bila shift tidak dapat dipakai (nonaktif,
-// penugasan ganda, atau data shift tidak terbaca) — fungsi ini mengembalikan
-// false, yaitu perilaku lama dipertahankan.
+// penugasan ganda, atau data shift tidak terbaca) — berlaku jam kantor
+// (earlyLeaveByWorkEnd).
 //
 // live membedakan konteks pemanggilan (lihat resolveCrossingSession): true
 // saat CheckOut() menghitung EarlyLeave SEBELUM baris disimpan; false saat
@@ -504,15 +503,34 @@ func (s *AttendanceService) isEarlyLeave(ctx context.Context, userID string, now
 		threshold := sess.end.Add(-time.Duration(sess.shift.GraceMinutes) * time.Minute)
 		return local.Before(threshold)
 	}
-	sh := s.shiftForDate(ctx, userID, local)
+	sh := s.shiftOnDate(ctx, userID, local)
 	if sh == nil {
-		return false
+		return s.earlyLeaveByWorkEnd(ctx, local)
+	}
+	if sh.CrossesMidnight {
+		return false // di luar sesi yang berlaku: jam kantor tidak dipakai
 	}
 	end, ok := clockOnDate(local, sh.EndTime)
 	if !ok {
 		return false
 	}
 	return local.Before(end)
+}
+
+// earlyLeaveByWorkEnd menandai check-out tanpa shift yang berlaku sebelum
+// settings.work_end pada hari di workdays, kecuali attendance_window_mode=off.
+// Nilai mode lain (termasuk block, yang belum diterapkan) berlaku sebagai mark.
+// Tanpa settings yang bisa dibaca, tidak ada penanda.
+func (s *AttendanceService) earlyLeaveByWorkEnd(ctx context.Context, local time.Time) bool {
+	if s.settings == nil {
+		return false
+	}
+	st, err := s.settings.Get(ctx)
+	if err != nil || st.AttendanceWindowMode == AttendanceWindowOff || !isWorkday(st.Workdays, local) {
+		return false
+	}
+	end, ok := clockOnDate(local, st.WorkEnd)
+	return ok && local.Before(end)
 }
 
 // ShiftToday returns the current schedule read model. Unlike attendance
@@ -1057,15 +1075,54 @@ func clockOnDate(day time.Time, hhmm string) (time.Time, bool) {
 	return time.Date(day.Year(), day.Month(), day.Day(), t.Hour(), t.Minute(), 0, 0, day.Location()), true
 }
 
-// statusFor derives on_time/late for a check-in from the legacy CUTOFF_HOUR:
-// at or before cutoffHour:00 (local) is on time; anything after is late.
-func (s *AttendanceService) statusFor(now time.Time, loc *time.Location) domain.AttendanceStatus {
+// statusFor derives on_time/late for a check-in without a usable shift. With
+// work_start configured, a check-in is late only on a workday and only after
+// work_start + late_grace_minutes. Settings are read on every call so changes
+// apply without a restart. Without them (no provider, read error, work_start
+// empty or invalid) the legacy CUTOFF_HOUR rule applies: at or before
+// cutoffHour:00 (local) is on time.
+func (s *AttendanceService) statusFor(ctx context.Context, now time.Time, loc *time.Location) domain.AttendanceStatus {
 	local := now.In(loc)
 	cutoff := time.Date(local.Year(), local.Month(), local.Day(), s.cutoffHour, 0, 0, 0, loc)
+	if s.settings != nil {
+		if st, err := s.settings.Get(ctx); err == nil && st.WorkStartSet {
+			if start, ok := clockOnDate(local, st.WorkStart); ok {
+				if !isWorkday(st.Workdays, local) {
+					return domain.StatusOnTime
+				}
+				cutoff = start.Add(time.Duration(st.LateGraceMinutes) * time.Minute)
+			}
+		}
+	}
 	if local.After(cutoff) {
 		return domain.StatusLate
 	}
 	return domain.StatusOnTime
+}
+
+// scheduledStart mengembalikan jadwal masuk pegawai pada tanggal lokal `day`
+// dengan urutan yang sama seperti checkInStatus: shift yang berlaku, lalu
+// work_start pada hari kerja. ok=false bila tidak ada jadwal (hari non-kerja,
+// atau work_start kosong/tidak valid/tidak terbaca).
+func (s *AttendanceService) scheduledStart(ctx context.Context, userID string, day time.Time) (time.Time, bool) {
+	if sh := s.shiftOnDate(ctx, userID, day); sh != nil {
+		if start, ok := clockOnDate(day, sh.StartTime); ok {
+			return start, true
+		}
+	}
+	if s.settings == nil {
+		return time.Time{}, false
+	}
+	st, err := s.settings.Get(ctx)
+	if err != nil || !st.WorkStartSet || !isWorkday(st.Workdays, day) {
+		return time.Time{}, false
+	}
+	return clockOnDate(day, st.WorkStart)
+}
+
+// isWorkday melaporkan apakah tanggal lokal `day` ada di daftar "mon".."sun".
+func isWorkday(workdays []string, day time.Time) bool {
+	return slices.Contains(workdays, strings.ToLower(day.Weekday().String()[:3]))
 }
 
 // resolveNow returns the provided time (or time.Now) and location.

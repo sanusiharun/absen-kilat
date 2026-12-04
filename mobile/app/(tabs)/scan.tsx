@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/src/components/Text';
 import { colors, spacing } from '@/src/theme';
 
 // Tab "Scan" hanya sebagai pintasan cepat — tombol tab sudah diarahkan ke
@@ -19,7 +20,7 @@ export default function ScanScreen() {
         Mulai absen masuk atau keluar dengan foto wajah. Pastikan wajah berada di dalam bingkai
         dan izinkan akses lokasi.
       </Text>
-      <Pressable style={styles.button} onPress={() => router.push('/checkin')}>
+      <Pressable style={styles.button} onPress={() => router.push({ pathname: '/checkin', params: { ask_location: '1' } })}>
         <Text style={styles.buttonText}>Mulai Absen</Text>
       </Pressable>
     </View>

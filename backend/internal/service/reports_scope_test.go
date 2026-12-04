@@ -32,6 +32,7 @@ type scopeFixture struct {
 func newScopeFixture(t *testing.T) *scopeFixture {
 	t.Helper()
 	svc, ur, ar := newAdminTestEnv(t)
+	everyDayWorks(t, svc)
 	sup := addUser(t, ur, "sup@test.dev", domain.RoleSupervisor)
 	sup2 := addUser(t, ur, "sup2@test.dev", domain.RoleSupervisor)
 	m1 := addTeamMember(t, ur, sup, "m1@test.dev")

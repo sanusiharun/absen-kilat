@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/src/components/Text';
 import { useUnreadCount } from '@/src/hooks/useUnreadCount';
 import { colors } from '@/src/theme';
 
@@ -11,7 +12,7 @@ function ScanTabButton() {
   return (
     <Pressable
       style={styles.scanWrap}
-      onPress={() => router.push('/checkin')}
+      onPress={() => router.push({ pathname: '/checkin', params: { ask_location: '1' } })}
       accessibilityLabel="Absen sekarang"
       accessibilityRole="button"
     >
@@ -41,7 +42,7 @@ export default function TabsLayout() {
           paddingBottom: insets.bottom,
           paddingTop: 5,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 11, fontFamily: 'PlusJakartaSans_600SemiBold', fontWeight: 'normal' },
       }}
     >
       <Tabs.Screen
@@ -76,7 +77,8 @@ export default function TabsLayout() {
             backgroundColor: colors.danger,
             color: '#FFFFFF',
             fontSize: 10,
-            fontWeight: '700',
+            fontFamily: 'PlusJakartaSans_700Bold',
+            fontWeight: 'normal',
           },
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="notifications" size={size} color={color} />

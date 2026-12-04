@@ -282,3 +282,27 @@ func TestApprovalPolicy_CheckOutSharesPolicy(t *testing.T) {
 		t.Fatalf("records = %d, want 2", len(list))
 	}
 }
+
+func TestGeofence_InsideFartherLargerRadius(t *testing.T) {
+	ctx := context.Background()
+	svc, lr, _ := newPolicyEnv(t)
+	// Point is ~222m from the small site (outside its 100m) and ~890m from
+	// the wide one (inside its 1000m).
+	addLocation(t, lr, "Kecil", "client", 0, 0.002, 100)
+	wide := addLocation(t, lr, "Luas", "office", 0, 0.008, 1000)
+
+	lat, lng := 0.0, 0.0
+	att, err := svc.CheckIn(ctx, AttendanceInput{
+		UserID: "u1", Type: domain.AttendanceCheckIn,
+		Latitude: &lat, Longitude: &lng, PhotoPath: "uploads/a.jpg",
+	})
+	if err != nil {
+		t.Fatalf("CheckIn: %v", err)
+	}
+	if att.LocationID != wide.ID {
+		t.Fatalf("location_id = %q, want %q (the one containing the point)", att.LocationID, wide.ID)
+	}
+	if att.ApprovalStatus != domain.ApprovalApproved {
+		t.Fatalf("approval = %q, want approved", att.ApprovalStatus)
+	}
+}

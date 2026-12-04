@@ -53,6 +53,7 @@ var routes = []RouteRule{
 	{"GET", "/my/shift/today", Permission("absensi", ActionView)},
 	{"GET", "/admin/attendance", Permission("absensi", ActionView)},
 	{"PATCH", "/admin/attendance/{id}", Permission("absensi", ActionOverride)},
+	{"POST", "/admin/attendance/remind", Permission("absensi", ActionOverride)},
 
 	// Laporan
 	{"GET", "/admin/reports", Permission("laporan", ActionView)},
@@ -67,10 +68,22 @@ var routes = []RouteRule{
 	{"GET", "/admin/settings", Permission("pengaturan", ActionView)},
 	{"PUT", "/admin/settings", Permission("pengaturan", ActionUpdate)},
 
+	// Pengumuman / berita (issue #11): memakai permission Pengaturan, tanpa
+	// permission atau grant role baru.
+	{"GET", "/admin/banners", Permission("pengaturan", ActionView)},
+	{"POST", "/admin/banners", Permission("pengaturan", ActionUpdate)},
+	{"PATCH", "/admin/banners/{id}", Permission("pengaturan", ActionUpdate)},
+	{"DELETE", "/admin/banners/{id}", Permission("pengaturan", ActionUpdate)},
+
 	// Approval (team queue + decisions)
 	{"GET", "/admin/team", Permission("approval", ActionView)},
+	{"GET", "/admin/team/attendance", Permission("approval", ActionView)},
 	{"GET", "/admin/approvals", Permission("approval", ActionView)},
 	{"POST", "/admin/approvals/{id}", Permission("approval", ActionApprove)},
+
+	// Checkpoint (lupa absen): memakai izin menu approval yang sudah ada.
+	{"GET", "/admin/checkpoints", Permission("approval", ActionView)},
+	{"POST", "/admin/checkpoints/{id}", Permission("approval", ActionApprove)},
 
 	// Cuti (admin)
 	{"GET", "/admin/leave", Permission("cuti", ActionView)},
