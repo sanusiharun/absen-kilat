@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/src/components/Text';
 import { authApi } from '@/src/api/endpoints';
 import { saveTokens } from '@/src/api/tokenStorage';
 import { AuthScreen, Button, ErrorText, Field } from '@/src/components/AuthForm';
@@ -122,5 +123,5 @@ const styles = StyleSheet.create({
   termsText: { flex: 1, fontSize: 13, color: colors.textMuted, lineHeight: 18 },
   termsLink: { color: colors.primary, fontWeight: '700' },
   footer: { textAlign: 'center', fontSize: 14, color: colors.textMuted, marginTop: spacing.sm },
-  footerLink: { color: colors.primary, fontWeight: '700' },
+  footerLink: { color: colors.primary, fontFamily: 'PlusJakartaSans_700Bold' },
 });

@@ -1,5 +1,6 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/src/components/Text';
 import { mediaURL } from '@/src/api/config';
 import { useProfile } from '@/src/hooks/useProfile';
 import { colors } from '@/src/theme';

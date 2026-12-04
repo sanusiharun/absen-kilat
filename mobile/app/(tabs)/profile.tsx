@@ -9,12 +9,11 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text, TextInput } from '@/src/components/Text';
 import { attendanceApi, profileApi, reminderApi, settingsApi } from '@/src/api/endpoints';
 import { clearTokens } from '@/src/api/tokenStorage';
 import { Button, ErrorText } from '@/src/components/AuthForm';
