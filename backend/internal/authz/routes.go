@@ -69,6 +69,7 @@ var routes = []RouteRule{
 
 	// Approval (team queue + decisions)
 	{"GET", "/admin/team", Permission("approval", ActionView)},
+	{"GET", "/admin/team/attendance", Permission("approval", ActionView)},
 	{"GET", "/admin/approvals", Permission("approval", ActionView)},
 	{"POST", "/admin/approvals/{id}", Permission("approval", ActionApprove)},
 

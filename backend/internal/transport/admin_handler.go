@@ -26,6 +26,7 @@ type adminService interface {
 	ExportAttendance(ctx context.Context, scope service.ReportScope, loc *time.Location, from, to string) ([]service.ExportRow, error)
 	SummaryReports(ctx context.Context, scope service.ReportScope, loc *time.Location, from, to string) (*service.ReportSummary, error)
 	Locations(ctx context.Context, limit int) ([]domain.LocationStat, error)
+	TeamAttendance(ctx context.Context, scope service.ReportScope, loc *time.Location, date, status string) ([]service.TeamAttendanceRow, error)
 	ListAttendances(ctx context.Context, scope service.ReportScope, f service.AttendanceFilter) ([]service.AdminAttendance, int, error)
 	CreateUser(ctx context.Context, in service.CreateUserInput) (*domain.User, error)
 	Devices(ctx context.Context) ([]domain.DeviceStat, error)
@@ -82,6 +83,7 @@ func (h *AdminHandler) RegisterRoutes(r chi.Router) {
 // RequireRole(supervisor, super_admin, hr).
 func (h *AdminHandler) RegisterApprovalRoutes(r chi.Router) {
 	r.Get("/admin/team", h.team)
+	r.Get("/admin/team/attendance", h.teamAttendance)
 	r.Get("/admin/approvals", h.approvals)
 	r.Post("/admin/approvals/{id}", h.decideApproval)
 }

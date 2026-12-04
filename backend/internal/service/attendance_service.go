@@ -1071,8 +1071,7 @@ func (s *AttendanceService) statusFor(ctx context.Context, now time.Time, loc *t
 	if s.settings != nil {
 		if st, err := s.settings.Get(ctx); err == nil && st.WorkStartSet {
 			if start, ok := clockOnDate(local, st.WorkStart); ok {
-				day := strings.ToLower(local.Weekday().String()[:3]) // "mon".."sun"
-				if !slices.Contains(st.Workdays, day) {
+				if !isWorkday(st.Workdays, local) {
 					return domain.StatusOnTime
 				}
 				cutoff = start.Add(time.Duration(st.LateGraceMinutes) * time.Minute)
@@ -1083,6 +1082,31 @@ func (s *AttendanceService) statusFor(ctx context.Context, now time.Time, loc *t
 		return domain.StatusLate
 	}
 	return domain.StatusOnTime
+}
+
+// scheduledStart mengembalikan jadwal masuk pegawai pada tanggal lokal `day`
+// dengan urutan yang sama seperti checkInStatus: shift yang berlaku, lalu
+// work_start pada hari kerja. ok=false bila tidak ada jadwal (hari non-kerja,
+// atau work_start kosong/tidak valid/tidak terbaca).
+func (s *AttendanceService) scheduledStart(ctx context.Context, userID string, day time.Time) (time.Time, bool) {
+	if sh := s.shiftOnDate(ctx, userID, day); sh != nil {
+		if start, ok := clockOnDate(day, sh.StartTime); ok {
+			return start, true
+		}
+	}
+	if s.settings == nil {
+		return time.Time{}, false
+	}
+	st, err := s.settings.Get(ctx)
+	if err != nil || !st.WorkStartSet || !isWorkday(st.Workdays, day) {
+		return time.Time{}, false
+	}
+	return clockOnDate(day, st.WorkStart)
+}
+
+// isWorkday melaporkan apakah tanggal lokal `day` ada di daftar "mon".."sun".
+func isWorkday(workdays []string, day time.Time) bool {
+	return slices.Contains(workdays, strings.ToLower(day.Weekday().String()[:3]))
 }
 
 // resolveNow returns the provided time (or time.Now) and location.

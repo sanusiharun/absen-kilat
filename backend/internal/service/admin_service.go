@@ -24,6 +24,9 @@ type AdminService struct {
 	locations   *repo.LocationRepository
 	settings    *SettingsService
 	adminEmail  string
+	// Dipasang lewat SetTeamSources (absensi tim).
+	teamAttendance *AttendanceService
+	teamLeaves     *repo.LeaveRepository
 }
 
 // NewAdminService creates an AdminService.

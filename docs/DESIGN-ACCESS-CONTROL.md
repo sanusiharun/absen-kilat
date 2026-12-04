@@ -53,7 +53,7 @@ Seed awal (idempoten, sekali): `super_admin` 26 izin · `hr` 24 · `supervisor` 
 | Cuti | `cuti` | `/admin/leave*` |
 | Lembur | `lembur` | `/admin/overtime*` |
 | Proyek & Mitra | `proyek` | `/admin/partners*`, `/admin/projects*`, `/admin/assignments*` |
-| Approval | `approval` | `/admin/team`, `/admin/approvals*` |
+| Approval | `approval` | `/admin/team`, `/admin/team/attendance`, `/admin/approvals*` |
 | Pengaturan | `pengaturan` | `GET/PUT /admin/settings` |
 | Profil | `akun-admin` | halaman profil (tidak punya endpoint admin) |
 
