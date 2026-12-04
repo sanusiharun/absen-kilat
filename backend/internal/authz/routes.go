@@ -60,6 +60,12 @@ var routes = []RouteRule{
 	{"GET", "/admin/reports/users", Permission("laporan", ActionView)},
 	{"GET", "/admin/reports/export", Permission("laporan", ActionExport)},
 	{"GET", "/admin/reports/summary", Permission("laporan", ActionView)},
+	{"GET", "/admin/reports/leave", Permission("laporan", ActionView)},
+	{"GET", "/admin/reports/leave/export", Permission("laporan", ActionExport)},
+	{"GET", "/admin/reports/overtime", Permission("laporan", ActionView)},
+	{"GET", "/admin/reports/overtime/export", Permission("laporan", ActionExport)},
+	{"GET", "/admin/reports/users/{id}", Permission("laporan", ActionView)},
+	{"GET", "/admin/reports/users/{id}/export", Permission("laporan", ActionExport)},
 
 	// Device
 	{"GET", "/admin/devices", Permission("device", ActionView)},

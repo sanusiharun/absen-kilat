@@ -10,7 +10,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api, apiResponse } from "@/lib/api";
+import { api } from "@/lib/api";
+import { EXPORT_FORMATS, downloadReport, type ExportFormat } from "@/lib/download-report";
 import { Section, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Card, CardHeader, Empty, ErrorBanner, LegendRow, Pill } from "@/components/ui";
@@ -35,12 +36,6 @@ type UserReport = {
   total_hours: number;
   last_check_in?: string;
 };
-
-const EXPORT_FORMATS = {
-  csv: { label: "CSV", mime: "text/csv" },
-  xlsx: { label: "Excel", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
-} as const;
-type ExportFormat = keyof typeof EXPORT_FORMATS;
 
 const BLUE = "#3b82f6";
 const ORANGE = "#f59e0b";
@@ -116,26 +111,12 @@ export default function LaporanPage() {
 
   async function exportReport(format: ExportFormat) {
     if (!canDownload || exporting || !from || !to) return;
-    const { label, mime } = EXPORT_FORMATS[format];
+    const { label } = EXPORT_FORMATS[format];
     setExporting(format);
     setExportError("");
     try {
       const query = new URLSearchParams({ from, to, format });
-      const response = await apiResponse(`/admin/reports/export?${query}`, {
-        headers: { Accept: mime },
-      });
-      if (response.headers.get("content-type")?.split(";")[0] !== mime) {
-        throw new Error(`Respons ekspor bukan berkas ${label}.`);
-      }
-
-      const url = URL.createObjectURL(await response.blob());
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `absen-${from}_${to}.${format}`;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await downloadReport(`/admin/reports/export?${query}`, format, `absen-${from}_${to}`);
     } catch (err) {
       setExportError(err instanceof Error ? err.message : `Gagal mengunduh ${label}.`);
     } finally {

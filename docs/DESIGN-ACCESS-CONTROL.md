@@ -47,7 +47,7 @@ Seed awal (idempoten, sekali): `super_admin` 26 izin · `hr` 24 · `supervisor` 
 | Dashboard | `dashboard` | `GET /admin/stats`, `GET /admin/trends`, `GET /admin/locations/breakdown` |
 | Pengguna | `pengguna` | `GET/POST /admin/users`, `PATCH /admin/users/{id}`, `GET/PATCH /admin/users/{id}/permissions` |
 | Absensi | `absensi` | `GET /admin/attendance`, `PATCH /admin/attendance/{id}` |
-| Laporan | `laporan` | `GET /admin/reports`, `GET /admin/reports/users`, `GET /admin/reports/export`, `GET /admin/reports/summary` |
+| Laporan | `laporan` | `GET /admin/reports`, `GET /admin/reports/users`, `GET /admin/reports/export`, `GET /admin/reports/summary`, `GET /admin/reports/leave[/export]`, `GET /admin/reports/overtime[/export]`, `GET /admin/reports/users/{id}[/export]` (enam terakhir juga menerima supervisor yang diberi izin, dibatasi ke timnya) |
 | Lokasi | `lokasi` | `/admin/locations*`, `/admin/qr*` |
 | Device | `device` | `GET /admin/devices` |
 | Cuti | `cuti` | `/admin/leave*` |

@@ -11,6 +11,7 @@ import { api, mediaURL } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Avatar, Card, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
+import { useCanViewReports } from "@/components/range-report";
 import { formatTimeOnly } from "@/lib/format";
 
 type Status = "absent" | "late" | "in" | "out" | "leave";
@@ -75,6 +76,7 @@ function Delta({ row }: { row: Row }) {
 }
 
 function TeamView() {
+  const canViewReports = useCanViewReports();
   const params = useSearchParams();
   const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD lokal
   const date = params.get("date") || today;
@@ -215,6 +217,11 @@ function TeamView() {
                             {pending && (
                               <Link href="/approval" className={linkCls}>
                                 Tinjau approval
+                              </Link>
+                            )}
+                            {canViewReports && (
+                              <Link href={`/laporan/pegawai/${r.user.id}`} className={linkCls}>
+                                Ringkasan
                               </Link>
                             )}
                             {photo && (

@@ -161,6 +161,8 @@ func main() {
 	profileHandler := transport.NewProfileHandler(profileSvc, photoStore, authSvc)
 	notificationHandler := transport.NewNotificationHandler(notificationSvc)
 	adminHandler := transport.NewAdminHandler(adminSvc)
+	reportHandler := transport.NewReportHandler(service.NewEmployeeReportService(
+		repo.NewReportRepository(pool), userRepo, attendanceRepo, shiftRepo))
 	qrHandler := transport.NewQrHandler(qrSvc, photoStore)
 	appInfoHandler := transport.NewAppInfoHandler(appSvc)
 	geocodeHandler := transport.NewGeocodeHandler(geocodeSvc)
@@ -238,6 +240,8 @@ func main() {
 				adminHandler.RegisterApprovalRoutes(r)
 				overtimeHandler.RegisterAdminRoutes(r)
 				checkpointHandler.RegisterAdminRoutes(r)
+				// Laporan cuti/lembur/pegawai: supervisor dibatasi ke timnya.
+				reportHandler.RegisterRoutes(r)
 			})
 		})
 	})

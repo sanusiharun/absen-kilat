@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { UnauthorizedError, api, getToken, redirectToLogin } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
-import { groupAttendance, groupSchedule } from "@/lib/nav-group";
+import { groupAttendance, groupReports, groupSchedule } from "@/lib/nav-group";
 import { Icon, type IconName } from "@/components/icons";
 import { Avatar } from "@/components/ui";
 
@@ -158,7 +158,7 @@ export default function AdminShell({
   const navBottom = visibleMenus.filter((m) => BOTTOM_MENU_KEYS.includes(m.key)).map(toNavItem);
 
   const isActive = (href: string) =>
-    href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+    href === "/dashboard" || href === "/laporan" ? pathname === href : pathname.startsWith(href);
 
   const navLink = (item: NavItem) => {
     const active = isActive(item.href);
@@ -189,7 +189,7 @@ export default function AdminShell({
               : "font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
           }`}
         >
-          <Icon name={label === "Absensi" ? "calendar-check" : "clock"} className="h-[18px] w-[18px]" />
+          <Icon name={label === "Absensi" ? "calendar-check" : label === "Laporan" ? "chart-bar" : "clock"} className="h-[18px] w-[18px]" />
           <span className="flex-1">{label}</span>
           <Icon name="chevron-down" className="h-4 w-4 transition-transform group-open:rotate-180" />
         </summary>
@@ -239,7 +239,7 @@ export default function AdminShell({
         <div className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
           Menu Utama
         </div>
-        {groupSchedule(groupAttendance(navItems)).map((entry) =>
+        {groupReports(groupSchedule(groupAttendance(navItems))).map((entry) =>
           "group" in entry ? navGroup(entry.group, entry.children) : navLink(entry.item),
         )}
 
