@@ -28,7 +28,7 @@ Klaim "verifikasi live di VPS" pada komentar tiket lama berasal dari komentar, b
 
 ## Catatan / gap
 1. **Akses efektif user lain**: #50 meminta halaman "kenapa user boleh". Bukti di main: `GET/PATCH /admin/users/{id}/permissions` + badge "override allow|deny / dari role" di UI (commit `3100645`). Apakah penjelasan asal tiap izin lengkap (role vs allow vs deny) di UI: dari pesan commit ya; tidak saya uji di browser → TIDAK DIKETAHUI.
-2. **Angka seed usang**: DESIGN-ACCESS-CONTROL.md menyebut seed `super_admin 26 · hr 24 · supervisor 9 · employee 2`. Sejak itu ditambah permission akses/shift/roster/checkpoint, jadi angka kemungkinan sudah berbeda. Perlu dicek ulang dari `DefaultRoleTemplates()` lalu diperbarui (dokumen kecil, risiko rendah).
+2. **Angka seed usang**: DESIGN-ACCESS-CONTROL.md menyebut seed `super_admin 26 · hr 24 · supervisor 9 · employee 2`. Sejak itu ditambah permission akses/shift/roster, jadi angka kemungkinan sudah berbeda. Perlu dicek ulang dari `DefaultRoleTemplates()` lalu diperbarui (dokumen kecil, risiko rendah).
 3. **Seed hanya sekali**: permission baru tidak otomatis masuk role yang sudah ada (butuh migrasi grant, seperti 013/019/020). Risiko berulang tiap menu baru; pola migrasi grant sudah ada, tapi belum ada tes yang menjamin menu baru punya grant.
 4. **Audit perubahan akses**: `permission_audit` tertulis (`repo/access_repo.go`), tapi tidak ada endpoint/halaman baca. #53 meminta tampil di menu Maintenance; menu Maintenance TIDAK ADA di `admin/app`.
 5. **Scope data per user** (`all|team|self`) masih turunan role (lihat dokumen desain "Batasan saat ini").

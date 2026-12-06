@@ -15,7 +15,7 @@ Basis: `origin/main` @ `556debc`; `docs/DESIGN-ACCESS-CONTROL.md`.
 - Tidak ada UI baca `permission_audit`.
 
 ## Dampak ke RBAC
-- Kolom/`CHECK` role di `users` (migrasi 003) dan pengecekan `RequireRole` di route grup admin mengasumsikan 4 role tetap; role kustom menyentuh keduanya.
+- Kolom role di `users` (batasan nilai role: perlu dicek di migrasi 006 dan sesudahnya; migrasi 003 hanya menunjukkan versi awal) dan pengecekan `RequireRole` di route grup admin mengasumsikan 4 role tetap; role kustom menyentuh keduanya.
 - Resolver (`authz/resolver.go`) bisa tetap: template per role → union beberapa role. Perlu aturan gabung bila satu user punya >1 role (deny menang tetap).
 - Guardrail owner-terkunci dan guard pemberian role (PR #70) harus dihitung ulang untuk role kustom.
 - Scope `team|self|all` per user/role memerlukan perubahan query service (laporan, absensi, shift) — bukan hanya data konfigurasi.
