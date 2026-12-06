@@ -99,6 +99,30 @@ func TestCapabilities_Contract(t *testing.T) {
 	}
 }
 
+// TestCapabilities_OldClientIgnoresAddedFields proves clients decoding only
+// the existing envelope and fields can continue to read the additive payload.
+func TestCapabilities_OldClientIgnoresAddedFields(t *testing.T) {
+	h := NewCapabilitiesHandler(
+		stubResolver{set: authz.Set{"menu.dashboard.view": true}},
+		stubUserFetcher{user: &domain.User{ID: "u1", Role: domain.RoleEmployee, IsActive: true}},
+		stubFlagLister{flags: []domain.FeatureFlag{{Key: "beta", Enabled: true}}},
+	)
+	rec := httptest.NewRecorder()
+	capabilitiesRouter(h).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/system/capabilities", nil))
+
+	var oldClient struct {
+		Data struct {
+			Portals []string `json:"portals"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &oldClient); err != nil {
+		t.Fatalf("old client decode failed: %v", err)
+	}
+	if rec.Code != http.StatusOK || len(oldClient.Data.Portals) != 1 || oldClient.Data.Portals[0] != "employee" {
+		t.Fatalf("old client response = status %d, data %+v, want 200 with employee portal", rec.Code, oldClient.Data)
+	}
+}
+
 // TestCapabilities_EmployeePortal checks role-derived portal mapping.
 func TestCapabilities_EmployeePortal(t *testing.T) {
 	h := NewCapabilitiesHandler(

@@ -1,4 +1,5 @@
 // API client for the Absen Kilat admin app.
+import { fetchCapabilities, type CapabilitySnapshot } from "@absenkilat/capabilities";
 //
 // Sesi: access token hanya berlaku 15 menit, refresh token 30 hari. Klien ini
 // menyimpan keduanya, memperbarui access token sebelum kedaluwarsa, dan bila
@@ -192,3 +193,7 @@ export async function api<T = unknown>(
   const res = await apiResponse(path, options);
   return (await res.json()).data;
 }
+
+export const capabilitiesApi = {
+  get: (): Promise<CapabilitySnapshot> => fetchCapabilities((path) => api<CapabilitySnapshot>(path)),
+};
