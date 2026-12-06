@@ -170,6 +170,11 @@ func main() {
 	accessSvc := service.NewAccessService(accessRepo, userRepo, accessResolver)
 	accessHandler := transport.NewAccessHandler(accessResolver, profileSvc, accessSvc)
 
+	// Feature flags (AF-02) + capabilities endpoint (AF-03).
+	featureFlagRepo := repo.NewFeatureFlagRepository(pool)
+	featureFlagSvc := service.NewFeatureFlagService(featureFlagRepo)
+	capabilitiesHandler := transport.NewCapabilitiesHandler(accessResolver, profileSvc, featureFlagSvc)
+
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Recoverer)
@@ -214,6 +219,7 @@ func main() {
 			checkpointHandler.RegisterRoutes(r)
 			projectHandler.RegisterRoutes(r)
 			accessHandler.RegisterRoutes(r)
+			capabilitiesHandler.RegisterRoutes(r)
 			rosterHandler.RegisterAdminRoutes(r, profileSvc, accessResolver)
 
 			// Admin dashboard: auth + role check (super_admin | hr), then the

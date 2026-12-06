@@ -96,6 +96,30 @@ func (r *FeatureFlagRepository) Set(ctx context.Context, key string, enabled boo
 	return &f, nil
 }
 
+// List returns all feature flags ordered by key (AF-03 capabilities endpoint).
+// Absent rows simply do not appear; the endpoint treats them as default-off.
+func (r *FeatureFlagRepository) List(ctx context.Context) ([]domain.FeatureFlag, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT key, enabled, kind, description, owner, expires_at, revision, updated_at, updated_by
+		FROM feature_flags ORDER BY key`)
+	if err != nil {
+		return nil, fmt.Errorf("repo.FeatureFlagRepository.List: %w", err)
+	}
+	defer rows.Close()
+	out := make([]domain.FeatureFlag, 0)
+	for rows.Next() {
+		f, err := scanFeatureFlag(rows)
+		if err != nil {
+			return nil, fmt.Errorf("repo.FeatureFlagRepository.List: %w", err)
+		}
+		out = append(out, f)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("repo.FeatureFlagRepository.List: %w", err)
+	}
+	return out, nil
+}
+
 func nullBoolInt(b sql.NullBool) sql.NullInt64 {
 	if !b.Valid {
 		return sql.NullInt64{}
@@ -103,7 +127,11 @@ func nullBoolInt(b sql.NullBool) sql.NullInt64 {
 	return sql.NullInt64{Int64: int64(boolToInt(b.Bool)), Valid: true}
 }
 
-func scanFeatureFlag(row *sql.Row) (domain.FeatureFlag, error) {
+type rowScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanFeatureFlag(row rowScanner) (domain.FeatureFlag, error) {
 	var f domain.FeatureFlag
 	var enabled int
 	var kind, updatedAtStr string
