@@ -113,9 +113,10 @@ const (
 type AttendanceSource string
 
 const (
-	SourceApp    AttendanceSource = "app"    // from the mobile app
-	SourceQR     AttendanceSource = "qr"     // QR scan (public web form)
-	SourceManual AttendanceSource = "manual" // admin-created/override
+	SourceApp        AttendanceSource = "app"        // from the mobile app
+	SourceQR         AttendanceSource = "qr"         // QR scan (public web form)
+	SourceManual     AttendanceSource = "manual"     // admin-created/override
+	SourceCheckpoint AttendanceSource = "checkpoint" // dari checkpoint_requests disetujui (migrasi 026)
 )
 
 // ApprovalStatus is the lifecycle state of an attendance record.

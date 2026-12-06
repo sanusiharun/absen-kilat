@@ -21,11 +21,12 @@ import (
 )
 
 type checkpointEnv struct {
-	t     *testing.T
-	repo  *repo.CheckpointRepository
-	users *repo.UserRepository
-	h     *CheckpointHandler
-	auth  func(chi.Router)
+	t           *testing.T
+	repo        *repo.CheckpointRepository
+	users       *repo.UserRepository
+	h           *CheckpointHandler
+	auth        func(chi.Router)
+	attendances *repo.AttendanceRepository
 	// user ids
 	sup, otherSup, hr, member, orphan string
 }
@@ -44,7 +45,10 @@ func newCheckpointEnv(t *testing.T) *checkpointEnv {
 	if _, err := access.SeedDefaults(ctx); err != nil {
 		t.Fatalf("seed access: %v", err)
 	}
-	e := &checkpointEnv{t: t, repo: repo.NewCheckpointRepository(pool), users: repo.NewUserRepository(pool)}
+	attendanceRepo := repo.NewAttendanceRepository(pool)
+	attendanceSvc := service.NewAttendanceService(attendanceRepo, nil, nil, 17, service.OfficeConfig{})
+	e := &checkpointEnv{t: t, repo: repo.NewCheckpointRepository(pool), users: repo.NewUserRepository(pool),
+		attendances: attendanceRepo}
 	add := func(name string, role domain.UserRole, managerID string) string {
 		u := &domain.User{Name: name, Email: name + "@example.test", PasswordHash: "x", Role: role, IsActive: true, ManagerID: managerID}
 		if err := e.users.Create(ctx, u); err != nil {
@@ -57,7 +61,7 @@ func newCheckpointEnv(t *testing.T) *checkpointEnv {
 	e.hr = add("hr", domain.RoleHR, "")
 	e.member = add("member", domain.RoleEmployee, e.sup)
 	e.orphan = add("orphan", domain.RoleEmployee, "")
-	e.h = NewCheckpointHandler(service.NewCheckpointService(e.repo, e.users, time.UTC, 0))
+	e.h = NewCheckpointHandler(service.NewCheckpointService(e.repo, e.users, attendanceRepo, attendanceSvc, time.UTC, 0))
 	profile := service.NewProfileService(e.users)
 	e.auth = func(r chi.Router) {
 		r.Use(RequireRole(profile, domain.RoleSupervisor, domain.RoleSuperAdmin, domain.RoleHR))
@@ -68,7 +72,14 @@ func newCheckpointEnv(t *testing.T) *checkpointEnv {
 
 func (e *checkpointEnv) pending(userID, date string) string {
 	e.t.Helper()
-	c := &domain.CheckpointRequest{UserID: userID, Date: date, Reason: "lupa menekan tombol absen"}
+	d, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		e.t.Fatalf("parse date: %v", err)
+	}
+	in := time.Date(d.Year(), d.Month(), d.Day(), 9, 0, 0, 0, time.UTC)
+	out := time.Date(d.Year(), d.Month(), d.Day(), 17, 0, 0, 0, time.UTC)
+	c := &domain.CheckpointRequest{UserID: userID, Date: date, CheckInAt: &in, CheckOutAt: &out,
+		Reason: "lupa menekan tombol absen"}
 	if err := e.repo.Create(context.Background(), c); err != nil {
 		e.t.Fatalf("create checkpoint: %v", err)
 	}
@@ -101,6 +112,14 @@ func (e *checkpointEnv) reject(actorID, id string, want int) {
 	}
 }
 
+func (e *checkpointEnv) approve(actorID, id string, want int) {
+	e.t.Helper()
+	res := e.call(actorID, http.MethodPost, "/admin/checkpoints/"+id, `{"action":"approve"}`)
+	if res.Code != want {
+		e.t.Fatalf("approve: status=%d want %d body=%s", res.Code, want, res.Body)
+	}
+}
+
 func (e *checkpointEnv) status(id string) domain.CheckpointStatus {
 	e.t.Helper()
 	c, err := e.repo.FindByID(context.Background(), id)
@@ -113,7 +132,7 @@ func (e *checkpointEnv) status(id string) domain.CheckpointStatus {
 func TestCheckpointRejectRequiresReason(t *testing.T) {
 	e := newCheckpointEnv(t)
 	id := e.pending(e.member, "2026-01-05")
-	for _, body := range []string{`{"action":"reject"}`, `{"action":"reject","reason":"  "}`, `{"action":"approve"}`, `{}`} {
+	for _, body := range []string{`{"action":"reject"}`, `{"action":"reject","reason":"  "}`, `{"action":"bogus"}`, `{}`} {
 		if res := e.call(e.sup, http.MethodPost, "/admin/checkpoints/"+id, body); res.Code != http.StatusUnprocessableEntity {
 			t.Fatalf("%s: status=%d body=%s", body, res.Code, res.Body)
 		}
@@ -184,8 +203,94 @@ func TestCheckpointDoubleDecision(t *testing.T) {
 	e.reject(e.sup, id, http.StatusOK)
 	e.reject(e.sup, id, http.StatusConflict)
 	e.reject(e.hr, id, http.StatusConflict)
+	e.approve(e.hr, id, http.StatusConflict) // already decided (rejected)
 	// The store itself refuses a second decision (concurrent requests).
 	if err := e.repo.Reject(context.Background(), id, e.hr, "lagi", time.Now()); err == nil {
 		t.Fatal("second store decision must fail")
 	}
+}
+
+func TestCheckpointApproveCreatesAttendanceRecords(t *testing.T) {
+	e := newCheckpointEnv(t)
+	id := e.pending(e.member, "2026-01-05")
+	e.approve(e.sup, id, http.StatusOK)
+
+	c, err := e.repo.FindByID(context.Background(), id)
+	if err != nil || c.Status != domain.CheckpointApproved || c.DecidedBy != e.sup ||
+		c.DecidedAt == nil || c.AttendanceID == "" {
+		t.Fatalf("stored=%+v err=%v", c, err)
+	}
+
+	day := time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)
+	rows, err := e.attendances.ListByUserDate(context.Background(), e.member, day, time.UTC)
+	if err != nil {
+		t.Fatalf("list attendances: %v", err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("want exactly 2 attendance rows (check_in + check_out), got %d: %+v", len(rows), rows)
+	}
+	var sawIn, sawOut bool
+	for _, a := range rows {
+		if a.Source != domain.SourceCheckpoint || a.ApprovalStatus != domain.ApprovalApproved || a.ApprovedBy != e.sup {
+			t.Fatalf("row not approved-checkpoint: %+v", a)
+		}
+		switch a.Type {
+		case domain.AttendanceCheckIn:
+			sawIn = true
+			if a.ID != c.AttendanceID {
+				t.Fatalf("checkpoint.attendance_id should point at the check_in row: %s != %s", c.AttendanceID, a.ID)
+			}
+			if a.Status != domain.StatusOnTime {
+				t.Fatalf("check_in at 09:00 with cutoff 17:00 should be on_time, got %s", a.Status)
+			}
+		case domain.AttendanceCheckOut:
+			sawOut = true
+			if a.Status != domain.StatusOnTime {
+				t.Fatalf("check_out status must always be on_time, got %s", a.Status)
+			}
+		}
+	}
+	if !sawIn || !sawOut {
+		t.Fatalf("expected both check_in and check_out rows: %+v", rows)
+	}
+}
+
+func TestCheckpointApproveMarksOldRecordSuperseded(t *testing.T) {
+	e := newCheckpointEnv(t)
+	ctx := context.Background()
+	old := &domain.Attendance{
+		UserID: e.member, Type: domain.AttendanceCheckIn, Status: domain.StatusOnTime,
+		Source: domain.SourceApp, ApprovalStatus: domain.ApprovalApproved,
+		OccurredAt: time.Date(2026, 1, 5, 8, 55, 0, 0, time.UTC),
+	}
+	if err := e.attendances.Create(ctx, old); err != nil {
+		t.Fatalf("seed old attendance: %v", err)
+	}
+
+	id := e.pending(e.member, "2026-01-05")
+	e.approve(e.sup, id, http.StatusOK)
+
+	got, err := e.attendances.FindByID(ctx, old.ID)
+	if err != nil {
+		t.Fatalf("find old: %v", err)
+	}
+	if !strings.Contains(got.Notes, "superseded") {
+		t.Fatalf("old record not marked superseded in notes: %+v", got)
+	}
+
+	day := time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)
+	rows, err := e.attendances.ListByUserDate(ctx, e.member, day, time.UTC)
+	if err != nil {
+		t.Fatalf("list attendances: %v", err)
+	}
+	if len(rows) != 3 { // old (kept) + new check_in + new check_out
+		t.Fatalf("want 3 rows (old kept + 2 new), got %d: %+v", len(rows), rows)
+	}
+}
+
+func TestSupervisorCannotApproveOtherTeam(t *testing.T) {
+	e := newCheckpointEnv(t)
+	own := e.pending(e.otherSup, "2026-01-05")       // supervisor without a manager
+	e.approve(e.otherSup, own, http.StatusForbidden) // never their own
+	e.approve(e.otherSup, own, http.StatusForbidden) // still pending after the forbidden attempt
 }

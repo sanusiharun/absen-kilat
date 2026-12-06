@@ -459,6 +459,12 @@ func (s *AttendanceService) Get(ctx context.Context, id string) (*domain.Attenda
 // telat = check-in setelah start_time + grace_minutes. Selain itu
 // (tanpa/ambigu/tidak berlaku) kembali ke CUTOFF_HOUR lama agar perilaku
 // existing tidak berubah.
+// CheckInStatusAt exposes checkInStatus for callers outside this package that
+// backfill a check-in at a given instant (checkpoint approve, issue #30).
+func (s *AttendanceService) CheckInStatusAt(ctx context.Context, userID string, at time.Time, loc *time.Location) domain.AttendanceStatus {
+	return s.checkInStatus(ctx, userID, at, loc)
+}
+
 func (s *AttendanceService) checkInStatus(ctx context.Context, userID string, now time.Time, loc *time.Location) domain.AttendanceStatus {
 	local := now.In(loc)
 	if sess := s.resolveCrossingSession(ctx, userID, now, loc, true); sess != nil {
