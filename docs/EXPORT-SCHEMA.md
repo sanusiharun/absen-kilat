@@ -148,9 +148,12 @@ kolom setiap baris. XLSX dibangun di buffer sebelum header sukses ditulis, tetap
 kegagalan saat menyalin buffer ke koneksi juga hanya dapat dicatat setelah
 respons dimulai.
 
-## Contoh yang dianonimkan
+## Contoh sintetis
 
-Data berikut sepenuhnya sintetis dan tidak merepresentasikan pengguna produksi.
+Data berikut sepenuhnya sintetis dan tidak merepresentasikan pengguna produksi
+(keputusan owner, issue #23 komentar `7450982579` item 10: contoh sintetis
+cukup, baris produksi asli — disamarkan atau tidak — tidak pernah ditempel di
+dokumen publik ini).
 
 ```csv
 tanggal,nip,nama,email,tipe,status,approval_status,sumber,perangkat,ip,jarak_meter
