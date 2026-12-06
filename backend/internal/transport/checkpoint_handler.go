@@ -56,14 +56,22 @@ func (h *CheckpointHandler) decide(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteHTTPError(w, httpx.ErrBadRequest)
 		return
 	}
-	// Approve waits for the owner's decision on the attendance record (issue #30).
-	if req.Action != "reject" {
+	role := domain.UserRole(UserRoleFromContext(r.Context()))
+	actorID := UserIDFromContext(r.Context())
+	id := chi.URLParam(r, "id")
+
+	var c *domain.CheckpointRequest
+	var err error
+	switch req.Action {
+	case "approve":
+		c, err = h.svc.Approve(r.Context(), role, actorID, id)
+	case "reject":
+		c, err = h.svc.Reject(r.Context(), role, actorID, id, req.Reason)
+	default:
 		httpx.WriteHTTPError(w, httpx.NewHTTPError(http.StatusUnprocessableEntity, "VALIDATION_ERROR",
-			"action harus reject; approve belum tersedia"))
+			"action harus approve atau reject"))
 		return
 	}
-	c, err := h.svc.Reject(r.Context(), domain.UserRole(UserRoleFromContext(r.Context())),
-		UserIDFromContext(r.Context()), chi.URLParam(r, "id"), req.Reason)
 	if err != nil {
 		httpx.WriteError(w, err)
 		return

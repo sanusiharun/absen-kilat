@@ -106,7 +106,8 @@ func main() {
 	overtimeHandler := transport.NewOvertimeHandler(overtimeSvc)
 
 	// Checkpoint ("lupa absen"): pengajuan oleh staff, keputusan oleh atasan.
-	checkpointSvc := service.NewCheckpointService(repo.NewCheckpointRepository(pool), userRepo, time.Local, service.DefaultCheckpointMaxBackDays)
+	checkpointSvc := service.NewCheckpointService(repo.NewCheckpointRepository(pool), userRepo,
+		attendanceRepo, attendanceSvc, time.Local, service.DefaultCheckpointMaxBackDays)
 	checkpointHandler := transport.NewCheckpointHandler(checkpointSvc)
 
 	// Mitra (partner crew) + Proyek/Kapal + Penugasan master data.

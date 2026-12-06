@@ -648,6 +648,21 @@ func (r *AttendanceRepository) UpdateApprovalStatus(ctx context.Context, id stri
 	return nil
 }
 
+// MarkSuperseded appends a superseded-by-checkpoint marker to notes without
+// touching any other column. The original record is kept, never deleted
+// (issue #30: checkpoint approve never overwrites original attendance rows).
+func (r *AttendanceRepository) MarkSuperseded(ctx context.Context, id, checkpointID string) error {
+	marker := "[superseded: checkpoint " + checkpointID + "]"
+	_, err := r.db.ExecContext(ctx, `
+		UPDATE attendances
+		SET notes = CASE WHEN notes = '' THEN ? ELSE notes || ' ' || ? END
+		WHERE id = ?`, marker, marker, id)
+	if err != nil {
+		return fmt.Errorf("repo.AttendanceRepository.MarkSuperseded: %w", err)
+	}
+	return nil
+}
+
 // scanAttendance scans a single row into a domain.Attendance.
 func scanAttendance(row interface{ Scan(...any) error }) (*domain.Attendance, error) {
 	var d attendanceDAO

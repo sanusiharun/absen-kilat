@@ -134,6 +134,29 @@ func (r *CheckpointRepository) Reject(ctx context.Context, id, actorID, reason s
 	return nil
 }
 
+// Approve marks a request approved only while it is still pending, linking
+// the created attendance (check-in row). Mirrors Reject's guard against two
+// concurrent decisions.
+func (r *CheckpointRepository) Approve(ctx context.Context, id, actorID, attendanceID string, at time.Time) error {
+	res, err := r.db.ExecContext(ctx, `
+		UPDATE checkpoint_requests
+		SET status = ?, decided_by = ?, decided_at = ?, attendance_id = ?, updated_at = ?
+		WHERE id = ? AND status = ?`,
+		string(domain.CheckpointApproved), actorID, formatTime(at), attendanceID, formatTime(at),
+		id, string(domain.CheckpointPending))
+	if err != nil {
+		return fmt.Errorf("repo.CheckpointRepository.Approve: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("repo.CheckpointRepository.Approve: %w", err)
+	}
+	if n == 0 {
+		return pkgerrors.ConflictMessage("checkpoint", "status", "decided", "pengajuan sudah diputuskan")
+	}
+	return nil
+}
+
 func scanCheckpoint(row interface{ Scan(...any) error }) (domain.CheckpointRequest, error) {
 	var c domain.CheckpointRequest
 	var status, createdAt, updatedAt string
