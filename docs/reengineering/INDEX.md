@@ -14,6 +14,10 @@ Baseline source: 0413c9ccdeb0 (main setelah PR #54, #55, #68; sebelumnya d082b13
 - engineering/HERMES_ONBOARDING.md
 - engineering/KNOWN_BASELINE_ISSUES.md
 - design/DESIGN_SYSTEM.md
+- design/architecture-foundation-af-00-audit.md — issue #109 AF-00 read-only repository audit (re-verified against baseline below)
+- design/architecture-foundation-af-01-baseline.md — issue #109 AF-01 ADR/SDD baseline, module ownership map, import rules
+- design/architecture-foundation-af-02-af10-summary.md — issue #109 AF-02..AF-10 design summary
+- design/architecture-foundation-owner-decisions.md — issue #109 owner decision digest
 - features/INDEX.md
 - ../../openspec/changes/dashboard-redesign/proposal.md
 Hermes runtime dispatch is disabled until onboarding and acceptance.
