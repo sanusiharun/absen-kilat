@@ -22,8 +22,9 @@ const (
 	maxLateGraceMinutes     = 24*60 - 1
 
 	// Mode jendela absensi (settings.attendance_window_mode).
-	AttendanceWindowOff  = "off"
-	AttendanceWindowMark = "mark"
+	AttendanceWindowOff   = "off"
+	AttendanceWindowMark  = "mark"
+	AttendanceWindowBlock = "block"
 )
 
 var defaultWorkdays = []string{"mon", "tue", "wed", "thu", "fri"}
@@ -94,8 +95,8 @@ func (s *SettingsService) Update(ctx context.Context, up SettingsUpdate) (*domai
 	if g := up.LateGraceMinutes; g != nil && (*g < 0 || *g > maxLateGraceMinutes) {
 		fields["late_grace_minutes"] = "must be between 0 and 1439"
 	}
-	if m := up.AttendanceWindowMode; m != nil && *m != AttendanceWindowOff && *m != AttendanceWindowMark {
-		fields["attendance_window_mode"] = "must be off or mark"
+	if m := up.AttendanceWindowMode; m != nil && *m != AttendanceWindowOff && *m != AttendanceWindowMark && *m != AttendanceWindowBlock {
+		fields["attendance_window_mode"] = "must be off, mark, or block"
 	}
 	if up.Workdays != nil {
 		for _, d := range *up.Workdays {
@@ -171,9 +172,12 @@ func settingsFromRaw(raw map[string]string) *domain.Settings {
 	if v, err := strconv.Atoi(raw["late_grace_minutes"]); err == nil && v >= 0 {
 		st.LateGraceMinutes = v
 	}
-	// Nilai lain (termasuk block, belum diterapkan) berlaku dan dilaporkan sebagai mark.
-	if raw["attendance_window_mode"] == AttendanceWindowOff {
+	// Nilai lain yang tidak dikenal berlaku dan dilaporkan sebagai mark.
+	switch raw["attendance_window_mode"] {
+	case AttendanceWindowOff:
 		st.AttendanceWindowMode = AttendanceWindowOff
+	case AttendanceWindowBlock:
+		st.AttendanceWindowMode = AttendanceWindowBlock
 	}
 	if v := raw["work_end"]; v != "" {
 		st.WorkEnd = v

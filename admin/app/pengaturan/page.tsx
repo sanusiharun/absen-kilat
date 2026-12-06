@@ -15,7 +15,7 @@ type AppSettings = {
   workdays: string[];
   photo_policy: "radius" | "always" | "off";
   late_grace_minutes: number;
-  attendance_window_mode: "off" | "mark";
+  attendance_window_mode: "off" | "mark" | "block";
 };
 
 const DAYS: { value: string; label: string }[] = [
@@ -178,7 +178,7 @@ export default function PengaturanPage() {
                 >
                   <option value="off">Off</option>
                   <option value="mark">Mark (tandai)</option>
-                  <option value="block" disabled>Block (belum tersedia)</option>
+                  <option value="block">Block (tolak di luar jendela)</option>
                 </Select>
               </div>
               <div>
@@ -200,7 +200,7 @@ export default function PengaturanPage() {
             <ul className="mt-4 list-disc space-y-1 pl-4 text-xs text-slate-500 dark:text-slate-400">
               <li><strong>Off</strong>: pulang sebelum Jam Selesai tidak ditandai.</li>
               <li><strong>Mark</strong>: absen tetap diterima; pulang sebelum Jam Selesai pada hari kerja ditandai pulang awal.</li>
-              <li><strong>Block</strong> (belum tersedia): absen di luar jendela akan ditolak, dan checkpoint menjadi jalur resminya.</li>
+              <li><strong>Block</strong>: absen masuk di luar Jam Mulai dikurangi toleransi s/d Jam Selesai akan ditolak; checkpoint menjadi jalur resminya. Absen pulang tidak pernah ditolak. Karyawan ber-shift belum tercakup aturan ini.</li>
               <li><strong>Toleransi telat</strong>: absen masuk pada hari kerja dihitung telat setelah Jam Mulai ditambah toleransi, apa pun modenya.</li>
             </ul>
           </Card>
