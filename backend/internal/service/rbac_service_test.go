@@ -103,18 +103,25 @@ func TestSettingsService_UpdateWindow(t *testing.T) {
 	for name, up := range map[string]SettingsUpdate{
 		"negative grace": {LateGraceMinutes: ptr(-1)},
 		"grace too big":  {LateGraceMinutes: ptr(1440)},
-		"block mode":     {AttendanceWindowMode: ptr("block")},
+		"unknown mode":   {AttendanceWindowMode: ptr("bogus")},
 	} {
 		if _, err := svc.Update(ctx, up); !pkgerrors.IsValidation(err) {
 			t.Fatalf("%s: want validation, got %v", name, err)
 		}
 	}
 
-	if err := sr.Set(ctx, "attendance_window_mode", "block"); err != nil {
+	if _, err := svc.Update(ctx, SettingsUpdate{AttendanceWindowMode: ptr("block")}); err != nil {
+		t.Fatalf("Update block: %v", err)
+	}
+	if st, err = svc.Get(ctx); err != nil || st.AttendanceWindowMode != "block" {
+		t.Fatalf("stored block: got %+v, %v; want block", st, err)
+	}
+
+	if err := sr.Set(ctx, "attendance_window_mode", "bogus"); err != nil {
 		t.Fatalf("Set: %v", err)
 	}
 	if st, err = svc.Get(ctx); err != nil || st.AttendanceWindowMode != "mark" {
-		t.Fatalf("stored block: got %+v, %v; want mark", st, err)
+		t.Fatalf("stored unknown value: got %+v, %v; want mark", st, err)
 	}
 }
 

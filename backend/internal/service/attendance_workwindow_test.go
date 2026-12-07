@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 	"time"
@@ -124,5 +125,64 @@ func TestCheckOutEarlyMarksEarlyLeave(t *testing.T) {
 	}
 	if checkOut("u-off", friday(12, 0)) {
 		t.Fatal("mode off tidak menandai early_leave")
+	}
+}
+
+func TestCheckInOutsideWindowBlockMode(t *testing.T) {
+	svc, _, sr := newWorkWindowEnv(t, 9)
+	ctx := context.Background()
+	if err := sr.Set(ctx, "attendance_window_mode", AttendanceWindowBlock); err != nil {
+		t.Fatalf("Set: %v", err)
+	}
+	friday := func(h, m int) time.Time { return time.Date(2026, 8, 14, h, m, 0, 0, wib) }
+
+	checkIn := func(user string, at time.Time) error {
+		t.Helper()
+		_, err := svc.CheckIn(ctx, AttendanceInput{UserID: user, PhotoPath: "p.jpg", Location: wib, Now: at})
+		return err
+	}
+
+	if err := checkIn("u-early", friday(7, 0)); !errors.Is(err, ErrOutsideAttendanceWindow) {
+		t.Fatalf("07:00 harus ditolak ErrOutsideAttendanceWindow, got %v", err)
+	}
+	if err := checkIn("u-late", friday(20, 0)); !errors.Is(err, ErrOutsideAttendanceWindow) {
+		t.Fatalf("20:00 harus ditolak ErrOutsideAttendanceWindow, got %v", err)
+	}
+	if err := checkIn("u-weekend", time.Date(2026, 8, 15, 7, 0, 0, 0, wib)); err != nil {
+		t.Fatalf("hari non-kerja tidak boleh ditolak oleh block, got %v", err)
+	}
+}
+
+func TestCheckInWithinGrace(t *testing.T) {
+	svc, _, sr := newWorkWindowEnv(t, 9)
+	ctx := context.Background()
+	if err := sr.Set(ctx, "attendance_window_mode", AttendanceWindowBlock); err != nil {
+		t.Fatalf("Set: %v", err)
+	}
+	friday := func(h, m int) time.Time { return time.Date(2026, 8, 14, h, m, 0, 0, wib) }
+
+	checkIn := func(user string, at time.Time) error {
+		t.Helper()
+		_, err := svc.CheckIn(ctx, AttendanceInput{UserID: user, PhotoPath: "p.jpg", Location: wib, Now: at})
+		return err
+	}
+
+	// work_start 09:00, grace 10 menit → jendela mulai 08:50.
+	if err := checkIn("u-grace-edge", friday(8, 50)); err != nil {
+		t.Fatalf("08:50 (work_start-grace) harus diizinkan, got %v", err)
+	}
+	if err := checkIn("u-within", friday(9, 7)); err != nil {
+		t.Fatalf("09:07 harus diizinkan, got %v", err)
+	}
+	if err := checkIn("u-end-edge", friday(17, 0)); err != nil {
+		t.Fatalf("17:00 (work_end) harus diizinkan, got %v", err)
+	}
+
+	co, err := svc.CheckOut(ctx, AttendanceInput{UserID: "u-within", PhotoPath: "p.jpg", Location: wib, Now: friday(17, 5)})
+	if err != nil {
+		t.Fatalf("check-out tidak pernah ditolak oleh block, got %v", err)
+	}
+	if co.EarlyLeave {
+		t.Fatal("check-out 17:05 (setelah work_end) tidak boleh early_leave")
 	}
 }

@@ -26,6 +26,11 @@ var ErrAlreadyCheckedOut = pkgerrors.Validation("type", "already checked out tod
 // none was uploaded (outside the radius or at a field location).
 var ErrPhotoRequired = pkgerrors.Validation("photo", "foto wajib untuk lokasi ini")
 
+// ErrOutsideAttendanceWindow is returned by CheckIn when
+// attendance_window_mode=block and the attempt falls outside
+// work_start-grace..work_end. Check-out is never rejected by this rule.
+var ErrOutsideAttendanceWindow = pkgerrors.Validation("type", "di luar jam absensi; gunakan checkpoint sebagai jalur resmi")
+
 // validationLocationID is returned when the submitted location_id does not
 // match an active location.
 var validationLocationID = pkgerrors.Validation("location_id", "lokasi tidak ditemukan atau tidak aktif")
@@ -93,6 +98,8 @@ func (s *AttendanceService) SetShiftProvider(p shiftProvider) { s.shifts = p }
 // rejected: the photo becomes mandatory and the record lands in
 // approval_status='pending' for admin/supervisor approval. Inside the
 // radius with a photo at an office/client location it is auto-approved.
+// With attendance_window_mode=block, a check-in outside work_start-grace..
+// work_end is rejected with ErrOutsideAttendanceWindow (see checkBlockWindow).
 func (s *AttendanceService) CheckIn(ctx context.Context, in AttendanceInput) (*domain.Attendance, error) {
 	now, loc := resolveNow(in)
 	list, err := s.attendanceWindow(ctx, in.UserID, now, loc, true)
@@ -103,6 +110,10 @@ func (s *AttendanceService) CheckIn(ctx context.Context, in AttendanceInput) (*d
 		if a.Type == domain.AttendanceCheckIn {
 			return nil, ErrAlreadyCheckedIn
 		}
+	}
+
+	if err := s.checkBlockWindow(ctx, in.UserID, now, loc); err != nil {
+		return nil, err
 	}
 
 	geo, err := s.checkGeofence(ctx, in)
@@ -523,9 +534,46 @@ func (s *AttendanceService) isEarlyLeave(ctx context.Context, userID string, now
 	return local.Before(end)
 }
 
+// checkBlockWindow menolak check-in di luar work_start-grace..work_end saat
+// attendance_window_mode=block, pada hari kerja, dan hanya untuk pegawai
+// TANPA shift aktif pada tanggal itu — sama seperti statusFor/
+// earlyLeaveByWorkEnd, pegawai berjadwal shift memakai jam shift sendiri dan
+// belum tercakup aturan block ini (lihat catatan PR). Tanpa settings yang
+// bisa dibaca, work_start belum diisi, atau hari non-kerja: tidak ditolak.
+// Check-out TIDAK PERNAH melewati fungsi ini (dipanggil hanya dari CheckIn).
+func (s *AttendanceService) checkBlockWindow(ctx context.Context, userID string, now time.Time, loc *time.Location) error {
+	if s.settings == nil {
+		return nil
+	}
+	st, err := s.settings.Get(ctx)
+	if err != nil || st.AttendanceWindowMode != AttendanceWindowBlock || !st.WorkStartSet {
+		return nil
+	}
+	local := now.In(loc)
+	if !isWorkday(st.Workdays, local) {
+		return nil
+	}
+	if s.shiftForDate(ctx, userID, local) != nil || s.resolveCrossingSession(ctx, userID, now, loc, true) != nil {
+		return nil
+	}
+	start, ok := clockOnDate(local, st.WorkStart)
+	if !ok {
+		return nil
+	}
+	end, ok := clockOnDate(local, st.WorkEnd)
+	if !ok {
+		return nil
+	}
+	windowStart := start.Add(-time.Duration(st.LateGraceMinutes) * time.Minute)
+	if local.Before(windowStart) || local.After(end) {
+		return ErrOutsideAttendanceWindow
+	}
+	return nil
+}
+
 // earlyLeaveByWorkEnd menandai check-out tanpa shift yang berlaku sebelum
 // settings.work_end pada hari di workdays, kecuali attendance_window_mode=off.
-// Nilai mode lain (termasuk block, yang belum diterapkan) berlaku sebagai mark.
+// Mode mark dan block sama-sama menandai early_leave dengan aturan ini.
 // Tanpa settings yang bisa dibaca, tidak ada penanda.
 func (s *AttendanceService) earlyLeaveByWorkEnd(ctx context.Context, local time.Time) bool {
 	if s.settings == nil {

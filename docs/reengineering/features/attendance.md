@@ -34,9 +34,11 @@ Sumber: main `c85edc9a96c637037f16e838592a6016902670c9`.
    kosong, dipakai `cutoffHour:00` lokal (`statusFor`). Absen QR belum memakai aturan ini.
    `early_leave` (turunan, dihitung saat dibaca): dengan shift berlaku mengikuti jam shift; tanpa
    shift, check-out sebelum `work_end` pada hari di `workdays`, kecuali setting
-   `attendance_window_mode=off` (default `mark`). Mode `block` belum diterapkan (#25).
-   `attendance_window_mode` (`off`|`mark`) dan `late_grace_minutes` (0–1439) diubah lewat
-   `PUT /admin/settings` atau `/pengaturan`.
+   `attendance_window_mode=off` (default `mark`). Mode `block` (#25): check-in TANPA shift
+   berlaku ditolak (422, `ErrOutsideAttendanceWindow`) di luar `work_start - late_grace_minutes`
+   s/d `work_end` pada hari di `workdays`; check-out tidak pernah ditolak; pegawai berjadwal
+   shift belum tercakup aturan ini. `attendance_window_mode` (`off`|`mark`|`block`) dan
+   `late_grace_minutes` (0–1439) diubah lewat `PUT /admin/settings` atau `/pengaturan`.
 5. Device & IP **dicatat**, bukan ditegakkan (`AttendanceInput.Device/IPAddress:38-39`,
    `migrations/004_device_ip.sql`).
 6. `source` = `app` | `qr` | `manual` (`domain/models.go`), QR publik punya rate limit
