@@ -29,6 +29,7 @@ export default function CheckpointQueue() {
   const [reason, setReason] = useState("");
   const [rejectError, setRejectError] = useState("");
   const [acting, setActing] = useState(false);
+  const [approvingId, setApprovingId] = useState("");
 
   const paged = usePaged(rows);
 
@@ -50,6 +51,24 @@ export default function CheckpointQueue() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja: effect memanggil loader yang menyalakan state loading.
     load();
   }, [load]);
+
+  async function doApprove(id: string) {
+    setApprovingId(id);
+    setError("");
+    setSuccess("");
+    try {
+      await api(`/admin/checkpoints/${id}`, {
+        method: "POST",
+        body: JSON.stringify({ action: "approve" }),
+      });
+      setSuccess("Pengajuan checkpoint disetujui");
+      load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menyetujui pengajuan");
+    } finally {
+      setApprovingId("");
+    }
+  }
 
   function openReject(id: string) {
     setRejectId(id);
@@ -86,9 +105,6 @@ export default function CheckpointQueue() {
       <ErrorBanner message={error} />
       <SuccessBanner message={success} />
       <Card>
-        <p className="border-b border-slate-100 px-6 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-          Persetujuan checkpoint belum tersedia; saat ini pengajuan hanya dapat ditolak.
-        </p>
         {loading ? (
           <Spinner label="Memuat antrean checkpoint..." />
         ) : rows.length === 0 ? (
@@ -112,11 +128,11 @@ export default function CheckpointQueue() {
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      disabled
-                      title="Persetujuan checkpoint belum tersedia"
+                      disabled={approvingId === c.id}
+                      onClick={() => doApprove(c.id)}
                       className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Setujui
+                      {approvingId === c.id ? "Menyimpan..." : "Setujui"}
                     </button>
                     <button
                       type="button"
