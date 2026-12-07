@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import { colors } from '@/src/theme';
 import { installWebAlertShim } from '@/src/lib/alertShim';
+import { BrandingProvider } from '@/src/branding/BrandingProvider';
 
 // react-native-web has no Alert implementation; install the shim before any
 // screen mounts so "Berhasil"/"Gagal" dialogs are visible on the web build.
@@ -28,7 +29,7 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
 
   return (
-    <>
+    <BrandingProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(auth)" />
@@ -45,6 +46,6 @@ export default function RootLayout() {
           }}
         />
       </Stack>
-    </>
+    </BrandingProvider>
   );
 }

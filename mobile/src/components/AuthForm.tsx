@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  Image,
   StyleSheet,
   TextInputProps,
   View,
@@ -13,6 +14,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/src/components/Text';
 import { colors, spacing } from '@/src/theme';
+import { useBranding } from '@/src/branding/BrandingProvider';
+import { mediaURL } from '@/src/api/config';
 
 interface AuthScreenProps {
   title: string;
@@ -22,6 +25,7 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ title, subtitle, icon, children }: AuthScreenProps) {
+  const branding = useBranding();
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView
@@ -29,7 +33,10 @@ export function AuthScreen({ title, subtitle, icon, children }: AuthScreenProps)
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.container}>
-          <Text style={styles.brand}>Absen Kilat</Text>
+          {branding.logo_url ? (
+            <Image source={{ uri: mediaURL(branding.logo_url) }} style={styles.brandLogo} resizeMode="contain" accessibilityLabel={branding.name} />
+          ) : null}
+          <Text style={[styles.brand, { color: branding.theme_color }]}>{branding.app_name}</Text>
           {icon ? <View style={styles.iconCircle}>{icon}</View> : null}
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -122,6 +129,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     letterSpacing: 0.3,
   },
+  brandLogo: { alignSelf: 'center', width: 56, height: 56, marginBottom: spacing.sm },
   iconCircle: {
     alignSelf: 'center',
     width: 64,
