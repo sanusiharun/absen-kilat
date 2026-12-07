@@ -25,3 +25,6 @@ export function fetchCapabilities(read: CapabilityReader): Promise<CapabilitySna
 export function hasCapability(snapshot: CapabilitySnapshot, permission: string): boolean {
   return snapshot.permissions.includes(permission);
 }
+
+export { DEFAULT_BRANDING, loadBranding, presentBranding } from './branding.ts';
+export type { BrandingConfig, BrandingReader } from './branding.ts';

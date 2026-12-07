@@ -4,9 +4,11 @@
  * Every admin page renders inside <AdminShell title=... subtitle=...>. */
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { UnauthorizedError, api, getToken, redirectToLogin } from "@/lib/api";
+import { UnauthorizedError, api, brandingApi, getToken, mediaURL, redirectToLogin } from "@/lib/api";
+import { DEFAULT_BRANDING, type BrandingConfig } from "@absenkilat/capabilities";
 import { useTheme } from "@/lib/theme";
 import { groupAttendance, groupReports, groupSchedule } from "@/lib/nav-group";
 import { Icon, type IconName } from "@/components/icons";
@@ -77,6 +79,7 @@ export default function AdminShell({
   // true saat sesi tidak bisa dipulihkan: tampilkan panel "sesi berakhir",
   // bukan dashboard setengah kosong dengan banner error.
   const [sessionEnded, setSessionEnded] = useState(false);
+  const [branding, setBranding] = useState<BrandingConfig>(DEFAULT_BRANDING);
 
   const loadMe = useCallback(async () => {
     if (!getToken()) {
@@ -122,6 +125,16 @@ export default function AdminShell({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- pemuatan data disengaja: effect memanggil loader yang menyalakan state loading.
     loadMe();
   }, [loadMe]);
+
+  useEffect(() => {
+    let active = true;
+    brandingApi.get().then((value) => {
+      if (active) setBranding(value);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Menu layar kecil memakai <dialog> modal: Escape, fokus, dan latar inert
   // sudah ditangani browser.
@@ -224,11 +237,11 @@ export default function AdminShell({
     <>
       {/* Brand */}
       <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 dark:border-slate-800">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white shadow-sm">
-          A
+        <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl text-base font-bold text-white shadow-sm" style={{ backgroundColor: branding.theme_color }}>
+          {branding.logo_url ? <Image src={mediaURL(branding.logo_url)} alt="" width={40} height={40} unoptimized className="h-full w-full object-contain" /> : branding.name.slice(0, 1).toUpperCase()}
         </div>
         <div>
-          <div className="text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">AbsenKilat</div>
+          <div className="text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">{branding.name}</div>
           <div className="text-xs text-slate-500 dark:text-slate-400">Admin Dashboard</div>
         </div>
         {closeButton}
@@ -328,10 +341,10 @@ export default function AdminShell({
             >
               <Icon name="menu" className="h-5 w-5" />
             </button>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">
-              A
+            <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg text-sm font-bold text-white" style={{ backgroundColor: branding.theme_color }}>
+              {branding.logo_url ? <Image src={mediaURL(branding.logo_url)} alt="" width={32} height={32} unoptimized className="h-full w-full object-contain" /> : branding.name.slice(0, 1).toUpperCase()}
             </div>
-            <span className="text-sm font-bold text-slate-900 dark:text-slate-100">AbsenKilat</span>
+            <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{branding.name}</span>
           </div>
           <div className="flex items-center gap-2">
             {themeToggleBtn}
