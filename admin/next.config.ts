@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const nextConfig: NextConfig = {
+  // The shared capabilities package is a local dependency outside admin/.
+  // Turbopack only resolves files inside its configured filesystem root.
+  turbopack: {
+    root: path.resolve(__dirname, ".."),
+  },
+  transpilePackages: ["@absenkilat/capabilities"],
   // Allow the VPS public IP (and localhost) as a dev host so static chunks and
   // HMR are not blocked by Next's anti-DNS-rebinding protection when the admin
   // app is previewed over the public IP / tunnel.

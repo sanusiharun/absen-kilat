@@ -1,5 +1,11 @@
 // Auth + profile + attendance API functions.
 import { api } from './client';
+import { fetchCapabilities, type CapabilitySnapshot } from '@absenkilat/capabilities';
+
+export const capabilitiesApi = {
+  get: (): Promise<CapabilitySnapshot> =>
+    fetchCapabilities((path) => api.get<CapabilitySnapshot>(path)),
+};
 
 export interface User {
   id: string;

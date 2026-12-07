@@ -41,4 +41,9 @@ func (s *FeatureFlagService) Set(ctx context.Context, key string, enabled bool, 
 	return s.repo.Set(ctx, key, enabled, kind, actorID, reason)
 }
 
+// List returns all feature flags (AF-03 capabilities endpoint).
+func (s *FeatureFlagService) List(ctx context.Context) ([]domain.FeatureFlag, error) {
+	return s.repo.List(ctx)
+}
+
 var _ domain.FeatureEvaluator = (*FeatureFlagService)(nil)
