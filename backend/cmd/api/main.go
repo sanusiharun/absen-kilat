@@ -130,6 +130,9 @@ func main() {
 	rosterHandler := transport.NewRosterHandler(rosterSvc)
 
 	bannerHandler := transport.NewBannerHandler(repo.NewBannerRepository(pool))
+	brandingRepo := repo.NewBrandingRepository(pool)
+	brandingSvc := service.NewBrandingService(brandingRepo)
+	brandingHandler := transport.NewBrandingHandler(brandingSvc)
 
 	// Access control: menu registry lives in code (internal/authz), assignments
 	// in the database (role template + per-user overrides).
@@ -200,6 +203,8 @@ func main() {
 
 	r.Route("/api/v1", func(r chi.Router) {
 		authHandler.RegisterRoutes(r)
+		// Public per-installation branding configuration.
+		brandingHandler.RegisterRoutes(r)
 		// Public QR attendance: no auth (token + rate limit + dedup guard
 		// the endpoint). Must stay OUTSIDE the RequireAuth group.
 		qrHandler.RegisterPublicRoutes(r)
