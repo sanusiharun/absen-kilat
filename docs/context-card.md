@@ -12,7 +12,7 @@ decisions, or gotchas change. Detail lives in the code, issues, and `docs/`.
 
 ## Stack
 
-- Backend: Go, chi router, SQLite (WAL, 22 embedded migrations), layered
+- Backend: Go, chi router, SQLite (WAL, 28 embedded migrations), layered
   transport → service → repo → DAO, `slog`, JWT HS256. Module
   `github.com/sanusi/absen-kilat/backend`. Runs as systemd `absen-api` on :8090.
 - Admin: Next.js 16 / React 19 (desktop-first web), same-origin `/api/v1` +
@@ -32,9 +32,17 @@ decisions, or gotchas change. Detail lives in the code, issues, and `docs/`.
 
 - Core flows live: attendance, checkpoint, shift S1–S6, roster, overtime, leave,
   reporting/export, access control, QR attendance, reminders/notifications.
-- Active initiative: Architecture Foundation (AF-00…AF-10, epic #109).
-  AF-00 audit merged (#170); AF-01 module-map + import-boundary CI (#185) and
-  AF-02 feature-flag/entitlement model (#186) in flight; AF-03…AF-10 serialized behind them.
+- Architecture Foundation (epic #109): AF-00 audit (#170), AF-01 (#185), AF-02
+  (#186), AF-03 (#189), and AF-04 API/frontend (#190/#191) are merged. Issue
+  #174 is closed; do not repeat AF-04 implementation.
+- AF-05 employee PWA is in draft PR #192. Code review found no actionable
+  regressions; backend/frontend/structure CI and Vercel Preview checks pass.
+  Physical Android Chrome and iOS Safari install/update smoke tests remain
+  unverified; no merge or production deployment has occurred.
+- AF-07 issue #177 remains open. The `feat/af07-auth-load` branch extends the
+  existing load tool with opt-in authenticated `GET /api/v1/me`; an isolated
+  synthetic run returned 25/25 HTTP 200 (p99 1.0 ms). This is local loopback
+  evidence, not a production SLO. Protected pprof remains owner-gated.
 
 ## Active decisions
 
@@ -48,9 +56,10 @@ decisions, or gotchas change. Detail lives in the code, issues, and `docs/`.
   resolved client-side (`mediaURL` in admin + mobile). Server does not return absolute URLs.
 - CI omits `gofmt`/`go vet`; 8 Go files are unformatted (see AF-00 audit §6).
 - `docs/reengineering/features/*` has stale claims vs current code (audit §2).
-- Many legacy branches/worktrees exist; `main` = `d462852` (2026-12-06).
+- Many legacy branches/worktrees exist; `main` = `a7f8219` (verified 2026-12-07).
 
 ## Next
 
-- Land AF-01/AF-02, then proceed AF-03…AF-10 in dependency order.
-- Owner to close verified-done issues (#1–#5, #13, #40) after visual check.
+- Keep #192 draft until Android/iOS install-update smoke tests are verified.
+- Keep #177 open; protected pprof requires owner authorization. Review the
+  authenticated-load slice without repeating merged AF-04 work.
