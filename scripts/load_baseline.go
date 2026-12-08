@@ -14,7 +14,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -25,11 +27,12 @@ type request struct {
 	path   string
 	body   string
 	note   string
+	token  string
 }
 
 // defaultRequests exercises the HTTP/middleware layer and error paths without
-// mutating data or triggering auth rate limits. DB-bound authed endpoints
-// (/me, /admin/*) are intentionally excluded until a seeded token flow exists.
+// mutating data or triggering auth rate limits. The authenticated /me request
+// is opt-in through LOAD_TEST_BEARER_TOKEN.
 var defaultRequests = []request{
 	{method: http.MethodGet, path: "/healthz", note: "health check (no DB)"},
 	{method: http.MethodGet, path: "/api/v1/nonexistent", note: "JSON 404 error envelope"},
@@ -43,12 +46,22 @@ func main() {
 	c := flag.Int("c", 10, "concurrent workers")
 	flag.Parse()
 
+	requests := defaultRequests
+	if token := strings.TrimSpace(os.Getenv("LOAD_TEST_BEARER_TOKEN")); token != "" {
+		requests = append(append([]request(nil), defaultRequests...), request{
+			method: http.MethodGet,
+			path:   "/api/v1/me",
+			note:   "authenticated current-user profile",
+			token:  token,
+		})
+	}
+
 	client := &http.Client{Timeout: 15 * time.Second}
 
 	var totalReqs, totalOK int64
 	overallStart := time.Now()
 
-	for _, req := range defaultRequests {
+	for _, req := range requests {
 		statusCounts := map[int]int64{}
 		var mu sync.Mutex
 		var durations []time.Duration
@@ -69,6 +82,9 @@ func main() {
 				}
 				if req.body != "" {
 					hreq.Header.Set("Content-Type", "application/json")
+				}
+				if req.token != "" {
+					hreq.Header.Set("Authorization", "Bearer "+req.token)
 				}
 				t0 := time.Now()
 				resp, err := client.Do(hreq)
