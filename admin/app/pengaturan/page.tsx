@@ -113,7 +113,7 @@ export default function PengaturanPage() {
     <AdminShell title="Pengaturan" subtitle="Atur jam kerja dan kebijakan absensi">
       <ErrorBanner message={error} />
       {success && (
-        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
+        <div className="mb-6 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm font-medium text-success   ">
           {success}
         </div>
       )}
@@ -123,20 +123,20 @@ export default function PengaturanPage() {
           <Spinner />
         </Card>
       ) : !settings ? (
-        <Card className="p-6 text-sm text-slate-500 dark:text-slate-400">
+        <Card className="p-6 text-sm text-muted-foreground ">
           Pengaturan tidak tersedia.
         </Card>
       ) : (
         <form onSubmit={save} className="max-w-2xl space-y-6">
           {/* Jam kerja */}
           <Card className="p-6">
-            <h2 className="font-semibold text-slate-900 dark:text-slate-100">Jam Kerja</h2>
-            <p className="mb-5 text-xs text-slate-500 dark:text-slate-400">
+            <h2 className="font-semibold text-foreground ">Jam Kerja</h2>
+            <p className="mb-5 text-xs text-muted-foreground ">
               Jam mulai dan selesai kerja yang dipakai untuk penilaian keterlambatan.
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="s-work-start" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="s-work-start" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Jam Mulai
                 </label>
                 <ShadcnInput
@@ -148,7 +148,7 @@ export default function PengaturanPage() {
                 />
               </div>
               <div>
-                <label htmlFor="s-work-end" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="s-work-end" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Jam Selesai
                 </label>
                 <ShadcnInput
@@ -164,13 +164,13 @@ export default function PengaturanPage() {
 
           {/* Jendela absensi */}
           <Card className="p-6">
-            <h2 className="font-semibold text-slate-900 dark:text-slate-100">Jendela Absensi</h2>
-            <p className="mb-5 text-xs text-slate-500 dark:text-slate-400">
+            <h2 className="font-semibold text-foreground ">Jendela Absensi</h2>
+            <p className="mb-5 text-xs text-muted-foreground ">
               Berlaku untuk karyawan tanpa shift; karyawan ber-shift mengikuti jam shift.
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="s-window-mode" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="s-window-mode" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Mode Jendela
                 </label>
                 <Select
@@ -184,7 +184,7 @@ export default function PengaturanPage() {
                 </Select>
               </div>
               <div>
-                <label htmlFor="s-late-grace" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="s-late-grace" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Toleransi Telat (menit)
                 </label>
                 <ShadcnInput
@@ -198,7 +198,7 @@ export default function PengaturanPage() {
                 />
               </div>
             </div>
-            <ul className="mt-4 list-disc space-y-1 pl-4 text-xs text-slate-500 dark:text-slate-400">
+            <ul className="mt-4 list-disc space-y-1 pl-4 text-xs text-muted-foreground ">
               <li><strong>Off</strong>: pulang sebelum Jam Selesai tidak ditandai.</li>
               <li><strong>Mark</strong>: absen tetap diterima; pulang sebelum Jam Selesai pada hari kerja ditandai pulang awal.</li>
               <li><strong>Block</strong>: absen masuk di luar Jam Mulai dikurangi toleransi s/d Jam Selesai akan ditolak; checkpoint menjadi jalur resminya. Absen pulang tidak pernah ditolak. Karyawan ber-shift belum tercakup aturan ini.</li>
@@ -208,8 +208,8 @@ export default function PengaturanPage() {
 
           {/* Mode absensi */}
           <Card className="p-6">
-            <h2 id="s-absen-mode-heading" className="font-semibold text-slate-900 dark:text-slate-100">Mode Absensi</h2>
-            <p id="s-absen-mode-description" className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+            <h2 id="s-absen-mode-heading" className="font-semibold text-foreground ">Mode Absensi</h2>
+            <p id="s-absen-mode-description" className="mb-4 text-xs text-muted-foreground ">
               Apakah karyawan wajib absen masuk dan pulang, atau cukup absen masuk saja.
             </p>
             <RadioGroup
@@ -222,20 +222,20 @@ export default function PengaturanPage() {
               aria-describedby="s-absen-mode-description"
               className="space-y-3"
             >
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition-colors has-checked:border-indigo-500 has-checked:bg-indigo-50/60 dark:border-slate-700 dark:has-checked:border-indigo-500 dark:has-checked:bg-indigo-500/10">
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4 transition-colors has-checked:border-primary/30 has-checked:bg-accent/60   ">
                 <RadioGroupItem value="both" className="mt-0.5" />
                 <span>
-                  <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">Datang + Pulang</span>
-                  <span className="block text-xs text-slate-500 dark:text-slate-400">
+                  <span className="block text-sm font-semibold text-foreground ">Datang + Pulang</span>
+                  <span className="block text-xs text-muted-foreground ">
                     Karyawan absen saat masuk dan saat pulang kerja.
                   </span>
                 </span>
               </label>
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition-colors has-checked:border-indigo-500 has-checked:bg-indigo-50/60 dark:border-slate-700 dark:has-checked:border-indigo-500 dark:has-checked:bg-indigo-500/10">
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4 transition-colors has-checked:border-primary/30 has-checked:bg-accent/60   ">
                 <RadioGroupItem value="checkin_only" className="mt-0.5" />
                 <span>
-                  <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">Datang Saja</span>
-                  <span className="block text-xs text-slate-500 dark:text-slate-400">
+                  <span className="block text-sm font-semibold text-foreground ">Datang Saja</span>
+                  <span className="block text-xs text-muted-foreground ">
                     Cukup satu absensi saat datang, tanpa absen pulang.
                   </span>
                 </span>
@@ -245,8 +245,8 @@ export default function PengaturanPage() {
 
           {/* Hari kerja */}
           <Card className="p-6">
-            <h2 className="font-semibold text-slate-900 dark:text-slate-100">Hari Kerja</h2>
-            <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+            <h2 className="font-semibold text-foreground ">Hari Kerja</h2>
+            <p className="mb-4 text-xs text-muted-foreground ">
               Hari dalam seminggu yang dihitung sebagai hari kerja.
             </p>
             <div className="flex flex-wrap gap-2">
@@ -259,8 +259,8 @@ export default function PengaturanPage() {
                     onClick={() => toggleDay(d.value)}
                     className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                       on
-                        ? "bg-indigo-600 text-white shadow-sm"
-                        : "border border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                        ? "bg-primary text-white shadow-sm"
+                        : "border border-border text-muted-foreground hover:bg-muted   "
                     }`}
                   >
                     {d.label}
@@ -272,8 +272,8 @@ export default function PengaturanPage() {
 
           {/* Kebijakan foto */}
           <Card className="p-6">
-            <h2 className="font-semibold text-slate-900 dark:text-slate-100">Kebijakan Foto</h2>
-            <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+            <h2 className="font-semibold text-foreground ">Kebijakan Foto</h2>
+            <p className="mb-4 text-xs text-muted-foreground ">
               Kapan foto wajib diambil saat absensi.
             </p>
             <div className="max-w-xs">
@@ -293,7 +293,7 @@ export default function PengaturanPage() {
             <Button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? "Menyimpan..." : "Simpan Pengaturan"}
             </Button>

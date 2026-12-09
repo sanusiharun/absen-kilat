@@ -154,7 +154,7 @@ export default function RosterPage() {
   }, [canCreate, loadOptions]);
 
   const noShiftNotice = noShift && (
-    <div className="m-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+    <div className="m-4 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning   ">
       Belum ada shift aktif, jadi roster belum bisa dibuat.{" "}
       {permissions?.includes("menu.shift.view") && permissions.includes("menu.shift.create") ? (
         <Link href="/shift" className="font-semibold underline">
@@ -254,7 +254,7 @@ export default function RosterPage() {
     <AdminShell title="Roster Pegawai" subtitle="Tugaskan shift ke pegawai per rentang tanggal">
       <ErrorBanner message={error} />
       {success && (
-        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
+        <div className="mb-6 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm font-medium text-success   ">
           {success}
         </div>
       )}
@@ -280,7 +280,7 @@ export default function RosterPage() {
                   <Button
                     type="button"
                     onClick={openAssign}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
                   >
                     <Icon name="plus" className="h-4 w-4" />
                     Tugaskan Shift
@@ -299,7 +299,7 @@ export default function RosterPage() {
               ) : (
                 <ShadcnTable className="w-full text-sm">
                   <ShadcnTableHeader>
-                    <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                    <ShadcnTableRow className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground  ">
                       <ShadcnTableHead className="px-6 py-3">Pegawai</ShadcnTableHead>
                       <ShadcnTableHead className="px-6 py-3">Shift</ShadcnTableHead>
                       <ShadcnTableHead className="px-6 py-3">Mulai</ShadcnTableHead>
@@ -311,21 +311,21 @@ export default function RosterPage() {
                     {paged.rows.map((r) => (
                       <ShadcnTableRow
                         key={r.id}
-                        className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
+                        className="border-b border-border transition-colors hover:bg-muted/60  "
                       >
-                        <ShadcnTableCell className="px-6 py-3 font-medium text-slate-900 dark:text-slate-100">{r.user_name}</ShadcnTableCell>
-                        <ShadcnTableCell className="px-6 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
+                        <ShadcnTableCell className="px-6 py-3 font-medium text-foreground ">{r.user_name}</ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3 font-mono text-xs text-muted-foreground ">
                           {r.shift_code} — {r.shift_name}
                         </ShadcnTableCell>
-                        <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">{r.start_date}</ShadcnTableCell>
-                        <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">{r.end_date}</ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{r.start_date}</ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{r.end_date}</ShadcnTableCell>
                         {canDelete && (
                           <ShadcnTableCell className="px-6 py-3 text-right">
                             <Button
                               type="button"
                               disabled={busyId === r.id}
                               onClick={() => unassign(r)}
-                              className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
+                              className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50   "
                             >
                               {busyId === r.id ? "Memproses..." : "Hapus"}
                             </Button>
@@ -335,8 +335,8 @@ export default function RosterPage() {
                     ))}
                     {visibleRoster.length === 0 && (
                       <ShadcnTableRow>
-                        <ShadcnTableCell colSpan={canDelete ? 5 : 4} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
-                          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Belum ada penugasan roster</p>
+                        <ShadcnTableCell colSpan={canDelete ? 5 : 4} className="px-6 py-10 text-center text-muted-foreground ">
+                          <p className="text-sm font-semibold text-muted-foreground ">Belum ada penugasan roster</p>
                         </ShadcnTableCell>
                       </ShadcnTableRow>
                     )}
@@ -373,14 +373,14 @@ export default function RosterPage() {
               {optionsError && (
                 <>
                   <ErrorBanner message={optionsError} />
-                  <Button type="button" onClick={loadOptions} variant="link" size="sm" className="text-sm font-semibold text-indigo-600">
+                  <Button type="button" onClick={loadOptions} variant="link" size="sm" className="text-sm font-semibold text-primary">
                     Muat ulang pilihan
                   </Button>
                 </>
               )}
               {noShiftNotice}
               <div>
-                <label htmlFor="r-shift" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="r-shift" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Shift
                 </label>
                 <Select
@@ -393,7 +393,7 @@ export default function RosterPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="r-start" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="r-start" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Tanggal Mulai
                   </label>
                   <ShadcnInput
@@ -405,7 +405,7 @@ export default function RosterPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="r-end" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="r-end" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Tanggal Selesai
                   </label>
                   <ShadcnInput
@@ -419,17 +419,17 @@ export default function RosterPage() {
               </div>
 
               <div>
-                <span className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <span className="mb-1.5 block text-sm font-medium text-foreground ">
                   Pegawai ({form.user_ids.length} dipilih)
                 </span>
-                <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-slate-700">
+                <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-border p-2 ">
                   {!optionsLoading && !optionsError && users.length === 0 && (
-                    <p className="px-2 py-1 text-xs text-slate-400 dark:text-slate-500">Tidak ada pegawai aktif.</p>
+                    <p className="px-2 py-1 text-xs text-muted-foreground ">Tidak ada pegawai aktif.</p>
                   )}
                   {users.map((u) => (
                     <label
                       key={u.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted  "
                     >
                       <Checkbox
                         checked={form.user_ids.includes(u.id)}
@@ -442,7 +442,7 @@ export default function RosterPage() {
               </div>
 
               {formError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
                   {formError}
                 </div>
               )}
@@ -459,7 +459,7 @@ export default function RosterPage() {
                 <Button
                   type="submit"
                   disabled={saving || optionsLoading || !!optionsError}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>

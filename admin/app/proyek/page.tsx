@@ -53,9 +53,9 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 const STATUS_CLS: Record<string, string> = {
-  active: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-  done: "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
-  cancelled: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400",
+  active: "bg-success/10 text-success  ",
+  done: "bg-muted text-muted-foreground  ",
+  cancelled: "bg-destructive/10 text-destructive  ",
 };
 
 export default function ProyekPage() {
@@ -185,8 +185,8 @@ export default function ProyekPage() {
             onClick={() => setTab(t.key)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
               tab === t.key
-                ? "bg-indigo-600 text-white"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                ? "bg-primary text-white"
+                : "bg-muted text-muted-foreground hover:bg-secondary  "
             }`}
           >
             {t.label}
@@ -210,7 +210,7 @@ export default function ProyekPage() {
               <Button
                 disabled={saving || !code.trim() || !name.trim()}
                 onClick={() => void submitProject()}
-                className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 Simpan proyek
               </Button>
@@ -221,17 +221,17 @@ export default function ProyekPage() {
             <CardHeader title="Daftar proyek" subtitle={`${projectSection.data ? projects.length : "—"} proyek`} />
             <Section state={projectSection}>
             {() => (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-border ">
               {projects.length === 0 ? (
-                <p className="py-6 text-center text-sm text-slate-400">Belum ada proyek.</p>
+                <p className="py-6 text-center text-sm text-muted-foreground">Belum ada proyek.</p>
               ) : (
                 pagedProjects.rows.map((p) => (
                   <div key={p.id} className="flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                      <p className="truncate text-sm font-semibold text-foreground ">
                         {p.code} · {p.name}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-muted-foreground ">
                         {[p.vessel_name, p.client_name, p.start_date && `${p.start_date}${p.end_date ? `–${p.end_date}` : ""}`]
                           .filter(Boolean)
                           .join(" · ") || "—"}
@@ -257,7 +257,7 @@ export default function ProyekPage() {
               <Button
                 disabled={saving || !partnerName.trim()}
                 onClick={() => void submitPartner()}
-                className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 Simpan mitra
               </Button>
@@ -267,15 +267,15 @@ export default function ProyekPage() {
             <CardHeader title="Daftar mitra" subtitle={`${partnerSection.data ? partners.length : "—"} mitra`} />
             <Section state={partnerSection}>
             {() => (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-border ">
               {partners.length === 0 ? (
-                <p className="py-6 text-center text-sm text-slate-400">Belum ada mitra.</p>
+                <p className="py-6 text-center text-sm text-muted-foreground">Belum ada mitra.</p>
               ) : (
                 pagedPartners.rows.map((p) => (
                   <div key={p.id} className="flex items-center justify-between py-3">
                     <div>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{p.name}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{p.contact_name || "—"}</p>
+                      <p className="text-sm font-semibold text-foreground ">{p.name}</p>
+                      <p className="text-xs text-muted-foreground ">{p.contact_name || "—"}</p>
                     </div>
                     <Pill className={p.active ? STATUS_CLS.active : STATUS_CLS.done}>
                       {p.active ? "aktif" : "nonaktif"}
@@ -329,7 +329,7 @@ export default function ProyekPage() {
               <Button
                 disabled={saving || !aUser || !aProject || !aStart}
                 onClick={() => void submitAssignment()}
-                className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 Simpan penugasan
               </Button>
@@ -340,17 +340,17 @@ export default function ProyekPage() {
             <CardHeader title="Riwayat penugasan" subtitle={`${assignmentSection.data ? assignments.length : "—"} penugasan`} />
             <Section state={assignmentSection}>
             {() => (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-border ">
               {assignments.length === 0 ? (
-                <p className="py-6 text-center text-sm text-slate-400">Belum ada penugasan.</p>
+                <p className="py-6 text-center text-sm text-muted-foreground">Belum ada penugasan.</p>
               ) : (
                 pagedAssignments.rows.map((a) => (
                   <div key={a.id} className="flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                      <p className="truncate text-sm font-semibold text-foreground ">
                         {a.user_name || a.user_email || a.user_id}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-muted-foreground ">
                         {[a.project_code, a.project_name, a.vessel_name, a.role, `${a.start_date}${a.end_date ? `–${a.end_date}` : "–…"}`]
                           .filter(Boolean)
                           .join(" · ")}

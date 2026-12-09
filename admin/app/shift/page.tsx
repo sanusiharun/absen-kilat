@@ -342,23 +342,23 @@ export default function ShiftPage() {
     <AdminShell title="Master Shift" subtitle="Kelola jam kerja shift dan toleransi keterlambatan">
       <ErrorBanner message={error} />
       {success && (
-        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
+        <div className="mb-6 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm font-medium text-success   ">
           {success}
         </div>
       )}
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <div className="text-3xl font-bold text-slate-900 dark:text-slate-100">{total}</div>
-          <div className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Shift ditampilkan</div>
+        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
+          <div className="text-3xl font-bold text-foreground ">{total}</div>
+          <div className="mt-1 text-xs font-medium text-muted-foreground ">Shift ditampilkan</div>
         </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{activeCount}</div>
-          <div className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Shift aktif</div>
+        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
+          <div className="text-3xl font-bold text-success ">{activeCount}</div>
+          <div className="mt-1 text-xs font-medium text-muted-foreground ">Shift aktif</div>
         </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <div className="text-3xl font-bold text-indigo-600 dark:text-indigo-400">{crossingCount}</div>
-          <div className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Lintas tengah malam</div>
+        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
+          <div className="text-3xl font-bold text-primary ">{crossingCount}</div>
+          <div className="mt-1 text-xs font-medium text-muted-foreground ">Lintas tengah malam</div>
         </div>
       </div>
 
@@ -368,7 +368,7 @@ export default function ShiftPage() {
           subtitle="Tambah, ubah, atau nonaktifkan shift kerja"
           right={
             <div className="flex flex-wrap items-center gap-3">
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground ">
                 <Checkbox
                   checked={showAll}
                   onCheckedChange={(checked) => setShowAll(checked === true)}
@@ -378,7 +378,7 @@ export default function ShiftPage() {
               <Button
                 type="button"
                 onClick={openAdd}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
               >
                 <Icon name="plus" className="h-4 w-4" />
                 Tambah Shift
@@ -393,7 +393,7 @@ export default function ShiftPage() {
           ) : (
             <ShadcnTable className="w-full text-sm">
               <ShadcnTableHeader>
-                <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <ShadcnTableRow className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground  ">
                   <ShadcnTableHead className="px-6 py-3">Kode</ShadcnTableHead>
                   <ShadcnTableHead className="px-6 py-3">Nama</ShadcnTableHead>
                   <ShadcnTableHead className="px-6 py-3">Jam</ShadcnTableHead>
@@ -409,38 +409,38 @@ export default function ShiftPage() {
                 {paged.rows.map((s) => (
                   <ShadcnTableRow
                     key={s.id}
-                    className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
+                    className="border-b border-border transition-colors hover:bg-muted/60  "
                   >
-                    <ShadcnTableCell className="px-6 py-3 font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
+                    <ShadcnTableCell className="px-6 py-3 font-mono text-xs font-semibold text-foreground ">
                       {s.code}
                     </ShadcnTableCell>
-                    <ShadcnTableCell className="px-6 py-3 font-medium text-slate-900 dark:text-slate-100">{s.name}</ShadcnTableCell>
-                    <ShadcnTableCell className="whitespace-nowrap px-6 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
+                    <ShadcnTableCell className="px-6 py-3 font-medium text-foreground ">{s.name}</ShadcnTableCell>
+                    <ShadcnTableCell className="whitespace-nowrap px-6 py-3 font-mono text-xs text-muted-foreground ">
                       {shiftTimeRange(s)}
                     </ShadcnTableCell>
                     <ShadcnTableCell className="px-6 py-3">
                       {s.crosses_midnight ? (
-                        <Pill className="bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400">
+                        <Pill className="bg-accent text-primary  ">
                           +1 hari
                         </Pill>
                       ) : (
-                        <span className="text-xs text-slate-400 dark:text-slate-500">—</span>
+                        <span className="text-xs text-muted-foreground ">—</span>
                       )}
                     </ShadcnTableCell>
-                    <ShadcnTableCell className="px-6 py-3 text-right text-slate-600 dark:text-slate-300">{s.grace_minutes} mnt</ShadcnTableCell>
-                    <ShadcnTableCell className="px-6 py-3 text-right text-slate-600 dark:text-slate-300">{s.break_minutes} mnt</ShadcnTableCell>
-                    <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">
+                    <ShadcnTableCell className="px-6 py-3 text-right text-muted-foreground ">{s.grace_minutes} mnt</ShadcnTableCell>
+                    <ShadcnTableCell className="px-6 py-3 text-right text-muted-foreground ">{s.break_minutes} mnt</ShadcnTableCell>
+                    <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">
                       {s.location_id ? (locationName.get(s.location_id) ?? s.location_id) : "—"}
                     </ShadcnTableCell>
                     <ShadcnTableCell className="px-6 py-3">
                       <Pill
                         className={
                           s.active
-                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-                            : "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400"
+                            ? "bg-success/10 text-success  "
+                            : "bg-destructive/10 text-destructive  "
                         }
                       >
-                        <span className={`h-1.5 w-1.5 rounded-full ${s.active ? "bg-emerald-500" : "bg-red-500"}`} />
+                        <span className={`h-1.5 w-1.5 rounded-full ${s.active ? "bg-success" : "bg-destructive"}`} />
                         {s.active ? "Aktif" : "Nonaktif"}
                       </Pill>
                     </ShadcnTableCell>
@@ -450,7 +450,7 @@ export default function ShiftPage() {
                           type="button"
                           disabled={busyId === s.id}
                           onClick={(event) => openEdit(s, event)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50   "
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
@@ -461,8 +461,8 @@ export default function ShiftPage() {
                           onClick={() => toggleActive(s)}
                           className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
                             s.active
-                              ? "border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
-                              : "border border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-900/60 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                              ? "border border-destructive/30 text-destructive hover:bg-destructive/10   "
+                              : "border border-success/30 text-success hover:bg-success/10   "
                           }`}
                         >
                           {busyId === s.id ? "Memproses..." : s.active ? "Nonaktifkan" : "Aktifkan"}
@@ -473,8 +473,8 @@ export default function ShiftPage() {
                 ))}
                 {shifts.length === 0 && (
                   <ShadcnTableRow>
-                    <ShadcnTableCell colSpan={9} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
-                      <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Belum ada data shift</p>
+                    <ShadcnTableCell colSpan={9} className="px-6 py-10 text-center text-muted-foreground ">
+                      <p className="text-sm font-semibold text-muted-foreground ">Belum ada data shift</p>
                       <p className="mt-1 text-xs">
                         {showAll
                           ? "Tambahkan shift pertama lewat tombol \"Tambah Shift\"."
@@ -514,7 +514,7 @@ export default function ShiftPage() {
             <form onSubmit={submit} noValidate className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                  <label htmlFor="s-code" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="s-code" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Kode
                   </label>
                   <ShadcnInput
@@ -526,13 +526,13 @@ export default function ShiftPage() {
                     maxLength={20}
                   />
                   {fieldErrors.code ? (
-                    <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.code}</p>
+                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.code}</p>
                   ) : (
-                    <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">A–Z, 0–9, tanda hubung</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground ">A–Z, 0–9, tanda hubung</p>
                   )}
                 </div>
                 <div className="sm:col-span-2">
-                  <label htmlFor="s-name" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="s-name" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Nama Shift
                   </label>
                   <ShadcnInput
@@ -544,7 +544,7 @@ export default function ShiftPage() {
                     maxLength={80}
                   />
                   {fieldErrors.name && (
-                    <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.name}</p>
+                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.name}</p>
                   )}
                 </div>
               </div>
@@ -553,7 +553,7 @@ export default function ShiftPage() {
                 <div>
                   <label
                     htmlFor="s-start"
-                    className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200"
+                    className="mb-1.5 block text-sm font-medium text-foreground "
                   >
                     Jam Mulai
                   </label>
@@ -565,11 +565,11 @@ export default function ShiftPage() {
                     onChange={(e) => setForm({ ...form, start_time: e.target.value })}
                   />
                   {fieldErrors.start_time && (
-                    <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.start_time}</p>
+                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.start_time}</p>
                   )}
                 </div>
                 <div>
-                  <label htmlFor="s-end" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="s-end" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Jam Selesai
                   </label>
                   <ShadcnInput
@@ -580,13 +580,13 @@ export default function ShiftPage() {
                     onChange={(e) => setForm({ ...form, end_time: e.target.value })}
                   />
                   {fieldErrors.end_time && (
-                    <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.end_time}</p>
+                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.end_time}</p>
                   )}
                 </div>
               </div>
 
               {formCrosses && (
-                <p className="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400">
+                <p className="rounded-lg bg-accent px-3 py-2 text-xs font-medium text-primary  ">
                   Jam selesai lebih awal dari jam mulai — shift ini dihitung lintas tengah malam (+1 hari).
                 </p>
               )}
@@ -595,7 +595,7 @@ export default function ShiftPage() {
                 <div>
                   <label
                     htmlFor="s-grace"
-                    className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200"
+                    className="mb-1.5 block text-sm font-medium text-foreground "
                   >
                     Grace (menit)
                   </label>
@@ -609,13 +609,13 @@ export default function ShiftPage() {
                     onChange={(e) => setForm({ ...form, grace_minutes: e.target.value })}
                   />
                   {fieldErrors.grace_minutes && (
-                    <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.grace_minutes}</p>
+                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.grace_minutes}</p>
                   )}
                 </div>
                 <div>
                   <label
                     htmlFor="s-break"
-                    className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200"
+                    className="mb-1.5 block text-sm font-medium text-foreground "
                   >
                     Istirahat (menit)
                   </label>
@@ -629,13 +629,13 @@ export default function ShiftPage() {
                     onChange={(e) => setForm({ ...form, break_minutes: e.target.value })}
                   />
                   {fieldErrors.break_minutes && (
-                    <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.break_minutes}</p>
+                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.break_minutes}</p>
                   )}
                 </div>
               </div>
 
               <div>
-                <label htmlFor="s-loc" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="s-loc" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Lokasi (opsional)
                 </label>
                 <Select
@@ -645,9 +645,9 @@ export default function ShiftPage() {
                   options={locationOptions}
                 />
                 {fieldErrors.location_id ? (
-                  <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.location_id}</p>
+                  <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.location_id}</p>
                 ) : (
-                  <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                  <p className="mt-1 text-[11px] text-muted-foreground ">
                     Hanya lokasi aktif yang bisa dipilih.
                   </p>
                 )}
@@ -658,11 +658,11 @@ export default function ShiftPage() {
                   checked={form.active}
                   onCheckedChange={(checked) => setForm({ ...form, active: checked === true })}
                 />
-                <span className="text-sm font-medium text-slate-800 dark:text-slate-200">Shift aktif</span>
+                <span className="text-sm font-medium text-foreground ">Shift aktif</span>
               </label>
 
               {formError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
                   {formError}
                 </div>
               )}
@@ -679,7 +679,7 @@ export default function ShiftPage() {
                 <Button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>

@@ -246,7 +246,7 @@ export default function PenggunaPage() {
     <AdminShell title="Pengguna" subtitle="Kelola akun karyawan dan admin">
       <ErrorBanner message={error} />
       {success && (
-        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
+        <div className="mb-6 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm font-medium text-success   ">
           {success}
         </div>
       )}
@@ -263,7 +263,7 @@ export default function PenggunaPage() {
                 setFormError("");
                 setShowModal(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
             >
               <Icon name="plus" className="h-4 w-4" />
               Tambah Pengguna
@@ -272,11 +272,11 @@ export default function PenggunaPage() {
         />
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-6 py-4 dark:border-slate-800">
+        <div className="flex flex-wrap items-center gap-3 border-b border-border px-6 py-4 ">
           <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
             <Icon
               name="search"
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             />
             <ShadcnInput
               type="search"
@@ -296,7 +296,7 @@ export default function PenggunaPage() {
               { value: "inactive", label: "Nonaktif" },
             ]}
           />
-          <span className="ml-auto rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400">
+          <span className="ml-auto rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary  ">
             {users.length} pengguna
           </span>
         </div>
@@ -307,7 +307,7 @@ export default function PenggunaPage() {
           ) : (
             <ShadcnTable className="w-full text-sm">
               <ShadcnTableHeader>
-                <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <ShadcnTableRow className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground  ">
                   <ShadcnTableHead className="px-6 py-3">Nama</ShadcnTableHead>
                   <ShadcnTableHead className="px-6 py-3">Email</ShadcnTableHead>
                   <ShadcnTableHead className="px-6 py-3">Role</ShadcnTableHead>
@@ -317,17 +317,17 @@ export default function PenggunaPage() {
               </ShadcnTableHeader>
               <ShadcnTableBody>
                 {paged.rows.map((u) => (
-                  <ShadcnTableRow key={u.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
+                  <ShadcnTableRow key={u.id} className="border-b border-border transition-colors hover:bg-muted/60  ">
                     <ShadcnTableCell className="px-6 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar name={u.name} src={u.avatar_url} size="h-8 w-8 text-xs" />
                         <div className="min-w-0">
-                          <div className="font-medium text-slate-900 dark:text-slate-100">{u.name || "—"}</div>
-                          {u.nip && <div className="text-xs text-slate-400 dark:text-slate-500">{u.nip}</div>}
+                          <div className="font-medium text-foreground ">{u.name || "—"}</div>
+                          {u.nip && <div className="text-xs text-muted-foreground ">{u.nip}</div>}
                         </div>
                       </div>
                     </ShadcnTableCell>
-                    <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">{u.email}</ShadcnTableCell>
+                    <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{u.email}</ShadcnTableCell>
                     <ShadcnTableCell className="px-6 py-3">
                       <Select
                         value={u.role}
@@ -345,11 +345,11 @@ export default function PenggunaPage() {
                       <Pill
                         className={
                           u.is_active
-                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-                            : "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400"
+                            ? "bg-success/10 text-success  "
+                            : "bg-destructive/10 text-destructive  "
                         }
                       >
-                        <span className={`h-1.5 w-1.5 rounded-full ${u.is_active ? "bg-emerald-500" : "bg-red-500"}`} />
+                        <span className={`h-1.5 w-1.5 rounded-full ${u.is_active ? "bg-success" : "bg-destructive"}`} />
                         {u.is_active ? "Aktif" : "Nonaktif"}
                       </Pill>
                     </ShadcnTableCell>
@@ -358,7 +358,7 @@ export default function PenggunaPage() {
                         {canViewReports && (
                           <Link
                             href={`/laporan/pegawai/${u.id}`}
-                            className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                            className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
                           >
                             Ringkasan
                           </Link>
@@ -367,7 +367,7 @@ export default function PenggunaPage() {
                           type="button"
                           onClick={(event) => { dialogFocus.rememberTrigger(event); setAccessUser(u); }}
                           title="Atur menu yang boleh dibuka user ini"
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
                         >
                           <Icon name="shield" className="h-3.5 w-3.5" />
                           Akses
@@ -376,7 +376,7 @@ export default function PenggunaPage() {
                           type="button"
                           disabled={isBusy(u.id)}
                           onClick={(event) => openEdit(u, event)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50   "
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
@@ -387,8 +387,8 @@ export default function PenggunaPage() {
                           onClick={() => updateUser(u.id, { is_active: !u.is_active })}
                           className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
                             u.is_active
-                              ? "border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
-                              : "border border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-900/60 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                              ? "border border-destructive/30 text-destructive hover:bg-destructive/10   "
+                              : "border border-success/30 text-success hover:bg-success/10   "
                           }`}
                         >
                           {u.is_active ? "Nonaktifkan" : "Aktifkan"}
@@ -399,7 +399,7 @@ export default function PenggunaPage() {
                 ))}
                 {users.length === 0 && !loading && (
                   <ShadcnTableRow>
-                    <ShadcnTableCell colSpan={5} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
+                    <ShadcnTableCell colSpan={5} className="px-6 py-10 text-center text-muted-foreground ">
                       Belum ada data pengguna
                     </ShadcnTableCell>
                   </ShadcnTableRow>
@@ -432,7 +432,7 @@ export default function PenggunaPage() {
 
             <form onSubmit={createUser} className="space-y-4">
               <div>
-                <label htmlFor="u-name" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="u-name" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Nama Lengkap
                 </label>
                 <ShadcnInput
@@ -444,7 +444,7 @@ export default function PenggunaPage() {
                 />
               </div>
               <div>
-                <label htmlFor="u-email" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="u-email" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Email
                 </label>
                 <ShadcnInput
@@ -457,7 +457,7 @@ export default function PenggunaPage() {
                 />
               </div>
               <div>
-                <label htmlFor="u-password" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="u-password" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Kata Sandi
                 </label>
                 <ShadcnInput
@@ -471,7 +471,7 @@ export default function PenggunaPage() {
                 />
               </div>
               <div>
-                <label htmlFor="u-role" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="u-role" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Role
                 </label>
                 <Select
@@ -486,7 +486,7 @@ export default function PenggunaPage() {
               </div>
 
               {formError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
                   {formError}
                 </div>
               )}
@@ -503,7 +503,7 @@ export default function PenggunaPage() {
                 <Button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>
@@ -535,7 +535,7 @@ export default function PenggunaPage() {
             <form onSubmit={saveEdit} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="e-name" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="e-name" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Nama Lengkap
                   </label>
                   <ShadcnInput
@@ -546,7 +546,7 @@ export default function PenggunaPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="e-email" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="e-email" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Email
                   </label>
                   <ShadcnInput
@@ -561,7 +561,7 @@ export default function PenggunaPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="e-role" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="e-role" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Role
                   </label>
                   <Select
@@ -580,14 +580,14 @@ export default function PenggunaPage() {
                       checked={editForm.is_active}
                       onCheckedChange={(checked) => setEditForm({ ...editForm, is_active: checked === true })}
                     />
-                    <span className="text-sm font-medium text-slate-800 dark:text-slate-200">Akun aktif</span>
+                    <span className="text-sm font-medium text-foreground ">Akun aktif</span>
                   </label>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="e-nip" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="e-nip" className="mb-1.5 block text-sm font-medium text-foreground ">
                     NIP
                   </label>
                   <ShadcnInput
@@ -598,7 +598,7 @@ export default function PenggunaPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="e-code" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="e-code" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Kode Karyawan
                   </label>
                   <ShadcnInput
@@ -612,7 +612,7 @@ export default function PenggunaPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="e-phone" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="e-phone" className="mb-1.5 block text-sm font-medium text-foreground ">
                     No. HP
                   </label>
                   <ShadcnInput
@@ -623,7 +623,7 @@ export default function PenggunaPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="e-join" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="e-join" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Tanggal Bergabung
                   </label>
                   <ShadcnInput
@@ -638,7 +638,7 @@ export default function PenggunaPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="e-dept" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="e-dept" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Departemen
                   </label>
                   <ShadcnInput
@@ -649,7 +649,7 @@ export default function PenggunaPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="e-pos" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="e-pos" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Jabatan
                   </label>
                   <ShadcnInput
@@ -662,7 +662,7 @@ export default function PenggunaPage() {
               </div>
 
               <div>
-                <label htmlFor="e-manager" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="e-manager" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Manager / Atasan
                 </label>
                 <Select
@@ -682,7 +682,7 @@ export default function PenggunaPage() {
               </div>
 
               <div>
-                <label htmlFor="e-address" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="e-address" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Alamat
                 </label>
                 <ShadcnTextarea
@@ -696,7 +696,7 @@ export default function PenggunaPage() {
               </div>
 
               {editFormError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
                   {editFormError}
                 </div>
               )}
@@ -713,7 +713,7 @@ export default function PenggunaPage() {
                 <Button
                   type="submit"
                   disabled={editSaving}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {editSaving ? "Menyimpan..." : "Simpan"}
                 </Button>

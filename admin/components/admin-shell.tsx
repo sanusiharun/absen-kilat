@@ -308,7 +308,7 @@ export default function AdminShell({
         <main className="p-4 md:p-8">
           {sessionEnded ? (
             <Card className="mx-auto flex max-w-md flex-col items-center rounded-2xl px-6 py-14 text-center shadow-sm ring-1 ring-border">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-warning/10 text-warning  ">
                 <Icon name="clock" className="h-8 w-8" />
               </div>
               <h2 className="mt-5 text-xl font-bold text-foreground">Sesi berakhir</h2>
@@ -327,7 +327,7 @@ export default function AdminShell({
             </Card>
           ) : denied ? (
             <Card className="mx-auto flex max-w-md flex-col items-center rounded-2xl px-6 py-14 text-center shadow-sm ring-1 ring-border">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive  ">
                 <Icon name="lock" className="h-8 w-8" />
               </div>
               <h2 className="mt-5 text-xl font-bold text-foreground">Akses Ditolak</h2>
@@ -343,7 +343,7 @@ export default function AdminShell({
           ) : (
             <>
               {(pathname === "/shift" || pathname === "/roster") && (
-                <p className="mb-6 text-sm text-slate-600 dark:text-slate-300">
+                <p className="mb-6 text-sm text-muted-foreground ">
                   Alur jadwal kerja: 1. buat shift di {scheduleStep("shift", "Master Shift")}, lalu 2. tugaskan ke
                   pegawai di {scheduleStep("roster", "Roster Pegawai")}.
                 </p>

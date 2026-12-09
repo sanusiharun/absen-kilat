@@ -167,7 +167,7 @@ export default function RangeReport({
             Cari
           </Button>
           {formError && (
-            <p role="alert" className="w-full text-sm font-medium text-red-600 dark:text-red-400">
+            <p role="alert" className="w-full text-sm font-medium text-destructive ">
               {formError}
             </p>
           )}

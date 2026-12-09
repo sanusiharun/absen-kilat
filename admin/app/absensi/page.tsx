@@ -48,20 +48,20 @@ type OverrideForm = {
 };
 
 const APPROVAL_META: Record<AdminAttendance["approval_status"], { label: string; cls: string }> = {
-  pending: { label: "Menunggu", cls: "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400" },
-  approved: { label: "Disetujui", cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400" },
-  rejected: { label: "Ditolak", cls: "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400" },
+  pending: { label: "Menunggu", cls: "bg-warning/10 text-warning  " },
+  approved: { label: "Disetujui", cls: "bg-success/10 text-success  " },
+  rejected: { label: "Ditolak", cls: "bg-destructive/10 text-destructive  " },
 };
 
 const SOURCE_META: Record<string, { label: string; cls: string }> = {
-  qr: { label: "QR", cls: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400" },
-  manual: { label: "Manual", cls: "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300" },
-  checkpoint: { label: "Checkpoint", cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400" },
-  app: { label: "Aplikasi", cls: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400" },
+  qr: { label: "QR", cls: "bg-info/10 text-info  " },
+  manual: { label: "Manual", cls: "bg-secondary text-muted-foreground  " },
+  checkpoint: { label: "Checkpoint", cls: "bg-warning/10 text-warning  " },
+  app: { label: "Aplikasi", cls: "bg-muted text-muted-foreground  " },
 };
 
 const secondaryBtnCls =
-  "rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800";
+  "rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50   ";
 
 // ISO -> nilai untuk input datetime-local (zona lokal)
 function toLocalInput(iso: string): string {
@@ -215,7 +215,7 @@ export default function AbsensiPage() {
     <AdminShell title="Absensi" subtitle="Riwayat seluruh absensi karyawan">
       <ErrorBanner message={error} />
       {success && (
-        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
+        <div className="mb-6 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm font-medium text-success   ">
           {success}
         </div>
       )}
@@ -232,7 +232,7 @@ export default function AbsensiPage() {
                 setReminderOpen(true);
               }}
               disabled={reminding}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {reminding ? "Mengirim..." : "Ingatkan yang belum absen"}
             </Button>
@@ -242,22 +242,22 @@ export default function AbsensiPage() {
         {/* Filters */}
         <form
           onSubmit={applyFilters}
-          className="grid grid-cols-1 items-end gap-3 border-b border-slate-100 px-6 py-4 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap dark:border-slate-800"
+          className="grid grid-cols-1 items-end gap-3 border-b border-border px-6 py-4 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap "
         >
           <div>
-            <label htmlFor="f-from" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <label htmlFor="f-from" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
               Dari
             </label>
             <DateInput id="f-from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} max={draft.to || undefined} invalid={rangeError} className="sm:w-40" />
           </div>
           <div>
-            <label htmlFor="f-to" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <label htmlFor="f-to" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
               Sampai
             </label>
             <DateInput id="f-to" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} min={draft.from || undefined} invalid={rangeError} className="sm:w-40" />
           </div>
           <div>
-            <label htmlFor="f-status" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <label htmlFor="f-status" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
               Status
             </label>
             <Select
@@ -273,7 +273,7 @@ export default function AbsensiPage() {
             />
           </div>
           <div>
-            <label htmlFor="f-type" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <label htmlFor="f-type" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
               Tipe
             </label>
             <Select
@@ -289,7 +289,7 @@ export default function AbsensiPage() {
             />
           </div>
           <div>
-            <label htmlFor="f-approval" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <label htmlFor="f-approval" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
               Approval
             </label>
             <Select
@@ -308,7 +308,7 @@ export default function AbsensiPage() {
           <div className="relative min-[400px]:col-span-2 sm:min-w-[200px] sm:max-w-xs sm:flex-1">
             <Icon
               name="search"
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             />
             <ShadcnInput
               type="search"
@@ -323,7 +323,7 @@ export default function AbsensiPage() {
             <Button
               type="submit"
               disabled={loading || rangeError}
-              className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+              className="flex-1 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
             >
               Cari
             </Button>
@@ -332,7 +332,7 @@ export default function AbsensiPage() {
             </Button>
           </div>
           {rangeError && (
-            <p role="alert" className="w-full text-sm font-medium text-red-600 min-[400px]:col-span-2 dark:text-red-400">
+            <p role="alert" className="w-full text-sm font-medium text-destructive min-[400px]:col-span-2 ">
               Tanggal Sampai tidak boleh sebelum Dari.
             </p>
           )}
@@ -344,7 +344,7 @@ export default function AbsensiPage() {
           ) : (
             <ShadcnTable className="w-full text-sm">
               <ShadcnTableHeader>
-                <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <ShadcnTableRow className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground  ">
                   <ShadcnTableHead className="px-6 py-3">Pengguna</ShadcnTableHead>
                   <ShadcnTableHead className="px-6 py-3">Tipe</ShadcnTableHead>
                   <ShadcnTableHead className="px-6 py-3">Status</ShadcnTableHead>
@@ -361,13 +361,13 @@ export default function AbsensiPage() {
                   const appr = APPROVAL_META[a.approval_status] || APPROVAL_META.pending;
                   const src = SOURCE_META[a.source || "app"] || SOURCE_META.app;
                   return (
-                    <ShadcnTableRow key={a.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
+                    <ShadcnTableRow key={a.id} className="border-b border-border transition-colors hover:bg-muted/60  ">
                       <ShadcnTableCell className="px-6 py-3">
                         <div className="flex items-center gap-3">
                           <Avatar name={a.user_name} size="h-8 w-8 text-xs" />
                           <div className="min-w-0">
-                            <div className="truncate font-medium text-slate-900 dark:text-slate-100">{a.user_name || "—"}</div>
-                            <div className="truncate text-xs text-slate-500 dark:text-slate-400">{a.user_email}</div>
+                            <div className="truncate font-medium text-foreground ">{a.user_name || "—"}</div>
+                            <div className="truncate text-xs text-muted-foreground ">{a.user_email}</div>
                           </div>
                         </div>
                       </ShadcnTableCell>
@@ -375,8 +375,8 @@ export default function AbsensiPage() {
                         <Pill
                           className={
                             a.type === "check_in"
-                              ? "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400"
-                              : "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-400"
+                              ? "bg-info/10 text-info  "
+                              : "bg-accent text-primary  "
                           }
                         >
                           {a.type === "check_in" ? "Masuk" : "Keluar"}
@@ -386,8 +386,8 @@ export default function AbsensiPage() {
                         <Pill
                           className={
                             a.status === "on_time"
-                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-                              : "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400"
+                              ? "bg-success/10 text-success  "
+                              : "bg-warning/10 text-warning  "
                           }
                         >
                           {a.status === "on_time" ? "Tepat Waktu" : "Terlambat"}
@@ -399,19 +399,19 @@ export default function AbsensiPage() {
                           <Pill className={src.cls}>{src.label}</Pill>
                         </div>
                       </ShadcnTableCell>
-                      <ShadcnTableCell className="px-6 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                      <ShadcnTableCell className="px-6 py-3 whitespace-nowrap text-muted-foreground ">
                         {formatDateTime(a.occurred_at)}
                       </ShadcnTableCell>
-                      <ShadcnTableCell className="max-w-[180px] truncate px-6 py-3 text-slate-600 dark:text-slate-300" title={a.address}>
+                      <ShadcnTableCell className="max-w-[180px] truncate px-6 py-3 text-muted-foreground " title={a.address}>
                         {a.address || "—"}
                       </ShadcnTableCell>
-                      <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">{a.device || "—"}</ShadcnTableCell>
-                      <ShadcnTableCell className="px-6 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">{a.ip_address || "—"}</ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{a.device || "—"}</ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3 font-mono text-xs text-muted-foreground ">{a.ip_address || "—"}</ShadcnTableCell>
                       <ShadcnTableCell className="px-6 py-3 text-right">
                         <Button
                           type="button"
                           onClick={(event) => openOverride(a, event)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                         </Button>
@@ -421,7 +421,7 @@ export default function AbsensiPage() {
                 })}
                 {rows.length === 0 && !loading && (
                   <ShadcnTableRow>
-                    <ShadcnTableCell colSpan={9} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
+                    <ShadcnTableCell colSpan={9} className="px-6 py-10 text-center text-muted-foreground ">
                       Belum ada data absensi
                     </ShadcnTableCell>
                   </ShadcnTableRow>
@@ -452,15 +452,15 @@ export default function AbsensiPage() {
                 <Icon name="x" className="h-4 w-4" />
               </Button>
             </div>
-            <div className="mb-4 rounded-xl bg-slate-50 px-4 py-3 text-sm dark:bg-slate-800">
-              <span className="font-semibold text-slate-900 dark:text-slate-100">{overrideRow.user_name || "—"}</span>
-              <span className="text-slate-500 dark:text-slate-400"> · {overrideRow.user_email}</span>
+            <div className="mb-4 rounded-xl bg-muted px-4 py-3 text-sm ">
+              <span className="font-semibold text-foreground ">{overrideRow.user_name || "—"}</span>
+              <span className="text-muted-foreground "> · {overrideRow.user_email}</span>
             </div>
 
             <form onSubmit={submitOverride} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="o-type" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="o-type" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Tipe
                   </label>
                   <Select
@@ -474,7 +474,7 @@ export default function AbsensiPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="o-status" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="o-status" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Status
                   </label>
                   <Select
@@ -490,7 +490,7 @@ export default function AbsensiPage() {
               </div>
 
               <div>
-                <label htmlFor="o-time" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="o-time" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Waktu Absen
                 </label>
                 <ShadcnInput
@@ -504,7 +504,7 @@ export default function AbsensiPage() {
               </div>
 
               <div>
-                <label htmlFor="o-approval" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="o-approval" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Status Approval
                 </label>
                 <Select
@@ -520,8 +520,8 @@ export default function AbsensiPage() {
               </div>
 
               <div>
-                <label htmlFor="o-reason" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
-                  Alasan <span className="text-red-500">*</span>
+                <label htmlFor="o-reason" className="mb-1.5 block text-sm font-medium text-foreground ">
+                  Alasan <span className="text-destructive">*</span>
                 </label>
                 <ShadcnTextarea
                   id="o-reason"
@@ -535,7 +535,7 @@ export default function AbsensiPage() {
               </div>
 
               {ovError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
                   {ovError}
                 </div>
               )}
@@ -544,14 +544,14 @@ export default function AbsensiPage() {
                 <Button
                   type="button"
                   onClick={() => setOverrideRow(null)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted   "
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={ovSaving}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {ovSaving ? "Menyimpan..." : "Simpan Override"}
                 </Button>

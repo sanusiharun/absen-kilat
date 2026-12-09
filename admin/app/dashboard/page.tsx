@@ -65,11 +65,11 @@ const PINK = "#ec4899";
 
 type Tone = "indigo" | "green" | "orange" | "pink" | "blue";
 const TONE_ICON: Record<Tone, string> = {
-  indigo: "bg-indigo-100 text-indigo-600",
-  green: "bg-emerald-100 text-emerald-600",
-  orange: "bg-orange-100 text-orange-600",
+  indigo: "bg-accent text-primary",
+  green: "bg-success/10 text-success",
+  orange: "bg-warning/10 text-warning",
   pink: "bg-pink-100 text-pink-600",
-  blue: "bg-blue-100 text-blue-600",
+  blue: "bg-info/10 text-info",
 };
 
 export default function DashboardPage() {
@@ -129,7 +129,7 @@ export default function DashboardPage() {
           <Button
             type="button"
             title="Notifikasi"
-            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted    "
           >
             <Icon name="bell" className="h-[18px] w-[18px]" />
             <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-pink-500" />
@@ -174,19 +174,19 @@ export default function DashboardPage() {
       {/* Cuti widget */}
       <Link
         href="/cuti"
-        className="mb-6 flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 transition-colors hover:bg-slate-50 dark:bg-slate-900 dark:ring-slate-800 dark:hover:bg-slate-800/60 sm:flex-row sm:items-center sm:justify-between"
+        className="mb-6 flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border transition-colors hover:bg-muted    sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent text-primary  ">
             <Icon name="calendar" className="h-6 w-6" />
           </div>
           <div>
-            <div className="text-sm font-medium text-slate-600 dark:text-slate-300">Pengajuan Cuti</div>
+            <div className="text-sm font-medium text-muted-foreground ">Pengajuan Cuti</div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-3xl font-bold leading-none text-slate-900 dark:text-slate-100">
+              <span className="text-3xl font-bold leading-none text-foreground ">
                 {leaveSection.data ? leaves.length : "—"}
               </span>
-              <span className="text-sm text-slate-500 dark:text-slate-400">
+              <span className="text-sm text-muted-foreground ">
                 {leaveSection.error ? "gagal dimuat" : "menunggu persetujuan"}
               </span>
             </div>
@@ -196,16 +196,16 @@ export default function DashboardPage() {
           {leaves.slice(0, 3).map((lv) => (
             <span
               key={lv.id}
-              className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
+              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-primary  "
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
               {lv.user_name || lv.user_email || "Tanpa nama"}
             </span>
           ))}
           {leaves.length > 3 && (
-            <span className="text-xs text-slate-400 dark:text-slate-500">+{leaves.length - 3} lainnya</span>
+            <span className="text-xs text-muted-foreground ">+{leaves.length - 3} lainnya</span>
           )}
-          <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-slate-700 dark:text-indigo-400 dark:hover:bg-indigo-500/10">
+          <span className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary hover:bg-accent   ">
             Kelola Cuti
             <Icon name="chevron-down" className="h-3.5 w-3.5 -rotate-90" />
           </span>
@@ -215,9 +215,9 @@ export default function DashboardPage() {
       {/* Charts row */}
       <div ref={chartsRef} className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Line chart */}
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800 lg:col-span-1">
-          <h2 className="mb-1 font-semibold text-slate-900 dark:text-slate-100">Grafik Presensi</h2>
-          <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{days} hari terakhir</p>
+        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border   lg:col-span-1">
+          <h2 className="mb-1 font-semibold text-foreground ">Grafik Presensi</h2>
+          <p className="mb-4 text-xs text-muted-foreground ">{days} hari terakhir</p>
           <Section state={trendSection} minHeight={220}>
           {({ trends }) => trends.length === 0 ? (
             <Empty height={220} />
@@ -264,8 +264,8 @@ export default function DashboardPage() {
         </div>
 
         {/* Donut */}
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <h2 className="mb-4 font-semibold text-slate-900 dark:text-slate-100">Presensi per Status</h2>
+        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
+          <h2 className="mb-4 font-semibold text-foreground ">Presensi per Status</h2>
           <Section state={statsSection} minHeight={220}>
           {() => donutTotal === 0 ? (
             <Empty height={220} />
@@ -293,8 +293,8 @@ export default function DashboardPage() {
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">{donutTotal}</div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Total Presensi</div>
+                  <div className="text-2xl font-bold text-foreground ">{donutTotal}</div>
+                  <div className="text-xs text-muted-foreground ">Total Presensi</div>
                 </div>
               </div>
               <LegendRow
@@ -306,8 +306,8 @@ export default function DashboardPage() {
         </div>
 
         {/* Bar chart */}
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <h2 className="mb-4 font-semibold text-slate-900 dark:text-slate-100">Absensi per Lokasi (Top 5)</h2>
+        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
+          <h2 className="mb-4 font-semibold text-foreground ">Absensi per Lokasi (Top 5)</h2>
           <Section state={locSection} minHeight={220}>
           {({ locations }) => locations.length === 0 ? (
             <Empty height={220} />
@@ -339,13 +339,13 @@ export default function DashboardPage() {
       </div>
 
       {/* Users table */}
-      <div ref={usersRef} className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
+      <div ref={usersRef} className="rounded-2xl bg-card shadow-sm ring-1 ring-border  ">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4 ">
           <div>
-            <h2 className="font-semibold text-slate-900 dark:text-slate-100">Manajemen Pengguna</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Daftar akun terdaftar di sistem</p>
+            <h2 className="font-semibold text-foreground ">Manajemen Pengguna</h2>
+            <p className="text-xs text-muted-foreground ">Daftar akun terdaftar di sistem</p>
           </div>
-          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400">
+          <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary  ">
             {userSection.data ? users.length : "—"} pengguna
           </span>
         </div>
@@ -354,7 +354,7 @@ export default function DashboardPage() {
         <div className="overflow-x-auto">
           <ShadcnTable className="w-full text-sm">
             <ShadcnTableHeader>
-              <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+              <ShadcnTableRow className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground  ">
                 <ShadcnTableHead className="px-6 py-3">Nama</ShadcnTableHead>
                 <ShadcnTableHead className="px-6 py-3">Email</ShadcnTableHead>
                 <ShadcnTableHead className="px-6 py-3">Role</ShadcnTableHead>
@@ -363,20 +363,20 @@ export default function DashboardPage() {
             </ShadcnTableHeader>
             <ShadcnTableBody>
               {pagedUsers.rows.map((u) => (
-                <ShadcnTableRow key={u.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
+                <ShadcnTableRow key={u.id} className="border-b border-border transition-colors hover:bg-muted/60  ">
                   <ShadcnTableCell className="px-6 py-3">
                     <div className="flex items-center gap-3">
                       <Avatar name={u.name} src={u.avatar_url} size="h-8 w-8 text-xs" />
-                      <span className="font-medium text-slate-900 dark:text-slate-100">{u.name || "—"}</span>
+                      <span className="font-medium text-foreground ">{u.name || "—"}</span>
                     </div>
                   </ShadcnTableCell>
-                  <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">{u.email}</ShadcnTableCell>
+                  <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{u.email}</ShadcnTableCell>
                   <ShadcnTableCell className="px-6 py-3">
                     <span
                       className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
                         u.role === "admin"
-                          ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400"
-                          : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                          ? "bg-accent text-primary  "
+                          : "bg-muted text-muted-foreground  "
                       }`}
                     >
                       {u.role === "admin" ? "Admin" : "Karyawan"}
@@ -385,10 +385,10 @@ export default function DashboardPage() {
                   <ShadcnTableCell className="px-6 py-3">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        u.is_active ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400" : "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400"
+                        u.is_active ? "bg-success/10 text-success  " : "bg-destructive/10 text-destructive  "
                       }`}
                     >
-                      <span className={`h-1.5 w-1.5 rounded-full ${u.is_active ? "bg-emerald-500" : "bg-red-500"}`} />
+                      <span className={`h-1.5 w-1.5 rounded-full ${u.is_active ? "bg-success" : "bg-destructive"}`} />
                       {u.is_active ? "Aktif" : "Nonaktif"}
                     </span>
                   </ShadcnTableCell>
@@ -396,7 +396,7 @@ export default function DashboardPage() {
               ))}
               {users.length === 0 && (
                 <ShadcnTableRow>
-                  <ShadcnTableCell colSpan={4} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
+                  <ShadcnTableCell colSpan={4} className="px-6 py-10 text-center text-muted-foreground ">
                     Belum ada data pengguna
                   </ShadcnTableCell>
                 </ShadcnTableRow>
@@ -428,17 +428,17 @@ function StatCard({
   tone: Tone;
 }) {
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
+    <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
       <div className="flex items-center justify-between">
         <div className="min-w-0">
-          <div className="text-3xl font-bold leading-none text-slate-900 dark:text-slate-100">{value ?? "—"}</div>
-          <div className="mt-2 text-sm font-medium text-slate-600 dark:text-slate-300">{label}</div>
+          <div className="text-3xl font-bold leading-none text-foreground ">{value ?? "—"}</div>
+          <div className="mt-2 text-sm font-medium text-muted-foreground ">{label}</div>
         </div>
         <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${TONE_ICON[tone]}`}>
           <Icon name={icon} className="h-6 w-6" />
         </div>
       </div>
-      <div className="mt-3 text-xs text-slate-400 dark:text-slate-500">{sub}</div>
+      <div className="mt-3 text-xs text-muted-foreground ">{sub}</div>
     </div>
   );
 }

@@ -41,10 +41,10 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 const STATUS_CLS: Record<string, string> = {
-  pending: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400",
-  approved: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-  rejected: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400",
-  cancelled: "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
+  pending: "bg-warning/10 text-warning  ",
+  approved: "bg-success/10 text-success  ",
+  rejected: "bg-destructive/10 text-destructive  ",
+  cancelled: "bg-muted text-muted-foreground  ",
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -154,8 +154,8 @@ export default function LemburPage() {
             onClick={() => setTab(t.key)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
               tab === t.key
-                ? "bg-indigo-600 text-white"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                ? "bg-primary text-white"
+                : "bg-muted text-muted-foreground hover:bg-secondary   "
             }`}
           >
             {t.label}
@@ -167,23 +167,23 @@ export default function LemburPage() {
         {loading ? (
           <Spinner />
         ) : items.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-400">Belum ada pengajuan lembur.</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">Belum ada pengajuan lembur.</p>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-border ">
             {paged.rows.map((o) => (
               <div key={o.id} className="flex flex-col gap-3 px-4 py-4 sm:px-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1 break-words">
-                  <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  <p className="truncate text-sm font-semibold text-foreground ">
                     {o.user_name || o.user_email || o.user_id}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-muted-foreground ">
                     {o.work_date} · {formatClock(o.start_at)}–{formatClock(o.end_at)} · {formatMinutes(o.minutes)}
                   </p>
                   {o.reason ? (
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">“{o.reason}”</p>
+                    <p className="mt-1 text-xs text-muted-foreground ">“{o.reason}”</p>
                   ) : null}
                   {o.status === "rejected" && o.rejection_reason ? (
-                    <p className="mt-1 text-xs text-rose-500">Alasan ditolak: {o.rejection_reason}</p>
+                    <p className="mt-1 text-xs text-destructive">Alasan ditolak: {o.rejection_reason}</p>
                   ) : null}
                 </div>
 
@@ -200,7 +200,7 @@ export default function LemburPage() {
                         <Button
                           disabled={busy === o.id}
                           onClick={() => void decide(o.id, "approve")}
-                          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                          className="rounded-lg bg-success px-3 py-1.5 text-xs font-semibold text-success-foreground hover:bg-success/90 disabled:opacity-50"
                         >
                           Setujui
                         </Button>
@@ -210,7 +210,7 @@ export default function LemburPage() {
                             dialogFocus.rememberTrigger(event);
                             void decide(o.id, "reject");
                           }}
-                          className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                          className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
                         >
                           Tolak
                         </Button>
