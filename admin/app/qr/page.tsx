@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { inputCls } from "@/components/ui";
 import { Input as ShadcnInput } from "@/components/ui/input";
 
 /* Halaman PUBLIK absensi via QR (tanpa login).
@@ -141,7 +140,6 @@ function QrForm() {
                   autoComplete="off"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  className={inputCls}
                   placeholder="cth: budi@perusahaan.com atau EMP-001"
                 />
               </div>
@@ -155,7 +153,6 @@ function QrForm() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className={inputCls}
                   placeholder="Nama lengkap Anda"
                 />
               </div>

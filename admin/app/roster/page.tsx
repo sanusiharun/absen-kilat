@@ -23,7 +23,7 @@ import { useRouter } from "next/navigation";
 import { UnauthorizedError, api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, CardHeader, ErrorBanner, Spinner, inputCls } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Spinner } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { Select } from "@/components/fields";
@@ -402,7 +402,6 @@ export default function RosterPage() {
                     type="date"
                     value={form.start_date}
                     onChange={(e) => setForm({ ...form, start_date: e.target.value })}
-                    className={inputCls}
                   />
                 </div>
                 <div>
@@ -415,7 +414,6 @@ export default function RosterPage() {
                     type="date"
                     value={form.end_date}
                     onChange={(e) => setForm({ ...form, end_date: e.target.value })}
-                    className={inputCls}
                   />
                 </div>
               </div>

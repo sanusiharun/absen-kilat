@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import BannerCard from "@/components/banner-card";
-import { Card, ErrorBanner, Spinner, inputCls } from "@/components/ui";
+import { Card, ErrorBanner, Spinner } from "@/components/ui";
 import { Select } from "@/components/fields";
 
 type AppSettings = {
@@ -145,7 +145,6 @@ export default function PengaturanPage() {
                   required
                   value={settings.work_start}
                   onChange={(e) => set("work_start", e.target.value)}
-                  className={inputCls}
                 />
               </div>
               <div>
@@ -158,7 +157,6 @@ export default function PengaturanPage() {
                   required
                   value={settings.work_end}
                   onChange={(e) => set("work_end", e.target.value)}
-                  className={inputCls}
                 />
               </div>
             </div>
@@ -197,7 +195,6 @@ export default function PengaturanPage() {
                   max={1439}
                   value={Number.isNaN(settings.late_grace_minutes) ? "" : settings.late_grace_minutes}
                   onChange={(e) => set("late_grace_minutes", e.target.valueAsNumber)}
-                  className={inputCls}
                 />
               </div>
             </div>
