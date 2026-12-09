@@ -321,7 +321,7 @@ export default function RosterPage() {
                         <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{r.end_date}</ShadcnTableCell>
                         {canDelete && (
                           <ShadcnTableCell className="px-6 py-3 text-right">
-                            <Button
+                            <Button variant="outline"
                               type="button"
                               disabled={busyId === r.id}
                               onClick={() => unassign(r)}

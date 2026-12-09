@@ -126,7 +126,7 @@ export default function DashboardPage() {
           />
 
           {/* Notifications */}
-          <Button
+          <Button variant="outline"
             type="button"
             title="Notifikasi"
             className="relative flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted    "

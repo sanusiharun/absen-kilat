@@ -186,7 +186,7 @@ export default function ApprovalPage() {
     <AdminShell title="Approval" subtitle="Tinjau dan setujui absensi yang menunggu persetujuan">
       <div className="mb-4 flex gap-2">
         {(["absensi", "checkpoint"] as const).map((v) => (
-          <Button
+          <Button variant="outline"
             key={v}
             type="button"
             aria-pressed={view === v}
@@ -219,7 +219,7 @@ export default function ApprovalPage() {
             {TABS.map((t) => {
               const active = tab === t.key;
               return (
-                <Button
+                <Button variant="outline"
                   key={t.key}
                   type="button"
                   onClick={() => setQuery({ tab: t.key, page: 0 })}
@@ -324,7 +324,7 @@ export default function ApprovalPage() {
                                   <Icon name="check" className="h-3.5 w-3.5" />
                                   Setujui
                                 </Button>
-                                <Button
+                                <Button variant="outline"
                                   type="button"
                                   disabled={busyId === a.id}
                                   onClick={(event) => openReject(a, event)}
