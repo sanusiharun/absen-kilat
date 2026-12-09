@@ -132,7 +132,7 @@ export default function AkunAdminPage() {
                 </div>
               </dl>
 
-              <Button
+              <Button variant="outline"
                 type="button"
                 onClick={logout}
                 className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-destructive/30 bg-card px-4 py-2.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10    "

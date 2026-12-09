@@ -157,7 +157,7 @@ export default function CutiPage() {
       title="Cuti"
       subtitle="Persetujuan pengajuan cuti karyawan"
       actions={
-        <Button
+        <Button variant="outline"
           type="button"
           onClick={load}
           className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted    "

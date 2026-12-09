@@ -137,7 +137,7 @@ export default function CheckpointQueue() {
                     >
                       {approvingId === c.id ? "Menyimpan..." : "Setujui"}
                     </Button>
-                    <Button
+                    <Button variant="outline"
                       type="button"
                       disabled={acting}
                       onClick={() => openReject(c.id)}
@@ -160,7 +160,7 @@ export default function CheckpointQueue() {
                     />
                     {rejectError && <p className="font-medium text-destructive ">{rejectError}</p>}
                     <div className="flex justify-end gap-2">
-                      <Button
+                      <Button variant="outline"
                         type="button"
                         onClick={() => setRejectId("")}
                         className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground  "

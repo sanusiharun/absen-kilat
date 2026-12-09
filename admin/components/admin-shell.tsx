@@ -179,9 +179,15 @@ export default function AdminShell({
   const isActive = (href: string) =>
     href === "/dashboard" || href === "/laporan" ? pathname === href : pathname.startsWith(href);
 
+  // Dua menu bisa menunjuk href yang sama (mis. "Pengguna" dan "Akses Menu"):
+  // hanya yang pertama ditandai aktif.
+  const allNav = [...navItems, ...navBottom];
+  const isCurrent = (item: NavItem) =>
+    isActive(item.href) && allNav.find((n) => n.href === item.href)?.key === item.key;
+
   const navLink = (item: NavItem) => (
-    <SidebarMenuItem key={item.href}>
-      <SidebarMenuButton isActive={isActive(item.href)} render={<Link href={item.href} />}>
+    <SidebarMenuItem key={`${item.key}:${item.href}`}>
+      <SidebarMenuButton isActive={isCurrent(item)} render={<Link href={item.href} />}>
         <Icon name={item.icon} className="size-[18px]" />
         <span>{item.label}</span>
       </SidebarMenuButton>
@@ -189,7 +195,7 @@ export default function AdminShell({
   );
 
   const navGroup = (label: string, children: NavItem[]) => {
-    const active = children.some((c) => isActive(c.href));
+    const active = children.some(isCurrent);
     return (
       <Collapsible key={label} defaultOpen={active} className="group/collapsible" render={<SidebarMenuItem />}>
         <CollapsibleTrigger render={<SidebarMenuButton isActive={active} />}>
@@ -201,7 +207,7 @@ export default function AdminShell({
           <SidebarMenuSub>
             {children.map((c) => (
               <SidebarMenuSubItem key={c.href}>
-                <SidebarMenuSubButton isActive={isActive(c.href)} render={<Link href={c.href} />}>
+                <SidebarMenuSubButton isActive={isCurrent(c)} render={<Link href={c.href} />}>
                   <span>{c.label}</span>
                 </SidebarMenuSubButton>
               </SidebarMenuSubItem>
@@ -289,7 +295,7 @@ export default function AdminShell({
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset className="bg-background">
+      <SidebarInset className="min-w-0 bg-background">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-4 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <SidebarTrigger className="-ml-1 md:hidden" aria-label="Buka menu" />

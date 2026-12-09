@@ -138,7 +138,7 @@ function TeamView() {
       <Card>
         <div className="flex flex-wrap gap-1 border-b border-border px-6 pt-4 ">
           {TABS.map((t) => (
-            <Button
+            <Button variant="outline"
               key={t.key}
               type="button"
               aria-pressed={tab.key === t.key}

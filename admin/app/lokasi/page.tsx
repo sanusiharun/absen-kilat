@@ -332,7 +332,7 @@ export default function LokasiPage() {
                     </ShadcnTableCell>
                     <ShadcnTableCell className="px-6 py-3">
                       <div className="flex items-center justify-end gap-2">
-                        <Button
+                        <Button variant="outline"
                           type="button"
                           disabled={busyId === l.id}
                           onClick={(event) => openEdit(l, event)}
@@ -341,7 +341,7 @@ export default function LokasiPage() {
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
                         </Button>
-                        <Button
+                        <Button variant="outline"
                           type="button"
                           disabled={busyId === l.id}
                           onClick={() => toggleActive(l)}
@@ -399,7 +399,7 @@ export default function LokasiPage() {
             ) : (
               <div className="flex flex-wrap gap-2">
                 {pagedActive.rows.map((l) => (
-                    <Button
+                    <Button variant="outline"
                       key={l.id}
                       type="button"
                       disabled={qrBusy === l.id || qrSection.loading || locsWithQr.has(l.id)}
@@ -470,7 +470,7 @@ export default function LokasiPage() {
                       <ShadcnTableCell className="px-6 py-3">
                         <div className="flex items-center justify-end gap-2">
                           {t.url && (
-                            <Button
+                            <Button variant="outline"
                               type="button"
                               onClick={() => showQr(t.url!, t.location_name || "Lokasi")}
                               className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
@@ -479,7 +479,7 @@ export default function LokasiPage() {
                               Lihat QR
                             </Button>
                           )}
-                          <Button
+                          <Button variant="outline"
                             type="button"
                             disabled={qrBusy === t.id}
                             onClick={() => revokeQr(t)}

@@ -308,17 +308,17 @@ export default function PenggunaPage() {
             <ShadcnTable className="w-full text-sm">
               <ShadcnTableHeader>
                 <ShadcnTableRow className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground  ">
-                  <ShadcnTableHead className="px-6 py-3">Nama</ShadcnTableHead>
-                  <ShadcnTableHead className="px-6 py-3">Email</ShadcnTableHead>
-                  <ShadcnTableHead className="px-6 py-3">Role</ShadcnTableHead>
-                  <ShadcnTableHead className="px-6 py-3">Status</ShadcnTableHead>
-                  <ShadcnTableHead className="px-6 py-3 text-right">Aksi</ShadcnTableHead>
+                  <ShadcnTableHead className="px-4 py-3">Nama</ShadcnTableHead>
+                  <ShadcnTableHead className="px-4 py-3">Email</ShadcnTableHead>
+                  <ShadcnTableHead className="px-4 py-3">Role</ShadcnTableHead>
+                  <ShadcnTableHead className="px-4 py-3">Status</ShadcnTableHead>
+                  <ShadcnTableHead className="px-4 py-3 text-right">Aksi</ShadcnTableHead>
                 </ShadcnTableRow>
               </ShadcnTableHeader>
               <ShadcnTableBody>
                 {paged.rows.map((u) => (
                   <ShadcnTableRow key={u.id} className="border-b border-border transition-colors hover:bg-muted/60  ">
-                    <ShadcnTableCell className="px-6 py-3">
+                    <ShadcnTableCell className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar name={u.name} src={u.avatar_url} size="h-8 w-8 text-xs" />
                         <div className="min-w-0">
@@ -327,13 +327,13 @@ export default function PenggunaPage() {
                         </div>
                       </div>
                     </ShadcnTableCell>
-                    <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{u.email}</ShadcnTableCell>
-                    <ShadcnTableCell className="px-6 py-3">
+                    <ShadcnTableCell className="px-4 py-3 text-muted-foreground ">{u.email}</ShadcnTableCell>
+                    <ShadcnTableCell className="px-4 py-3">
                       <Select
                         value={u.role}
                         disabled={isBusy(u.id)}
                         onChange={(e) => updateUser(u.id, { role: e.target.value })}
-                        className="w-32"
+                        className="w-28"
                         selectClassName="py-1 text-xs"
                         options={[
                           { value: "employee", label: "Karyawan" },
@@ -341,7 +341,7 @@ export default function PenggunaPage() {
                         ]}
                       />
                     </ShadcnTableCell>
-                    <ShadcnTableCell className="px-6 py-3">
+                    <ShadcnTableCell className="px-4 py-3">
                       <Pill
                         className={
                           u.is_active
@@ -353,7 +353,7 @@ export default function PenggunaPage() {
                         {u.is_active ? "Aktif" : "Nonaktif"}
                       </Pill>
                     </ShadcnTableCell>
-                    <ShadcnTableCell className="px-6 py-3 text-right">
+                    <ShadcnTableCell className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
                         {canViewReports && (
                           <Link
@@ -363,7 +363,7 @@ export default function PenggunaPage() {
                             Ringkasan
                           </Link>
                         )}
-                        <Button
+                        <Button variant="outline"
                           type="button"
                           onClick={(event) => { dialogFocus.rememberTrigger(event); setAccessUser(u); }}
                           title="Atur menu yang boleh dibuka user ini"
@@ -372,7 +372,7 @@ export default function PenggunaPage() {
                           <Icon name="shield" className="h-3.5 w-3.5" />
                           Akses
                         </Button>
-                        <Button
+                        <Button variant="outline"
                           type="button"
                           disabled={isBusy(u.id)}
                           onClick={(event) => openEdit(u, event)}
@@ -381,7 +381,7 @@ export default function PenggunaPage() {
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
                         </Button>
-                        <Button
+                        <Button variant="outline"
                           type="button"
                           disabled={isBusy(u.id)}
                           onClick={() => updateUser(u.id, { is_active: !u.is_active })}
