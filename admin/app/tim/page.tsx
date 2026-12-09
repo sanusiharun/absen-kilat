@@ -37,11 +37,11 @@ type Row = {
 };
 
 const STATUS_META: Record<Status, { label: string; cls: string }> = {
-  absent: { label: "Belum absen", cls: "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400" },
-  late: { label: "Telat", cls: "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400" },
-  in: { label: "Hadir", cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400" },
-  out: { label: "Sudah keluar", cls: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400" },
-  leave: { label: "Cuti", cls: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-400" },
+  absent: { label: "Belum absen", cls: "bg-destructive/10 text-destructive  " },
+  late: { label: "Telat", cls: "bg-warning/10 text-warning  " },
+  in: { label: "Hadir", cls: "bg-success/10 text-success  " },
+  out: { label: "Sudah keluar", cls: "bg-info/10 text-info  " },
+  leave: { label: "Cuti", cls: "bg-accent text-primary  " },
 };
 
 // Urutan baris: yang butuh tindakan lebih dulu.
@@ -61,7 +61,7 @@ const TABS: { key: "all" | Status; label: string; empty: string }[] = [
   { key: "leave", label: "Cuti", empty: "Tidak ada anggota dengan cuti disetujui tanpa absensi pada tanggal ini." },
 ];
 
-const linkCls = "text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400";
+const linkCls = "text-xs font-semibold text-primary hover:underline ";
 
 function time(iso?: string | null) {
   return iso ? formatTimeOnly(iso) : "—";
@@ -69,13 +69,13 @@ function time(iso?: string | null) {
 
 function Delta({ row }: { row: Row }) {
   const d = row.delta_minutes;
-  if (d === null) return <span className="text-slate-400">—</span>;
+  if (d === null) return <span className="text-muted-foreground">—</span>;
   const cls =
     row.status === "late"
-      ? "text-orange-600 dark:text-orange-400"
+      ? "text-warning "
       : d <= 0
-        ? "text-emerald-600 dark:text-emerald-400"
-        : "text-slate-600 dark:text-slate-300";
+        ? "text-success "
+        : "text-muted-foreground ";
   return <span className={`font-semibold ${cls}`}>{d > 0 ? `+${d}` : d} mnt</span>;
 }
 
@@ -124,19 +124,19 @@ function TeamView() {
       <ErrorBanner message={error} />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200" aria-live="polite">
+        <p className="text-sm font-semibold text-foreground " aria-live="polite">
           {loading || error
             ? " "
             : `${count("in", "late", "out")} hadir · ${count("late")} telat · ${count("absent")} belum absen · ${count("leave")} cuti`}
         </p>
-        <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+        <label className="flex items-center gap-2 text-sm text-muted-foreground ">
           Tanggal
           <ShadcnInput type="date" value={date} onChange={(e) => setParam("date", e.target.value)} />
         </label>
       </div>
 
       <Card>
-        <div className="flex flex-wrap gap-1 border-b border-slate-100 px-6 pt-4 dark:border-slate-800">
+        <div className="flex flex-wrap gap-1 border-b border-border px-6 pt-4 ">
           {TABS.map((t) => (
             <Button
               key={t.key}
@@ -145,8 +145,8 @@ function TeamView() {
               onClick={() => setParam("tab", t.key === "all" ? "" : t.key)}
               className={`rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
                 tab.key === t.key
-                  ? "border-indigo-600 text-indigo-700 dark:border-indigo-400 dark:text-indigo-400"
-                  : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  ? "border-primary/30 text-primary  "
+                  : "border-transparent text-muted-foreground hover:text-foreground  "
               }`}
             >
               {t.label}
@@ -158,17 +158,17 @@ function TeamView() {
           {loading ? (
             <Spinner label="Memuat tim..." />
           ) : error ? (
-            <p className="px-6 py-14 text-center text-sm text-slate-500 dark:text-slate-400">
+            <p className="px-6 py-14 text-center text-sm text-muted-foreground ">
               Data tim tidak bisa ditampilkan.
             </p>
           ) : shown.length === 0 ? (
-            <p className="px-6 py-14 text-center text-sm text-slate-500 dark:text-slate-400">
+            <p className="px-6 py-14 text-center text-sm text-muted-foreground ">
               {rows.length === 0 ? TABS[0].empty : tab.empty}
             </p>
           ) : (
             <ShadcnTable className="w-full text-sm">
               <ShadcnTableHeader>
-                <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <ShadcnTableRow className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground  ">
                   <ShadcnTableHead className="px-6 py-3">Nama</ShadcnTableHead>
                   <ShadcnTableHead className="px-6 py-3">Status</ShadcnTableHead>
                   <ShadcnTableHead className="px-6 py-3">Jadwal</ShadcnTableHead>
@@ -187,33 +187,33 @@ function TeamView() {
                   return (
                     <Fragment key={r.user.id}>
                       {newGroup && (
-                        <ShadcnTableRow className="bg-slate-50 dark:bg-slate-800/60">
-                          <ShadcnTableHead colSpan={7} className="px-6 py-2 text-left text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        <ShadcnTableRow className="bg-muted ">
+                          <ShadcnTableHead colSpan={7} className="px-6 py-2 text-left text-xs font-semibold text-muted-foreground ">
                             {needsAction(r) ? "Perlu tindakan" : "Lainnya"}
                           </ShadcnTableHead>
                         </ShadcnTableRow>
                       )}
-                      <ShadcnTableRow className="border-b border-slate-50 dark:border-slate-800">
+                      <ShadcnTableRow className="border-b border-border ">
                         <ShadcnTableCell className="px-6 py-3">
                           <div className="flex items-center gap-3">
                             <Avatar name={r.user.name} src={r.user.avatar_url} size="h-9 w-9 text-xs" />
                             <div>
-                              <div className="font-medium text-slate-900 dark:text-slate-100">{r.user.name}</div>
-                              <div className="text-xs text-slate-500 dark:text-slate-400">{r.user.position || r.user.email}</div>
+                              <div className="font-medium text-foreground ">{r.user.name}</div>
+                              <div className="text-xs text-muted-foreground ">{r.user.position || r.user.email}</div>
                             </div>
                           </div>
                         </ShadcnTableCell>
                         <ShadcnTableCell className="px-6 py-3 whitespace-nowrap">
                           <Pill className={meta.cls}>{meta.label}</Pill>
                         </ShadcnTableCell>
-                        <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">{time(r.scheduled_start)}</ShadcnTableCell>
-                        <ShadcnTableCell className="px-6 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                        <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{time(r.scheduled_start)}</ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3 whitespace-nowrap text-muted-foreground ">
                           {time(r.check_in?.occurred_at)} / {time(r.check_out?.occurred_at)}
                         </ShadcnTableCell>
                         <ShadcnTableCell className="px-6 py-3 whitespace-nowrap">
                           <Delta row={r} />
                         </ShadcnTableCell>
-                        <ShadcnTableCell className="max-w-64 px-6 py-3 text-xs text-slate-600 dark:text-slate-300">
+                        <ShadcnTableCell className="max-w-64 px-6 py-3 text-xs text-muted-foreground ">
                           {r.check_in?.address || "—"}
                         </ShadcnTableCell>
                         <ShadcnTableCell className="px-6 py-3">

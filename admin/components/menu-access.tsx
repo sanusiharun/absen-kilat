@@ -191,7 +191,7 @@ export default function MenuAccessModal({
             </div>
           ) : (
             <>
-              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm dark:bg-slate-800/60">
+              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-muted px-4 py-3 text-sm ">
                 <span className="font-semibold text-foreground">
                   Akses efektif: {effectiveCount} izin
                 </span>
@@ -201,12 +201,12 @@ export default function MenuAccessModal({
               </div>
 
               {error && (
-                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+                <div className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive   ">
                   {error}
                 </div>
               )}
               {notice && (
-                <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
+                <div className="mb-4 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm text-success   ">
                   {notice}
                 </div>
               )}
@@ -215,14 +215,14 @@ export default function MenuAccessModal({
                 {menus.map((menu) => (
                   <div
                     key={menu.key}
-                    className="rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-700"
+                    className="rounded-xl border border-border px-4 py-3 "
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-semibold text-foreground">
                           {menu.label}
                         </span>
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground  ">
                           {menu.key}
                         </span>
                       </div>
@@ -239,14 +239,14 @@ export default function MenuAccessModal({
                         return (
                           <div
                             key={it.permission}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50/70 px-3 py-2 dark:bg-slate-800/40"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/70 px-3 py-2 "
                           >
                             <div className="flex items-center gap-2 text-sm">
                               <span
                                 className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
                                   effective
-                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400"
-                                    : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400"
+                                    ? "bg-success/10 text-success  "
+                                    : "bg-secondary text-muted-foreground  "
                                 }`}
                               >
                                 {effective ? "✓" : "–"}
@@ -258,15 +258,15 @@ export default function MenuAccessModal({
                                 <span
                                   className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                                     ov === "deny"
-                                      ? "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400"
-                                      : "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
+                                      ? "bg-destructive/10 text-destructive  "
+                                      : "bg-accent text-primary  "
                                   }`}
                                 >
                                   override {ov}
                                 </span>
                               )}
                               {ov === "" && (
-                                <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                                <span className="text-[11px] text-muted-foreground ">
                                   {it.role_granted ? "dari role" : "tidak diberikan role"}
                                 </span>
                               )}

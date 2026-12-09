@@ -112,28 +112,28 @@ export default function CheckpointQueue() {
           <Spinner label="Memuat antrean checkpoint..." />
         ) : rows.length === 0 ? (
           !error && (
-            <p className="px-6 py-14 text-center text-sm text-slate-500 dark:text-slate-400">
+            <p className="px-6 py-14 text-center text-sm text-muted-foreground ">
               Tidak ada pengajuan checkpoint yang menunggu.
             </p>
           )
         ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+          <ul className="divide-y divide-border ">
             {paged.rows.map((c) => (
               <li key={c.id} className="px-6 py-4 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-medium text-slate-900 dark:text-slate-100">{c.user_name || "—"}</p>
-                    <p className="text-slate-600 dark:text-slate-300">
+                    <p className="font-medium text-foreground ">{c.user_name || "—"}</p>
+                    <p className="text-muted-foreground ">
                       {formatDate(c.date)} · Masuk {time(c.check_in_at)} · Keluar {time(c.check_out_at)}
                     </p>
-                    <p className="mt-1 break-words text-slate-500 dark:text-slate-400">Alasan: {c.reason}</p>
+                    <p className="mt-1 break-words text-muted-foreground ">Alasan: {c.reason}</p>
                   </div>
                   <div className="flex gap-2">
                     <Button
                       type="button"
                       disabled={approvingId === c.id}
                       onClick={() => doApprove(c.id)}
-                      className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-lg bg-success px-3 py-1.5 text-xs font-semibold text-success-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {approvingId === c.id ? "Menyimpan..." : "Setujui"}
                     </Button>
@@ -141,7 +141,7 @@ export default function CheckpointQueue() {
                       type="button"
                       disabled={acting}
                       onClick={() => openReject(c.id)}
-                      className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
+                      className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50   "
                     >
                       Tolak
                     </Button>
@@ -158,19 +158,19 @@ export default function CheckpointQueue() {
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
                     />
-                    {rejectError && <p className="font-medium text-red-600 dark:text-red-400">{rejectError}</p>}
+                    {rejectError && <p className="font-medium text-destructive ">{rejectError}</p>}
                     <div className="flex justify-end gap-2">
                       <Button
                         type="button"
                         onClick={() => setRejectId("")}
-                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                        className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground  "
                       >
                         Batal
                       </Button>
                       <Button
                         type="submit"
                         disabled={acting}
-                        className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                        className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
                       >
                         {acting ? "Menyimpan..." : "Tolak Pengajuan"}
                       </Button>

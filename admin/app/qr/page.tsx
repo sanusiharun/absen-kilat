@@ -104,34 +104,34 @@ function QrForm() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-100 px-4 py-10">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-muted px-4 py-10">
       <div className="w-full max-w-md">
         {/* Logo kecil */}
         <div className="mb-5 flex items-center justify-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white shadow-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-base font-bold text-white shadow-sm">
             A
           </div>
-          <span className="text-lg font-bold text-slate-900">AbsenKilat</span>
+          <span className="text-lg font-bold text-foreground">AbsenKilat</span>
         </div>
 
-        <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 sm:p-8">
-          <div className="mb-1 flex items-center gap-2 text-indigo-600">
+        <div className="rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border sm:p-8">
+          <div className="mb-1 flex items-center gap-2 text-primary">
             <Icon name="qrcode" className="h-5 w-5" />
-            <h1 className="text-lg font-bold text-slate-900">Absensi QR</h1>
+            <h1 className="text-lg font-bold text-foreground">Absensi QR</h1>
           </div>
-          <p className="mb-6 text-sm text-slate-500">
+          <p className="mb-6 text-sm text-muted-foreground">
             Isi identitas Anda untuk mencatat kehadiran. Foto dan nama bersifat opsional.
           </p>
 
           {!token ? (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm font-medium text-amber-700">
+            <div className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-4 text-sm font-medium text-warning">
               QR tidak valid — tautan tidak lengkap. Silakan pindai ulang QR dari lokasi Anda.
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4">
               <div>
-                <label htmlFor="qr-identifier" className="mb-1.5 block text-sm font-medium text-slate-800">
-                  Email atau Kode Karyawan <span className="text-red-500">*</span>
+                <label htmlFor="qr-identifier" className="mb-1.5 block text-sm font-medium text-foreground">
+                  Email atau Kode Karyawan <span className="text-destructive">*</span>
                 </label>
                 <ShadcnInput
                   id="qr-identifier"
@@ -145,8 +145,8 @@ function QrForm() {
               </div>
 
               <div>
-                <label htmlFor="qr-name" className="mb-1.5 block text-sm font-medium text-slate-800">
-                  Nama <span className="text-slate-400">(opsional)</span>
+                <label htmlFor="qr-name" className="mb-1.5 block text-sm font-medium text-foreground">
+                  Nama <span className="text-muted-foreground">(opsional)</span>
                 </label>
                 <ShadcnInput
                   id="qr-name"
@@ -158,22 +158,22 @@ function QrForm() {
               </div>
 
               <div>
-                <label htmlFor="qr-photo" className="mb-1.5 block text-sm font-medium text-slate-800">
-                  Foto <span className="text-slate-400">(opsional)</span>
+                <label htmlFor="qr-photo" className="mb-1.5 block text-sm font-medium text-foreground">
+                  Foto <span className="text-muted-foreground">(opsional)</span>
                 </label>
                 <ShadcnInput
                   id="qr-photo"
                   type="file"
                   accept="image/*"
                   onChange={(e) => setPhoto(e.target.files?.[0] || null)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
+                  className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-accent file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary hover:file:bg-accent"
                 />
               </div>
 
               <Button
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? "Mengirim..." : "Kirim Absensi"}
               </Button>
@@ -181,20 +181,20 @@ function QrForm() {
           )}
 
           {status === "success" && (
-            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm font-medium text-success">
               <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0" />
               {message}
             </div>
           )}
           {status === "error" && (
-            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
               <Icon name="x" className="mt-0.5 h-4 w-4 shrink-0" />
               {message}
             </div>
           )}
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-xs text-muted-foreground">
           © {new Date().getFullYear()} AbsenKilat · Absensi QR publik
         </p>
       </div>
@@ -206,8 +206,8 @@ export default function QrPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-slate-100">
-          <span className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-500" />
+        <div className="flex min-h-screen items-center justify-center bg-muted">
+          <span className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
         </div>
       }
     >

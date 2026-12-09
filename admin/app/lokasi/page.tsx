@@ -57,9 +57,9 @@ type LocForm = {
 const EMPTY_FORM: LocForm = { name: "", type: "office", lat: "", lng: "", radius_m: "100", active: true };
 
 const TYPE_META: Record<Location["type"], { label: string; cls: string }> = {
-  office: { label: "Kantor", cls: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400" },
-  client: { label: "Klien", cls: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400" },
-  field: { label: "Lapangan", cls: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400" },
+  office: { label: "Kantor", cls: "bg-accent text-primary  " },
+  client: { label: "Klien", cls: "bg-info/10 text-info  " },
+  field: { label: "Lapangan", cls: "bg-warning/10 text-warning  " },
 };
 
 export default function LokasiPage() {
@@ -263,17 +263,17 @@ export default function LokasiPage() {
 
       {/* Ringkasan kecil */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <div className="text-3xl font-bold text-slate-900 dark:text-slate-100">{locSection.data ? total : "—"}</div>
-          <div className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Total lokasi</div>
+        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
+          <div className="text-3xl font-bold text-foreground ">{locSection.data ? total : "—"}</div>
+          <div className="mt-1 text-xs font-medium text-muted-foreground ">Total lokasi</div>
         </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{locSection.data ? activeCount : "—"}</div>
-          <div className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Lokasi aktif</div>
+        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
+          <div className="text-3xl font-bold text-success ">{locSection.data ? activeCount : "—"}</div>
+          <div className="mt-1 text-xs font-medium text-muted-foreground ">Lokasi aktif</div>
         </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 dark:bg-slate-900 dark:ring-slate-800">
-          <div className="text-3xl font-bold text-slate-400">{locSection.data ? total - activeCount : "—"}</div>
-          <div className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Lokasi nonaktif</div>
+        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
+          <div className="text-3xl font-bold text-muted-foreground">{locSection.data ? total - activeCount : "—"}</div>
+          <div className="mt-1 text-xs font-medium text-muted-foreground ">Lokasi nonaktif</div>
         </div>
       </div>
 
@@ -285,7 +285,7 @@ export default function LokasiPage() {
             <Button
               type="button"
               onClick={openAdd}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
             >
               <Icon name="plus" className="h-4 w-4" />
               Tambah Lokasi
@@ -298,7 +298,7 @@ export default function LokasiPage() {
           {() => (
             <ShadcnTable className="w-full text-sm">
               <ShadcnTableHeader>
-                <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <ShadcnTableRow className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground  ">
                   <ShadcnTableHead className="px-6 py-3">Nama</ShadcnTableHead>
                   <ShadcnTableHead className="px-6 py-3">Tipe</ShadcnTableHead>
                   <ShadcnTableHead className="px-6 py-3">Lat / Lng</ShadcnTableHead>
@@ -309,24 +309,24 @@ export default function LokasiPage() {
               </ShadcnTableHeader>
               <ShadcnTableBody>
                 {pagedLocs.rows.map((l) => (
-                  <ShadcnTableRow key={l.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
-                    <ShadcnTableCell className="px-6 py-3 font-medium text-slate-900 dark:text-slate-100">{l.name}</ShadcnTableCell>
+                  <ShadcnTableRow key={l.id} className="border-b border-border transition-colors hover:bg-muted/60  ">
+                    <ShadcnTableCell className="px-6 py-3 font-medium text-foreground ">{l.name}</ShadcnTableCell>
                     <ShadcnTableCell className="px-6 py-3">
                       <Pill className={TYPE_META[l.type].cls}>{TYPE_META[l.type].label}</Pill>
                     </ShadcnTableCell>
-                    <ShadcnTableCell className="px-6 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
+                    <ShadcnTableCell className="px-6 py-3 font-mono text-xs text-muted-foreground ">
                       {l.lat.toFixed(4)}, {l.lng.toFixed(4)}
                     </ShadcnTableCell>
-                    <ShadcnTableCell className="px-6 py-3 text-right text-slate-600 dark:text-slate-300">{l.radius_m} m</ShadcnTableCell>
+                    <ShadcnTableCell className="px-6 py-3 text-right text-muted-foreground ">{l.radius_m} m</ShadcnTableCell>
                     <ShadcnTableCell className="px-6 py-3">
                       <Pill
                         className={
                           l.active
-                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-                            : "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400"
+                            ? "bg-success/10 text-success  "
+                            : "bg-destructive/10 text-destructive  "
                         }
                       >
-                        <span className={`h-1.5 w-1.5 rounded-full ${l.active ? "bg-emerald-500" : "bg-red-500"}`} />
+                        <span className={`h-1.5 w-1.5 rounded-full ${l.active ? "bg-success" : "bg-destructive"}`} />
                         {l.active ? "Aktif" : "Nonaktif"}
                       </Pill>
                     </ShadcnTableCell>
@@ -336,7 +336,7 @@ export default function LokasiPage() {
                           type="button"
                           disabled={busyId === l.id}
                           onClick={(event) => openEdit(l, event)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50   "
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
@@ -347,8 +347,8 @@ export default function LokasiPage() {
                           onClick={() => toggleActive(l)}
                           className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
                             l.active
-                              ? "border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
-                              : "border border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-900/60 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
+                              ? "border border-destructive/30 text-destructive hover:bg-destructive/10   "
+                              : "border border-success/30 text-success hover:bg-success/10   "
                           }`}
                         >
                           {l.active ? "Nonaktifkan" : "Aktifkan"}
@@ -359,7 +359,7 @@ export default function LokasiPage() {
                 ))}
                 {locs.length === 0 && (
                   <ShadcnTableRow>
-                    <ShadcnTableCell colSpan={6} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
+                    <ShadcnTableCell colSpan={6} className="px-6 py-10 text-center text-muted-foreground ">
                       Belum ada data lokasi
                     </ShadcnTableCell>
                   </ShadcnTableRow>
@@ -384,16 +384,16 @@ export default function LokasiPage() {
           />
 
           {/* Tombol buat QR per lokasi aktif */}
-          <div className="border-b border-slate-100 px-6 py-4 dark:border-slate-800">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+          <div className="border-b border-border px-6 py-4 ">
+            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
               Lokasi Aktif
             </div>
             {!locSection.data ? (
-              <p className="text-xs text-slate-400 dark:text-slate-500">
+              <p className="text-xs text-muted-foreground ">
                 {locSection.loading ? "Memuat lokasi..." : "Daftar lokasi belum berhasil dimuat."}
               </p>
             ) : locs.filter((l) => l.active).length === 0 ? (
-              <p className="text-xs text-slate-400 dark:text-slate-500">
+              <p className="text-xs text-muted-foreground ">
                 Tidak ada lokasi aktif. Aktifkan lokasi terlebih dahulu untuk membuat QR.
               </p>
             ) : (
@@ -405,7 +405,7 @@ export default function LokasiPage() {
                       disabled={qrBusy === l.id || qrSection.loading || locsWithQr.has(l.id)}
                       title={locsWithQr.has(l.id) ? "Revoke QR aktif dulu untuk membuat yang baru" : undefined}
                       onClick={(event) => void generateQr(l, event)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-accent px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent disabled:opacity-50    "
                     >
                       <Icon name="qrcode" className="h-4 w-4" />
                       {qrBusy === l.id
@@ -426,18 +426,18 @@ export default function LokasiPage() {
             <Section state={qrSection}>
             {() => qrTokens.length === 0 ? (
               <div className="flex flex-col items-center px-6 py-10 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground  ">
                   <Icon name="qrcode" className="h-6 w-6" />
                 </div>
-                <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">Belum ada token QR</p>
-                <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                <p className="mt-3 text-sm font-semibold text-foreground ">Belum ada token QR</p>
+                <p className="mt-1 text-xs text-muted-foreground ">
                   Klik &quot;Buat QR&quot; pada salah satu lokasi aktif di atas.
                 </p>
               </div>
             ) : (
               <ShadcnTable className="w-full text-sm">
                 <ShadcnTableHeader>
-                  <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                  <ShadcnTableRow className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground  ">
                     <ShadcnTableHead className="px-6 py-3">Lokasi</ShadcnTableHead>
                     <ShadcnTableHead className="px-6 py-3">Status</ShadcnTableHead>
                     <ShadcnTableHead className="px-6 py-3">Dibuat</ShadcnTableHead>
@@ -448,23 +448,23 @@ export default function LokasiPage() {
                   {pagedTokens.rows.map((t) => (
                     <ShadcnTableRow
                       key={t.id}
-                      className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
+                      className="border-b border-border transition-colors hover:bg-muted/60  "
                     >
-                      <ShadcnTableCell className="px-6 py-3 font-medium text-slate-900 dark:text-slate-100">
+                      <ShadcnTableCell className="px-6 py-3 font-medium text-foreground ">
                         {t.location_name || t.location_id || "—"}
                       </ShadcnTableCell>
                       <ShadcnTableCell className="px-6 py-3">
                         <Pill
                           className={
                             t.active
-                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-                              : "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400"
+                              ? "bg-success/10 text-success  "
+                              : "bg-destructive/10 text-destructive  "
                           }
                         >
                           {!t.active ? "Nonaktif" : !t.url && t.expires_at ? "Kedaluwarsa" : "Aktif"}
                         </Pill>
                       </ShadcnTableCell>
-                      <ShadcnTableCell className="px-6 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                      <ShadcnTableCell className="px-6 py-3 whitespace-nowrap text-muted-foreground ">
                         {t.created_at ? formatDateTime(t.created_at) : "—"}
                       </ShadcnTableCell>
                       <ShadcnTableCell className="px-6 py-3">
@@ -473,7 +473,7 @@ export default function LokasiPage() {
                             <Button
                               type="button"
                               onClick={() => showQr(t.url!, t.location_name || "Lokasi")}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                              className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
                             >
                               <Icon name="qrcode" className="h-3.5 w-3.5" />
                               Lihat QR
@@ -483,7 +483,7 @@ export default function LokasiPage() {
                             type="button"
                             disabled={qrBusy === t.id}
                             onClick={() => revokeQr(t)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
+                            className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50   "
                           >
                             {qrBusy === t.id ? "Memproses..." : "Revoke"}
                           </Button>
@@ -521,18 +521,18 @@ export default function LokasiPage() {
               QR untuk <span className="font-semibold text-foreground">{freshQr.locationName}</span>.
               Karyawan memindai QR ini lalu mengisi form absensi publik.
             </DialogDescription>
-            <div className="flex justify-center rounded-2xl border border-slate-100 bg-white p-4 dark:border-slate-800">
+            <div className="flex justify-center rounded-2xl border border-border bg-card p-4 ">
               {freshQr.dataUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={freshQr.dataUrl} alt={`QR Absensi ${freshQr.locationName}`} className="h-48 w-48" />
               ) : (
-                <div className="flex h-48 w-48 items-center justify-center rounded-xl bg-slate-50 text-xs text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+                <div className="flex h-48 w-48 items-center justify-center rounded-xl bg-muted text-xs text-muted-foreground  ">
                   Gambar QR tidak tersedia
                 </div>
               )}
             </div>
             <div className="mt-4">
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
                 URL Publik
               </div>
               <div className="flex items-center gap-2">
@@ -540,12 +540,12 @@ export default function LokasiPage() {
                   readOnly
                   value={freshQr.url}
                   onFocus={(e) => e.target.select()}
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="w-full rounded-lg border border-border bg-muted px-3 py-2 font-mono text-xs text-muted-foreground focus:outline-none   "
                 />
                 <Button
                   type="button"
                   onClick={() => copyQrUrl(freshQr.url)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
                 >
                   <Icon name={copied ? "check" : "copy"} className="h-3.5 w-3.5" />
                   {copied ? "Tersalin" : "Salin"}
@@ -589,7 +589,7 @@ export default function LokasiPage() {
 
             <form onSubmit={submit} className="space-y-4">
               <div>
-                <label htmlFor="l-name" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="l-name" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Nama Lokasi
                 </label>
                 <ShadcnInput
@@ -601,7 +601,7 @@ export default function LokasiPage() {
                 />
               </div>
               <div>
-                <label htmlFor="l-type" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="l-type" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Tipe
                 </label>
                 <Select
@@ -617,7 +617,7 @@ export default function LokasiPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="l-lat" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="l-lat" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Latitude
                   </label>
                   <ShadcnInput
@@ -631,7 +631,7 @@ export default function LokasiPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="l-lng" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <label htmlFor="l-lng" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Longitude
                   </label>
                   <ShadcnInput
@@ -647,7 +647,7 @@ export default function LokasiPage() {
               </div>
               <GpsButton onPosition={(lat, lng) => setForm((f) => ({ ...f, lat, lng }))} />
               <div>
-                <label htmlFor="l-radius" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
+                <label htmlFor="l-radius" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Radius (meter)
                 </label>
                 <ShadcnInput
@@ -664,11 +664,11 @@ export default function LokasiPage() {
                   checked={form.active}
                   onCheckedChange={(checked) => setForm({ ...form, active: checked === true })}
                 />
-                <span className="text-sm font-medium text-slate-800 dark:text-slate-200">Lokasi aktif</span>
+                <span className="text-sm font-medium text-foreground ">Lokasi aktif</span>
               </label>
 
               {formError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
                   {formError}
                 </div>
               )}
@@ -685,7 +685,7 @@ export default function LokasiPage() {
                 <Button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>

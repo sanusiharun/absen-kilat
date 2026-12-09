@@ -32,7 +32,7 @@ export { Button };
 export function Avatar({ name, src, size }: { name: string; src?: string; size: string }) {
   const resolved = mediaURL(src);
   return (
-    <ShadcnAvatar className={cn(size, "shrink-0 ring-2 ring-white dark:ring-slate-800")}>
+    <ShadcnAvatar className={cn(size, "shrink-0 ring-2 ring-white ")}>
       {resolved && <AvatarImage src={resolved} alt={name} />}
       <AvatarFallback className={cn("font-semibold text-white", avatarColor(name || "?"))}>
         {initials(name || "?")}
