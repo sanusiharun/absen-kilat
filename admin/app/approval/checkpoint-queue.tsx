@@ -8,7 +8,7 @@ import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Card, ErrorBanner, Spinner, SuccessBanner, inputCls } from "@/components/ui";
+import { Card, ErrorBanner, Spinner, SuccessBanner } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { formatDate, formatTimeOnly } from "@/lib/format";
 
@@ -157,7 +157,6 @@ export default function CheckpointQueue() {
                       autoFocus
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
-                      className={inputCls}
                     />
                     {rejectError && <p className="font-medium text-red-600 dark:text-red-400">{rejectError}</p>}
                     <div className="flex justify-end gap-2">

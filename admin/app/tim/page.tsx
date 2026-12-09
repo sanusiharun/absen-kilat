@@ -13,7 +13,7 @@ import { useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useEffect, useState } from "react";
 import { api, mediaURL } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
-import { Avatar, Card, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
+import { Avatar, Card, ErrorBanner, Pill, Spinner } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useCanViewReports } from "@/components/range-report";
 import { formatTimeOnly } from "@/lib/format";
@@ -131,7 +131,7 @@ function TeamView() {
         </p>
         <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
           Tanggal
-          <ShadcnInput type="date" value={date} onChange={(e) => setParam("date", e.target.value)} className={inputCls} />
+          <ShadcnInput type="date" value={date} onChange={(e) => setParam("date", e.target.value)} />
         </label>
       </div>
 

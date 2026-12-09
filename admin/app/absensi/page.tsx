@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
+import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
 import { Pagination } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { DateInput, Select } from "@/components/fields";
@@ -316,7 +316,7 @@ export default function AbsensiPage() {
               onChange={(e) => setDraft({ ...draft, search: e.target.value })}
               aria-label="Cari nama atau email"
               placeholder="Cari nama / email..."
-              className={`${inputCls} pl-9`}
+              className="pl-9"
             />
           </div>
           <div className="flex gap-2 min-[400px]:col-span-2">
@@ -499,7 +499,7 @@ export default function AbsensiPage() {
                   required
                   value={ovForm.occurred_at}
                   onChange={(e) => setOvForm({ ...ovForm, occurred_at: e.target.value })}
-                  className={`${inputCls} dark:[color-scheme:dark]`}
+                  className="dark:[color-scheme:dark]"
                 />
               </div>
 
@@ -529,7 +529,7 @@ export default function AbsensiPage() {
                   required
                   value={ovForm.reason}
                   onChange={(e) => setOvForm({ ...ovForm, reason: e.target.value })}
-                  className={`${inputCls} resize-none`}
+                  className="resize-none"
                   placeholder="Alasan override wajib diisi..."
                 />
               </div>

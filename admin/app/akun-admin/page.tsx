@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell, { type Me } from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
+import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
 
 export default function AkunAdminPage() {
   const router = useRouter();
@@ -164,7 +164,7 @@ export default function AkunAdminPage() {
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   autoComplete="current-password"
-                  className={`${inputCls} pl-9`}
+                  className="pl-9"
                   placeholder="••••••••"
                 />
               </div>
@@ -186,7 +186,7 @@ export default function AkunAdminPage() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   autoComplete="new-password"
-                  className={`${inputCls} pl-9`}
+                  className="pl-9"
                   placeholder="Minimal 8 karakter"
                 />
               </div>
@@ -207,7 +207,7 @@ export default function AkunAdminPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   autoComplete="new-password"
-                  className={`${inputCls} pl-9`}
+                  className="pl-9"
                   placeholder="Ulangi kata sandi baru"
                 />
               </div>

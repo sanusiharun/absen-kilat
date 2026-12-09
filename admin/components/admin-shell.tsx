@@ -13,7 +13,26 @@ import { useTheme } from "@/lib/theme";
 import { groupAttendance, groupReports, groupSchedule } from "@/lib/nav-group";
 import { Icon, type IconName } from "@/components/icons";
 import { Avatar, Button, Card } from "@/components/ui";
-import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Separator } from "@/components/ui/separator";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
 
 export type Me = {
   id: string;
@@ -81,7 +100,6 @@ export default function AdminShell({
   // bukan dashboard setengah kosong dengan banner error.
   const [sessionEnded, setSessionEnded] = useState(false);
   const [branding, setBranding] = useState<BrandingConfig>(DEFAULT_BRANDING);
-  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const loadMe = useCallback(async () => {
     if (!getToken()) {
@@ -138,17 +156,6 @@ export default function AdminShell({
     };
   }, []);
 
-  // Mobile menu is an accessible shadcn Sheet; closing on desktop keeps the
-  // hidden drawer from trapping focus after a breakpoint change.
-  useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 64rem)");
-    const close = () => {
-      if (desktop.matches) setDrawerOpen(false);
-    };
-    desktop.addEventListener("change", close);
-    return () => desktop.removeEventListener("change", close);
-  }, []);
-
   const logout = () => {
     try {
       window.localStorage.removeItem(ROLE_KEY);
@@ -172,41 +179,36 @@ export default function AdminShell({
   const isActive = (href: string) =>
     href === "/dashboard" || href === "/laporan" ? pathname === href : pathname.startsWith(href);
 
-  const navLink = (item: NavItem) => {
-    const active = isActive(item.href);
-    return (
-      <Link
-        key={item.href}
-        href={item.href}
-        className={`mb-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors ${
-          active
-            ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
-            : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-        }`}
-      >
-        <Icon name={item.icon} className="h-[18px] w-[18px]" />
-        {item.label}
-      </Link>
-    );
-  };
+  const navLink = (item: NavItem) => (
+    <SidebarMenuItem key={item.href}>
+      <SidebarMenuButton isActive={isActive(item.href)} render={<Link href={item.href} />}>
+        <Icon name={item.icon} className="size-[18px]" />
+        <span>{item.label}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
 
   const navGroup = (label: string, children: NavItem[]) => {
     const active = children.some((c) => isActive(c.href));
     return (
-      <details key={label} open={active} className="group mb-1">
-        <summary
-          className={`flex cursor-pointer list-none items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-muted [&::-webkit-details-marker]:hidden ${
-            active
-              ? "font-semibold text-sidebar-accent-foreground"
-              : "font-medium text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Icon name={label === "Absensi" ? "calendar-check" : label === "Laporan" ? "chart-bar" : "clock"} className="h-[18px] w-[18px]" />
+      <Collapsible key={label} defaultOpen={active} className="group/collapsible" render={<SidebarMenuItem />}>
+        <CollapsibleTrigger render={<SidebarMenuButton isActive={active} />}>
+          <Icon name={label === "Absensi" ? "calendar-check" : label === "Laporan" ? "chart-bar" : "clock"} className="size-[18px]" />
           <span className="flex-1">{label}</span>
-          <Icon name="chevron-down" className="h-4 w-4 transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="mt-1 pl-4">{children.map(navLink)}</div>
-      </details>
+          <Icon name="chevron-down" className="size-4 transition-transform group-data-[open]/collapsible:rotate-180" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <SidebarMenuSub>
+            {children.map((c) => (
+              <SidebarMenuSubItem key={c.href}>
+                <SidebarMenuSubButton isActive={isActive(c.href)} render={<Link href={c.href} />}>
+                  <span>{c.label}</span>
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            ))}
+          </SidebarMenuSub>
+        </CollapsibleContent>
+      </Collapsible>
     );
   };
 
@@ -234,128 +236,68 @@ export default function AdminShell({
     </Button>
   );
 
-  // Isi menu dipakai bersama oleh sidebar desktop dan drawer layar kecil.
-  const sidebarContent = (closeButton?: React.ReactNode) => (
-    <>
-      {/* Brand */}
-      <div className="flex items-center gap-3 border-b border-border px-5 py-5">
-        <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl text-base font-bold text-white shadow-sm" style={{ backgroundColor: branding.theme_color }}>
-          {branding.logo_url ? <Image src={mediaURL(branding.logo_url)} alt="" width={40} height={40} unoptimized className="h-full w-full object-contain" /> : branding.name.slice(0, 1).toUpperCase()}
-        </div>
-        <div>
-          <div className="text-sm font-bold leading-tight text-foreground">{branding.name}</div>
-          <div className="text-xs text-muted-foreground">Admin Dashboard</div>
-        </div>
-        {closeButton}
-      </div>
-
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 text-sm">
-        <div className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Menu Utama
-        </div>
-        {groupReports(groupSchedule(groupAttendance(navItems))).map((entry) =>
-          "group" in entry ? navGroup(entry.group, entry.children) : navLink(entry.item),
-        )}
-
-        {navBottom.length > 0 && (
-          <>
-            <div className="mb-1.5 mt-5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Pengaturan
-            </div>
-            {navBottom.map(navLink)}
-          </>
-        )}
-      </nav>
-
-      {/* Account info section (clickable -> profil login) + logout */}
-      <div className="border-t border-border p-4">
-        <div className="flex items-center gap-3 rounded-xl bg-muted p-3 transition-colors hover:bg-secondary">
-          <Link href="/akun-admin" className="flex min-w-0 flex-1 items-center gap-3">
-            <Avatar name={me?.name || "Admin"} src={me?.avatar_url} size="h-10 w-10 text-sm" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold text-foreground">
-                {me?.name || "Admin"}
-              </div>
-              <div className="truncate text-xs text-muted-foreground">{me?.email || ""}</div>
-            </div>
-          </Link>
-          <Button
-            type="button"
-            onClick={logout}
-            title="Keluar"
-            aria-label="Keluar"
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground"
-          >
-            <Icon name="logout" className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-    </>
-  );
-
   return (
-    <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-    <div className="min-h-screen bg-background">
-      {/* ===== Sidebar (desktop) ===== */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
-        {sidebarContent()}
-      </aside>
-
-      {/* ===== Drawer menu (di bawah lg) ===== */}
-      <SheetContent
-        side="left"
-        showCloseButton={false}
-        className="h-dvh max-h-none w-72 max-w-[85vw] border-sidebar-border bg-sidebar p-0 text-sidebar-foreground lg:hidden"
-      >
-        <SheetTitle className="sr-only">Menu</SheetTitle>
-        <div
-          className="flex h-full flex-col"
-          onClick={(e) => {
-            const target = e.target as Element;
-            if (target.closest("a")) setDrawerOpen(false);
-          }}
-        >
-          {sidebarContent(
-            <SheetClose
-              render={
-                <Button type="button" variant="ghost" size="icon" aria-label="Tutup menu" className="ml-auto" />
-              }
-            >
-              <Icon name="x" className="h-5 w-5" />
-            </SheetClose>,
-          )}
-        </div>
-      </SheetContent>
-
-      {/* ===== Main ===== */}
-      <div className="lg:pl-64">
-        {/* Mobile top bar */}
-        <div className="flex items-center justify-between border-b border-border bg-card px-4 py-3 lg:hidden">
-          <div className="flex items-center gap-2">
-            <SheetTrigger render={<Button type="button" variant="ghost" size="icon" aria-label="Buka menu" />}>
-              <Icon name="menu" className="h-5 w-5" />
-            </SheetTrigger>
-            <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg text-sm font-bold text-white" style={{ backgroundColor: branding.theme_color }}>
-              {branding.logo_url ? <Image src={mediaURL(branding.logo_url)} alt="" width={32} height={32} unoptimized className="h-full w-full object-contain" /> : branding.name.slice(0, 1).toUpperCase()}
+    <SidebarProvider>
+      <Sidebar collapsible="offcanvas" className="border-sidebar-border">
+        <SidebarHeader className="px-4 py-5">
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 items-center justify-center overflow-hidden rounded-xl text-base font-bold text-white shadow-sm" style={{ backgroundColor: branding.theme_color }}>
+              {branding.logo_url ? <Image src={mediaURL(branding.logo_url)} alt="" width={40} height={40} unoptimized className="size-full object-contain" /> : branding.name.slice(0, 1).toUpperCase()}
             </div>
-            <span className="text-sm font-bold text-foreground">{branding.name}</span>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-bold leading-tight text-sidebar-foreground">{branding.name}</div>
+              <div className="text-xs text-muted-foreground">Admin Dashboard</div>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {themeToggleBtn}
-            <Button type="button" onClick={logout} variant="outline" size="sm">
-              Logout
+        </SidebarHeader>
+
+        <SidebarContent className="px-2">
+          <SidebarGroup>
+            <SidebarGroupLabel>Menu Utama</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {groupReports(groupSchedule(groupAttendance(navItems))).map((entry) =>
+                  "group" in entry ? navGroup(entry.group, entry.children) : navLink(entry.item),
+                )}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+          {navBottom.length > 0 && (
+            <SidebarGroup>
+              <SidebarGroupLabel>Pengaturan</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>{navBottom.map(navLink)}</SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
+        </SidebarContent>
+
+        {/* Akun (tautan ke profil login) + logout */}
+        <SidebarFooter className="border-t border-sidebar-border p-4">
+          <div className="flex items-center gap-3 rounded-xl bg-muted p-3 transition-colors hover:bg-secondary">
+            <Link href="/akun-admin" className="flex min-w-0 flex-1 items-center gap-3">
+              <Avatar name={me?.name || "Admin"} src={me?.avatar_url} size="size-10 text-sm" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold text-foreground">{me?.name || "Admin"}</div>
+                <div className="truncate text-xs text-muted-foreground">{me?.email || ""}</div>
+              </div>
+            </Link>
+            <Button type="button" onClick={logout} title="Keluar" aria-label="Keluar" variant="ghost" size="icon-sm" className="text-muted-foreground">
+              <Icon name="logout" className="size-4" />
             </Button>
           </div>
-        </div>
+        </SidebarFooter>
+      </Sidebar>
 
-        {/* Header */}
+      <SidebarInset className="bg-background">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-4 md:px-8">
-          <div>
-            <h1 className="text-xl font-bold text-foreground">{title}</h1>
-            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+          <div className="flex min-w-0 items-center gap-3">
+            <SidebarTrigger className="-ml-1 md:hidden" aria-label="Buka menu" />
+            <Separator orientation="vertical" className="h-6 md:hidden" />
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold text-foreground">{title}</h1>
+              {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 md:gap-3">
             {typeof actions === "function" ? actions(visibleMenus) : actions}
@@ -410,8 +352,7 @@ export default function AdminShell({
             </>
           )}
         </main>
-      </div>
-    </div>
-    </Sheet>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

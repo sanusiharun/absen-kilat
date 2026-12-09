@@ -25,7 +25,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Spinner as ShadcnSpinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export { Button };
 
@@ -164,17 +164,11 @@ export function SuccessBanner({ message, onClose }: { message: string; onClose?:
 
 export function Spinner({ label = "Memuat..." }: { label?: string }) {
   return (
-    <div
-      role="status"
-      aria-label={label}
-      className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"
-    >
-      <ShadcnSpinner aria-hidden="true" className="size-4 text-primary" />
-      <span>{label}</span>
+    <div role="status" aria-label={label} className="flex flex-col gap-3 py-8">
+      <Skeleton className="h-4 w-1/3" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-5/6" />
+      <span className="sr-only">{label}</span>
     </div>
   );
 }
-
-/* Compatibility classes preserve existing field styling on shadcn controls. */
-export const inputCls =
-  "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50";

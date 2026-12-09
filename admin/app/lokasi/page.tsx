@@ -11,7 +11,7 @@ import { api } from "@/lib/api";
 import { Section, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, CardHeader, ErrorBanner, Pill, SuccessBanner, inputCls } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill, SuccessBanner } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { Select } from "@/components/fields";
@@ -597,7 +597,6 @@ export default function LokasiPage() {
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className={inputCls}
                   placeholder="cth: Kantor Pusat"
                 />
               </div>
@@ -628,7 +627,6 @@ export default function LokasiPage() {
                     step="any"
                     value={form.lat}
                     onChange={(e) => setForm({ ...form, lat: e.target.value })}
-                    className={inputCls}
                     placeholder="-6.2088"
                   />
                 </div>
@@ -643,7 +641,6 @@ export default function LokasiPage() {
                     step="any"
                     value={form.lng}
                     onChange={(e) => setForm({ ...form, lng: e.target.value })}
-                    className={inputCls}
                     placeholder="106.8456"
                   />
                 </div>
@@ -660,7 +657,6 @@ export default function LokasiPage() {
                   min={1}
                   value={form.radius_m}
                   onChange={(e) => setForm({ ...form, radius_m: e.target.value })}
-                  className={inputCls}
                 />
               </div>
               <label className="flex cursor-pointer items-center gap-3">

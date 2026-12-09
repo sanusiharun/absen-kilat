@@ -21,7 +21,7 @@ import { useRouter } from "next/navigation";
 import { UnauthorizedError, api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { Select } from "@/components/fields";
@@ -522,7 +522,6 @@ export default function ShiftPage() {
                     required
                     value={form.code}
                     onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                    className={inputCls}
                     placeholder="PAGI"
                     maxLength={20}
                   />
@@ -541,7 +540,6 @@ export default function ShiftPage() {
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className={inputCls}
                     placeholder="cth: Shift Pagi"
                     maxLength={80}
                   />
@@ -565,7 +563,6 @@ export default function ShiftPage() {
                     type="time"
                     value={form.start_time}
                     onChange={(e) => setForm({ ...form, start_time: e.target.value })}
-                    className={inputCls}
                   />
                   {fieldErrors.start_time && (
                     <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.start_time}</p>
@@ -581,7 +578,6 @@ export default function ShiftPage() {
                     type="time"
                     value={form.end_time}
                     onChange={(e) => setForm({ ...form, end_time: e.target.value })}
-                    className={inputCls}
                   />
                   {fieldErrors.end_time && (
                     <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.end_time}</p>
@@ -611,7 +607,6 @@ export default function ShiftPage() {
                     max={120}
                     value={form.grace_minutes}
                     onChange={(e) => setForm({ ...form, grace_minutes: e.target.value })}
-                    className={inputCls}
                   />
                   {fieldErrors.grace_minutes && (
                     <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.grace_minutes}</p>
@@ -632,7 +627,6 @@ export default function ShiftPage() {
                     max={480}
                     value={form.break_minutes}
                     onChange={(e) => setForm({ ...form, break_minutes: e.target.value })}
-                    className={inputCls}
                   />
                   {fieldErrors.break_minutes && (
                     <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{fieldErrors.break_minutes}</p>
