@@ -1,5 +1,9 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input as ShadcnInput } from "@/components/ui/input";
+import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
+
 /* Halaman Tim Saya (#34): keadaan absensi tim per tanggal. Cakupan tim
  * ditentukan server (supervisor hanya bawahannya). Tab & tanggal disimpan di
  * URL (?tab=&date=). */
@@ -127,14 +131,14 @@ function TeamView() {
         </p>
         <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
           Tanggal
-          <input type="date" value={date} onChange={(e) => setParam("date", e.target.value)} className={inputCls} />
+          <ShadcnInput type="date" value={date} onChange={(e) => setParam("date", e.target.value)} className={inputCls} />
         </label>
       </div>
 
       <Card>
         <div className="flex flex-wrap gap-1 border-b border-slate-100 px-6 pt-4 dark:border-slate-800">
           {TABS.map((t) => (
-            <button
+            <Button
               key={t.key}
               type="button"
               aria-pressed={tab.key === t.key}
@@ -146,7 +150,7 @@ function TeamView() {
               }`}
             >
               {t.label}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -162,19 +166,19 @@ function TeamView() {
               {rows.length === 0 ? TABS[0].empty : tab.empty}
             </p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                  <th className="px-6 py-3">Nama</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Jadwal</th>
-                  <th className="px-6 py-3">Masuk / Keluar</th>
-                  <th className="px-6 py-3">Selisih</th>
-                  <th className="px-6 py-3">Lokasi masuk</th>
-                  <th className="px-6 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
+            <ShadcnTable className="w-full text-sm">
+              <ShadcnTableHeader>
+                <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                  <ShadcnTableHead className="px-6 py-3">Nama</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Status</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Jadwal</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Masuk / Keluar</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Selisih</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Lokasi masuk</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-right">Aksi</ShadcnTableHead>
+                </ShadcnTableRow>
+              </ShadcnTableHeader>
+              <ShadcnTableBody>
                 {paged.rows.map((r, i) => {
                   const meta = STATUS_META[r.status];
                   const photo = mediaURL(r.check_in?.photo_url);
@@ -183,14 +187,14 @@ function TeamView() {
                   return (
                     <Fragment key={r.user.id}>
                       {newGroup && (
-                        <tr className="bg-slate-50 dark:bg-slate-800/60">
-                          <th colSpan={7} className="px-6 py-2 text-left text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        <ShadcnTableRow className="bg-slate-50 dark:bg-slate-800/60">
+                          <ShadcnTableHead colSpan={7} className="px-6 py-2 text-left text-xs font-semibold text-slate-600 dark:text-slate-300">
                             {needsAction(r) ? "Perlu tindakan" : "Lainnya"}
-                          </th>
-                        </tr>
+                          </ShadcnTableHead>
+                        </ShadcnTableRow>
                       )}
-                      <tr className="border-b border-slate-50 dark:border-slate-800">
-                        <td className="px-6 py-3">
+                      <ShadcnTableRow className="border-b border-slate-50 dark:border-slate-800">
+                        <ShadcnTableCell className="px-6 py-3">
                           <div className="flex items-center gap-3">
                             <Avatar name={r.user.name} src={r.user.avatar_url} size="h-9 w-9 text-xs" />
                             <div>
@@ -198,21 +202,21 @@ function TeamView() {
                               <div className="text-xs text-slate-500 dark:text-slate-400">{r.user.position || r.user.email}</div>
                             </div>
                           </div>
-                        </td>
-                        <td className="px-6 py-3 whitespace-nowrap">
+                        </ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3 whitespace-nowrap">
                           <Pill className={meta.cls}>{meta.label}</Pill>
-                        </td>
-                        <td className="px-6 py-3 text-slate-600 dark:text-slate-300">{time(r.scheduled_start)}</td>
-                        <td className="px-6 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                        </ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">{time(r.scheduled_start)}</ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
                           {time(r.check_in?.occurred_at)} / {time(r.check_out?.occurred_at)}
-                        </td>
-                        <td className="px-6 py-3 whitespace-nowrap">
+                        </ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3 whitespace-nowrap">
                           <Delta row={r} />
-                        </td>
-                        <td className="max-w-64 px-6 py-3 text-xs text-slate-600 dark:text-slate-300">
+                        </ShadcnTableCell>
+                        <ShadcnTableCell className="max-w-64 px-6 py-3 text-xs text-slate-600 dark:text-slate-300">
                           {r.check_in?.address || "—"}
-                        </td>
-                        <td className="px-6 py-3">
+                        </ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3">
                           <div className="flex justify-end gap-3 whitespace-nowrap">
                             {pending && (
                               <Link href="/approval" className={linkCls}>
@@ -233,13 +237,13 @@ function TeamView() {
                               Email
                             </a>
                           </div>
-                        </td>
-                      </tr>
+                        </ShadcnTableCell>
+                      </ShadcnTableRow>
                     </Fragment>
                   );
                 })}
-              </tbody>
-            </table>
+              </ShadcnTableBody>
+            </ShadcnTable>
           )}
         </div>
         {!loading && !error && <Pagination {...paged.pager} />}

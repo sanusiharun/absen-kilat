@@ -1,5 +1,12 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Input as ShadcnInput } from "@/components/ui/input";
+import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
+import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
+
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
@@ -7,6 +14,7 @@ import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
 import { Pagination } from "@/components/pagination";
+import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { DateInput, Select } from "@/components/fields";
 import { formatDateTime } from "@/lib/format";
 import { EMPTY_FILTERS, attendanceQuery, invalidRange } from "@/lib/attendance-query";
@@ -140,9 +148,11 @@ export default function AbsensiPage() {
   }
 
   const [reminding, setReminding] = useState(false);
+  const dialogFocus = useDialogReturnFocus();
+  const [reminderOpen, setReminderOpen] = useState(false);
 
   async function remindNotCheckedIn() {
-    if (!window.confirm("Kirim pengingat ke semua pengguna aktif yang belum absen masuk hari ini?")) return;
+    setReminderOpen(false);
     setReminding(true);
     setError("");
     setSuccess("");
@@ -156,7 +166,8 @@ export default function AbsensiPage() {
     }
   }
 
-  function openOverride(a: AdminAttendance) {
+  function openOverride(a: AdminAttendance, event: React.MouseEvent<HTMLButtonElement>) {
+    dialogFocus.rememberTrigger(event);
     setOvError("");
     setOvForm({
       type: a.type,
@@ -214,14 +225,17 @@ export default function AbsensiPage() {
           title="Riwayat Absensi"
           subtitle={`${total} catatan ditemukan`}
           right={
-            <button
+            <Button
               type="button"
-              onClick={remindNotCheckedIn}
+              onClick={(event) => {
+                dialogFocus.rememberTrigger(event);
+                setReminderOpen(true);
+              }}
               disabled={reminding}
               className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {reminding ? "Mengirim..." : "Ingatkan yang belum absen"}
-            </button>
+            </Button>
           }
         />
 
@@ -296,7 +310,7 @@ export default function AbsensiPage() {
               name="search"
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
             />
-            <input
+            <ShadcnInput
               type="search"
               value={draft.search}
               onChange={(e) => setDraft({ ...draft, search: e.target.value })}
@@ -306,16 +320,16 @@ export default function AbsensiPage() {
             />
           </div>
           <div className="flex gap-2 min-[400px]:col-span-2">
-            <button
+            <Button
               type="submit"
               disabled={loading || rangeError}
               className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
             >
               Cari
-            </button>
-            <button type="button" onClick={resetFilters} disabled={loading} className={`flex-1 sm:flex-none ${secondaryBtnCls}`}>
+            </Button>
+            <Button type="button" onClick={resetFilters} disabled={loading} className={`flex-1 sm:flex-none ${secondaryBtnCls}`}>
               Reset
-            </button>
+            </Button>
           </div>
           {rangeError && (
             <p role="alert" className="w-full text-sm font-medium text-red-600 min-[400px]:col-span-2 dark:text-red-400">
@@ -328,27 +342,27 @@ export default function AbsensiPage() {
           {loading ? (
             <Spinner />
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                  <th className="px-6 py-3">Pengguna</th>
-                  <th className="px-6 py-3">Tipe</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Approval</th>
-                  <th className="px-6 py-3">Waktu</th>
-                  <th className="px-6 py-3">Lokasi</th>
-                  <th className="px-6 py-3">Device</th>
-                  <th className="px-6 py-3">IP</th>
-                  <th className="px-6 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
+            <ShadcnTable className="w-full text-sm">
+              <ShadcnTableHeader>
+                <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                  <ShadcnTableHead className="px-6 py-3">Pengguna</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Tipe</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Status</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Approval</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Waktu</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Lokasi</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Device</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">IP</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-right">Aksi</ShadcnTableHead>
+                </ShadcnTableRow>
+              </ShadcnTableHeader>
+              <ShadcnTableBody>
                 {rows.map((a) => {
                   const appr = APPROVAL_META[a.approval_status] || APPROVAL_META.pending;
                   const src = SOURCE_META[a.source || "app"] || SOURCE_META.app;
                   return (
-                    <tr key={a.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
-                      <td className="px-6 py-3">
+                    <ShadcnTableRow key={a.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
+                      <ShadcnTableCell className="px-6 py-3">
                         <div className="flex items-center gap-3">
                           <Avatar name={a.user_name} size="h-8 w-8 text-xs" />
                           <div className="min-w-0">
@@ -356,8 +370,8 @@ export default function AbsensiPage() {
                             <div className="truncate text-xs text-slate-500 dark:text-slate-400">{a.user_email}</div>
                           </div>
                         </div>
-                      </td>
-                      <td className="px-6 py-3">
+                      </ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3">
                         <Pill
                           className={
                             a.type === "check_in"
@@ -367,8 +381,8 @@ export default function AbsensiPage() {
                         >
                           {a.type === "check_in" ? "Masuk" : "Keluar"}
                         </Pill>
-                      </td>
-                      <td className="px-6 py-3">
+                      </ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3">
                         <Pill
                           className={
                             a.status === "on_time"
@@ -378,42 +392,42 @@ export default function AbsensiPage() {
                         >
                           {a.status === "on_time" ? "Tepat Waktu" : "Terlambat"}
                         </Pill>
-                      </td>
-                      <td className="px-6 py-3">
+                      </ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3">
                         <div className="flex items-center gap-1.5">
                           <Pill className={appr.cls}>{appr.label}</Pill>
                           <Pill className={src.cls}>{src.label}</Pill>
                         </div>
-                      </td>
-                      <td className="px-6 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                      </ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
                         {formatDateTime(a.occurred_at)}
-                      </td>
-                      <td className="max-w-[180px] truncate px-6 py-3 text-slate-600 dark:text-slate-300" title={a.address}>
+                      </ShadcnTableCell>
+                      <ShadcnTableCell className="max-w-[180px] truncate px-6 py-3 text-slate-600 dark:text-slate-300" title={a.address}>
                         {a.address || "—"}
-                      </td>
-                      <td className="px-6 py-3 text-slate-600 dark:text-slate-300">{a.device || "—"}</td>
-                      <td className="px-6 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">{a.ip_address || "—"}</td>
-                      <td className="px-6 py-3 text-right">
-                        <button
+                      </ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">{a.device || "—"}</ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">{a.ip_address || "—"}</ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3 text-right">
+                        <Button
                           type="button"
-                          onClick={() => openOverride(a)}
+                          onClick={(event) => openOverride(a, event)}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
-                        </button>
-                      </td>
-                    </tr>
+                        </Button>
+                      </ShadcnTableCell>
+                    </ShadcnTableRow>
                   );
                 })}
                 {rows.length === 0 && !loading && (
-                  <tr>
-                    <td colSpan={9} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
+                  <ShadcnTableRow>
+                    <ShadcnTableCell colSpan={9} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
                       Belum ada data absensi
-                    </td>
-                  </tr>
+                    </ShadcnTableCell>
+                  </ShadcnTableRow>
                 )}
-              </tbody>
-            </table>
+              </ShadcnTableBody>
+            </ShadcnTable>
           )}
         </div>
 
@@ -422,17 +436,21 @@ export default function AbsensiPage() {
 
       {/* Modal Override */}
       {overrideRow && ovForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 dark:bg-slate-950/70">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 dark:ring-1 dark:ring-slate-800">
+        <Dialog open onOpenChange={(open) => { if (!open) setOverrideRow(null); }}>
+          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-0 shadow-xl sm:max-w-md">
+            <div className="max-h-[90vh] overflow-y-auto p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Override Absensi</h3>
-              <button
+              <DialogTitle className="text-lg font-bold text-foreground">Override Absensi</DialogTitle>
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Tutup dialog"
                 onClick={() => setOverrideRow(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="text-muted-foreground"
               >
                 <Icon name="x" className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
             <div className="mb-4 rounded-xl bg-slate-50 px-4 py-3 text-sm dark:bg-slate-800">
               <span className="font-semibold text-slate-900 dark:text-slate-100">{overrideRow.user_name || "—"}</span>
@@ -475,7 +493,7 @@ export default function AbsensiPage() {
                 <label htmlFor="o-time" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
                   Waktu Absen
                 </label>
-                <input
+                <ShadcnInput
                   id="o-time"
                   type="datetime-local"
                   required
@@ -505,7 +523,7 @@ export default function AbsensiPage() {
                 <label htmlFor="o-reason" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
                   Alasan <span className="text-red-500">*</span>
                 </label>
-                <textarea
+                <ShadcnTextarea
                   id="o-reason"
                   rows={3}
                   required
@@ -523,25 +541,43 @@ export default function AbsensiPage() {
               )}
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
+                <Button
                   type="button"
                   onClick={() => setOverrideRow(null)}
                   className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   Batal
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
                   disabled={ovSaving}
                   className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {ovSaving ? "Menyimpan..." : "Simpan Override"}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
+
+      <AlertDialog open={reminderOpen} onOpenChange={setReminderOpen}>
+        <AlertDialogContent finalFocus={dialogFocus.finalFocus}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Kirim pengingat absensi?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Kirim pengingat ke semua pengguna aktif yang belum absen masuk hari ini?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction disabled={reminding} onClick={remindNotCheckedIn}>
+              Kirim pengingat
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AdminShell>
   );
 }

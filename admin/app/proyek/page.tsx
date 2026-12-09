@@ -1,5 +1,9 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input as ShadcnInput } from "@/components/ui/input";
+import { Select } from "@/components/fields";
+
 /* Halaman Proyek & Mitra: master data yang memisahkan karyawan internal dari
  * kru partner (lepas), plus penugasan per nomor proyek/nama kapal.
  * Akses: super_admin / hr. Penugasan = "riwayat penugasan" yang juga tampil di app. */
@@ -7,7 +11,7 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
-import { Card, CardHeader, ErrorBanner, Pill } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill, inputCls } from "@/components/ui";
 import { Section, SectionError, useSection } from "@/components/section";
 import { Pagination, usePaged } from "@/components/pagination";
 
@@ -53,9 +57,6 @@ const STATUS_CLS: Record<string, string> = {
   done: "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
   cancelled: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400",
 };
-
-const input =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
 
 export default function ProyekPage() {
   const [tab, setTab] = useState<Tab>("projects");
@@ -179,7 +180,7 @@ export default function ProyekPage() {
 
       <div className="mb-5 flex flex-wrap gap-2">
         {TABS.map((t) => (
-          <button
+          <Button
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
@@ -189,7 +190,7 @@ export default function ProyekPage() {
             }`}
           >
             {t.label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -198,21 +199,21 @@ export default function ProyekPage() {
           <Card>
             <CardHeader title="Proyek baru" subtitle="Nomor proyek/SPK unik" />
             <div className="space-y-3">
-              <input className={input} placeholder="Nomor proyek (SPK-2026-001)" value={code} onChange={(e) => setCode(e.target.value)} />
-              <input className={input} placeholder="Nama pekerjaan" value={name} onChange={(e) => setName(e.target.value)} />
-              <input className={input} placeholder="Nama kapal" value={vessel} onChange={(e) => setVessel(e.target.value)} />
-              <input className={input} placeholder="Klien" value={client} onChange={(e) => setClient(e.target.value)} />
+              <ShadcnInput className={inputCls} placeholder="Nomor proyek (SPK-2026-001)" value={code} onChange={(e) => setCode(e.target.value)} />
+              <ShadcnInput className={inputCls} placeholder="Nama pekerjaan" value={name} onChange={(e) => setName(e.target.value)} />
+              <ShadcnInput className={inputCls} placeholder="Nama kapal" value={vessel} onChange={(e) => setVessel(e.target.value)} />
+              <ShadcnInput className={inputCls} placeholder="Klien" value={client} onChange={(e) => setClient(e.target.value)} />
               <div className="grid grid-cols-2 gap-2">
-                <input className={input} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-                <input className={input} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                <ShadcnInput className={inputCls} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <ShadcnInput className={inputCls} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
               </div>
-              <button
+              <Button
                 disabled={saving || !code.trim() || !name.trim()}
                 onClick={() => void submitProject()}
                 className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
               >
                 Simpan proyek
-              </button>
+              </Button>
             </div>
           </Card>
 
@@ -251,15 +252,15 @@ export default function ProyekPage() {
           <Card>
             <CardHeader title="Mitra baru" subtitle="Vendor kru lepas" />
             <div className="space-y-3">
-              <input className={input} placeholder="Nama mitra" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} />
-              <input className={input} placeholder="Kontak (nama)" value={partnerContact} onChange={(e) => setPartnerContact(e.target.value)} />
-              <button
+              <ShadcnInput className={inputCls} placeholder="Nama mitra" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} />
+              <ShadcnInput className={inputCls} placeholder="Kontak (nama)" value={partnerContact} onChange={(e) => setPartnerContact(e.target.value)} />
+              <Button
                 disabled={saving || !partnerName.trim()}
                 onClick={() => void submitPartner()}
                 className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
               >
                 Simpan mitra
-              </button>
+              </Button>
             </div>
           </Card>
           <Card>
@@ -296,42 +297,42 @@ export default function ProyekPage() {
               <SectionError key={i} message={s.error} onRetry={s.reload} />
             ))}
             <div className="space-y-3">
-              <select className={input} value={aUser} onChange={(e) => setAUser(e.target.value)}>
+              <Select selectClassName={inputCls} value={aUser} onChange={(e) => setAUser(e.target.value)}>
                 <option value="">Pilih karyawan/kru…</option>
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name || u.email}
                   </option>
                 ))}
-              </select>
-              <select className={input} value={aProject} onChange={(e) => setAProject(e.target.value)}>
+              </Select>
+              <Select selectClassName={inputCls} value={aProject} onChange={(e) => setAProject(e.target.value)}>
                 <option value="">Pilih proyek…</option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.code} · {p.name}
                   </option>
                 ))}
-              </select>
-              <select className={input} value={aPartner} onChange={(e) => setAPartner(e.target.value)}>
+              </Select>
+              <Select selectClassName={inputCls} value={aPartner} onChange={(e) => setAPartner(e.target.value)}>
                 <option value="">Internal (tanpa mitra)</option>
                 {partners.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
                   </option>
                 ))}
-              </select>
-              <input className={input} placeholder="Peran (diver, NDT, rigger…)" value={aRole} onChange={(e) => setARole(e.target.value)} />
+              </Select>
+              <ShadcnInput className={inputCls} placeholder="Peran (diver, NDT, rigger…)" value={aRole} onChange={(e) => setARole(e.target.value)} />
               <div className="grid grid-cols-2 gap-2">
-                <input className={input} type="date" value={aStart} onChange={(e) => setAStart(e.target.value)} />
-                <input className={input} type="date" value={aEnd} onChange={(e) => setAEnd(e.target.value)} />
+                <ShadcnInput className={inputCls} type="date" value={aStart} onChange={(e) => setAStart(e.target.value)} />
+                <ShadcnInput className={inputCls} type="date" value={aEnd} onChange={(e) => setAEnd(e.target.value)} />
               </div>
-              <button
+              <Button
                 disabled={saving || !aUser || !aProject || !aStart}
                 onClick={() => void submitAssignment()}
                 className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
               >
                 Simpan penugasan
-              </button>
+              </Button>
             </div>
           </Card>
 

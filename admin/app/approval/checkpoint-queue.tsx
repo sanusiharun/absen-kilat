@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
+
 /* Antrean pengajuan checkpoint ("lupa absen") yang menunggu keputusan.
  * Cakupan baris (tim sendiri vs semua) ditentukan server. */
 
@@ -126,27 +129,27 @@ export default function CheckpointQueue() {
                     <p className="mt-1 break-words text-slate-500 dark:text-slate-400">Alasan: {c.reason}</p>
                   </div>
                   <div className="flex gap-2">
-                    <button
+                    <Button
                       type="button"
                       disabled={approvingId === c.id}
                       onClick={() => doApprove(c.id)}
                       className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {approvingId === c.id ? "Menyimpan..." : "Setujui"}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       disabled={acting}
                       onClick={() => openReject(c.id)}
                       className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
                     >
                       Tolak
-                    </button>
+                    </Button>
                   </div>
                 </div>
                 {rejectId === c.id && (
                   <form onSubmit={submitReject} className="mt-3 space-y-2">
-                    <textarea
+                    <ShadcnTextarea
                       aria-label="Alasan penolakan"
                       placeholder="Alasan penolakan (wajib)"
                       rows={3}
@@ -158,20 +161,20 @@ export default function CheckpointQueue() {
                     />
                     {rejectError && <p className="font-medium text-red-600 dark:text-red-400">{rejectError}</p>}
                     <div className="flex justify-end gap-2">
-                      <button
+                      <Button
                         type="button"
                         onClick={() => setRejectId("")}
                         className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300"
                       >
                         Batal
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="submit"
                         disabled={acting}
                         className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
                       >
                         {acting ? "Menyimpan..." : "Tolak Pengajuan"}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 )}

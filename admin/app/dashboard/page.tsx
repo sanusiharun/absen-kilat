@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
+
 import { Pagination, usePaged } from "@/components/pagination";
 import Link from "next/link";
 import { useState } from "react";
@@ -123,14 +126,14 @@ export default function DashboardPage() {
           />
 
           {/* Notifications */}
-          <button
+          <Button
             type="button"
             title="Notifikasi"
             className="relative flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700"
           >
             <Icon name="bell" className="h-[18px] w-[18px]" />
             <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-pink-500" />
-          </button>
+          </Button>
         </>
       }
     >
@@ -349,26 +352,26 @@ export default function DashboardPage() {
         <Section state={userSection} minHeight={400}>
         {() => (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                <th className="px-6 py-3">Nama</th>
-                <th className="px-6 py-3">Email</th>
-                <th className="px-6 py-3">Role</th>
-                <th className="px-6 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody>
+          <ShadcnTable className="w-full text-sm">
+            <ShadcnTableHeader>
+              <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <ShadcnTableHead className="px-6 py-3">Nama</ShadcnTableHead>
+                <ShadcnTableHead className="px-6 py-3">Email</ShadcnTableHead>
+                <ShadcnTableHead className="px-6 py-3">Role</ShadcnTableHead>
+                <ShadcnTableHead className="px-6 py-3">Status</ShadcnTableHead>
+              </ShadcnTableRow>
+            </ShadcnTableHeader>
+            <ShadcnTableBody>
               {pagedUsers.rows.map((u) => (
-                <tr key={u.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
-                  <td className="px-6 py-3">
+                <ShadcnTableRow key={u.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
+                  <ShadcnTableCell className="px-6 py-3">
                     <div className="flex items-center gap-3">
                       <Avatar name={u.name} src={u.avatar_url} size="h-8 w-8 text-xs" />
                       <span className="font-medium text-slate-900 dark:text-slate-100">{u.name || "—"}</span>
                     </div>
-                  </td>
-                  <td className="px-6 py-3 text-slate-600 dark:text-slate-300">{u.email}</td>
-                  <td className="px-6 py-3">
+                  </ShadcnTableCell>
+                  <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">{u.email}</ShadcnTableCell>
+                  <ShadcnTableCell className="px-6 py-3">
                     <span
                       className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
                         u.role === "admin"
@@ -378,8 +381,8 @@ export default function DashboardPage() {
                     >
                       {u.role === "admin" ? "Admin" : "Karyawan"}
                     </span>
-                  </td>
-                  <td className="px-6 py-3">
+                  </ShadcnTableCell>
+                  <ShadcnTableCell className="px-6 py-3">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                         u.is_active ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400" : "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400"
@@ -388,18 +391,18 @@ export default function DashboardPage() {
                       <span className={`h-1.5 w-1.5 rounded-full ${u.is_active ? "bg-emerald-500" : "bg-red-500"}`} />
                       {u.is_active ? "Aktif" : "Nonaktif"}
                     </span>
-                  </td>
-                </tr>
+                  </ShadcnTableCell>
+                </ShadcnTableRow>
               ))}
               {users.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
+                <ShadcnTableRow>
+                  <ShadcnTableCell colSpan={4} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
                     Belum ada data pengguna
-                  </td>
-                </tr>
+                  </ShadcnTableCell>
+                </ShadcnTableRow>
               )}
-            </tbody>
-          </table>
+            </ShadcnTableBody>
+          </ShadcnTable>
         </div>
         )}
         </Section>

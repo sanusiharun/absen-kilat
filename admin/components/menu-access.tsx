@@ -10,7 +10,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Icon } from "@/components/icons";
-import { Spinner } from "@/components/ui";
+import { Button, Spinner } from "@/components/ui";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 
 type Item = {
@@ -52,9 +60,11 @@ const ROLE_LABEL: Record<string, string> = {
 export default function MenuAccessModal({
   userId,
   onClose,
+  finalFocus,
 }: {
   userId: string;
   onClose: () => void;
+  finalFocus: () => HTMLElement | null;
 }) {
   const [access, setAccess] = useState<Access | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -156,37 +166,36 @@ export default function MenuAccessModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 py-10 backdrop-blur-sm">
-      <div className="w-full max-w-3xl rounded-2xl bg-white shadow-xl dark:bg-slate-900">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5 dark:border-slate-800">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent
+        finalFocus={finalFocus}
+        className="flex max-h-[90vh] max-w-3xl flex-col gap-0 p-0 sm:max-w-3xl"
+        showCloseButton={false}
+      >
+        <DialogHeader className="flex-row items-start justify-between gap-4 border-b border-border px-6 py-5">
           <div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Akses Menu</h3>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <DialogTitle className="text-lg font-bold text-foreground">Akses Menu</DialogTitle>
+            <DialogDescription className="mt-1 text-sm text-muted-foreground">
               {access ? `${access.name || access.email} · role ${ROLE_LABEL[access.role] ?? access.role}` : "Memuat…"}
-            </p>
+            </DialogDescription>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            aria-label="Tutup"
-          >
+          <Button type="button" onClick={onClose} variant="ghost" size="icon" aria-label="Tutup">
             <Icon name="x" className="h-5 w-5" />
-          </button>
-        </div>
+          </Button>
+        </DialogHeader>
 
-        <div className="px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
           {loading ? (
-            <div className="flex items-center gap-3 py-10 text-sm text-slate-500">
+            <div className="flex items-center gap-3 py-10 text-sm text-muted-foreground">
               <Spinner /> Memuat akses…
             </div>
           ) : (
             <>
               <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm dark:bg-slate-800/60">
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                <span className="font-semibold text-foreground">
                   Akses efektif: {effectiveCount} izin
                 </span>
-                <span className="text-slate-500 dark:text-slate-400">
+                <span className="text-muted-foreground">
                   {changed.length > 0 ? `${changed.length} perubahan belum disimpan` : "Belum ada perubahan"}
                 </span>
               </div>
@@ -210,20 +219,16 @@ export default function MenuAccessModal({
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        <span className="text-sm font-semibold text-foreground">
                           {menu.label}
                         </span>
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                           {menu.key}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => resetMenu(menu.items)}
-                        className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
-                      >
+                      <Button type="button" onClick={() => resetMenu(menu.items)} variant="link" size="xs">
                         Kembalikan ke role
-                      </button>
+                      </Button>
                     </div>
 
                     <div className="mt-3 space-y-2">
@@ -246,7 +251,7 @@ export default function MenuAccessModal({
                               >
                                 {effective ? "✓" : "–"}
                               </span>
-                              <span className="font-medium text-slate-700 dark:text-slate-200">
+                              <span className="font-medium text-foreground">
                                 {ACTION_LABEL[it.action] ?? it.action}
                               </span>
                               {ov !== "" && (
@@ -275,22 +280,23 @@ export default function MenuAccessModal({
                               ].map((opt) => {
                                 const active = ov === opt.key;
                                 return (
-                                  <button
+                                  <Button
                                     key={opt.key}
                                     type="button"
-                                    onClick={() => setEffect(it.permission, opt.key)}
-                                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                    size="xs"
+                                    variant={
                                       active
                                         ? opt.key === "deny"
-                                          ? "bg-red-600 text-white"
+                                          ? "destructive"
                                           : opt.key === "allow"
-                                            ? "bg-indigo-600 text-white"
-                                            : "bg-slate-700 text-white"
-                                        : "border border-slate-200 text-slate-600 hover:bg-white dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                                    }`}
+                                            ? "default"
+                                            : "secondary"
+                                        : "outline"
+                                    }
+                                    onClick={() => setEffect(it.permission, opt.key)}
                                   >
                                     {opt.label}
-                                  </button>
+                                  </Button>
                                 );
                               })}
                             </div>
@@ -305,24 +311,15 @@ export default function MenuAccessModal({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-6 py-4 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
+        <DialogFooter className="m-0 flex-row justify-end gap-2 border-border bg-background px-6 py-4">
+          <Button type="button" onClick={onClose} variant="outline">
             Tutup
-          </button>
-          <button
-            type="button"
-            disabled={saving || changed.length === 0}
-            onClick={save}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
-          >
+          </Button>
+          <Button type="button" disabled={saving || changed.length === 0} onClick={save}>
             {saving ? "Menyimpan…" : "Simpan akses"}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

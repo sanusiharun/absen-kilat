@@ -1,5 +1,10 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
 /* Halaman Lembur (modul overtime): daftar klaim lembur dengan tab status,
  * aksi Setujui / Tolak (alasan wajib). Akses: supervisor/HR/super_admin.
  * Menit yang disetujui inilah yang nanti dikalikan tarif oleh modul payroll. */
@@ -9,6 +14,7 @@ import { api } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Card, ErrorBanner, Pill, Spinner } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
+import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 
 type Overtime = {
   id: string;
@@ -66,6 +72,10 @@ export default function LemburPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const dialogFocus = useDialogReturnFocus();
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectError, setRejectError] = useState("");
 
   const paged = usePaged(items, tab);
 
@@ -88,31 +98,50 @@ export default function LemburPage() {
     void load(tab);
   }, [tab, load]);
 
-  const decide = async (id: string, action: "approve" | "reject") => {
-    let reason = "";
-    if (action === "reject") {
-      const input = window.prompt("Alasan penolakan lembur (wajib):");
-      if (input === null) return;
-      reason = input.trim();
-      if (!reason) {
-        setError("Alasan penolakan wajib diisi");
-        return;
-      }
-    }
+  async function submitDecision(id: string, action: "approve" | "reject", reason?: string) {
     setBusy(id);
     setError("");
+    setRejectError("");
     try {
       await api(`/admin/overtime/${id}/${action}`, {
         method: "POST",
         body: action === "reject" ? JSON.stringify({ reason }) : undefined,
       });
+      if (action === "reject") {
+        setRejectingId(null);
+        setRejectReason("");
+      }
       await load(tab);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Aksi gagal");
+      const message = e instanceof Error ? e.message : "Aksi gagal";
+      if (action === "reject") setRejectError(message);
+      else setError(message);
     } finally {
       setBusy(null);
     }
-  };
+  }
+
+  function decide(id: string, action: "approve" | "reject") {
+    if (action === "reject") {
+      setError("");
+      setRejectError("");
+      setRejectReason("");
+      setRejectingId(id);
+      return;
+    }
+    void submitDecision(id, action);
+  }
+
+  function submitRejection(e: React.FormEvent) {
+    e.preventDefault();
+    if (!rejectingId) return;
+    const reason = rejectReason.trim();
+    if (!reason) {
+      setRejectError("Alasan penolakan wajib diisi");
+      return;
+    }
+    void submitDecision(rejectingId, "reject", reason);
+  }
 
   return (
     <AdminShell title="Lembur" subtitle="Klaim lembur kru & karyawan, disetujui supervisor/HR">
@@ -120,7 +149,7 @@ export default function LemburPage() {
 
       <div className="mb-5 flex flex-wrap gap-2">
         {TABS.map((t) => (
-          <button
+          <Button
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
@@ -130,7 +159,7 @@ export default function LemburPage() {
             }`}
           >
             {t.label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -168,20 +197,23 @@ export default function LemburPage() {
                   <div className="flex gap-2 sm:w-36 sm:justify-end">
                     {o.status === "pending" ? (
                       <>
-                        <button
+                        <Button
                           disabled={busy === o.id}
                           onClick={() => void decide(o.id, "approve")}
                           className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                         >
                           Setujui
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           disabled={busy === o.id}
-                          onClick={() => void decide(o.id, "reject")}
+                          onClick={(event) => {
+                            dialogFocus.rememberTrigger(event);
+                            void decide(o.id, "reject");
+                          }}
                           className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
                         >
                           Tolak
-                        </button>
+                        </Button>
                       </>
                     ) : null}
                   </div>
@@ -192,6 +224,54 @@ export default function LemburPage() {
         )}
         {!loading && <Pagination {...paged.pager} />}
       </Card>
+
+      <Dialog
+        open={rejectingId !== null}
+        onOpenChange={(open) => {
+          if (open || busy === rejectingId) return;
+          setRejectingId(null);
+          setRejectReason("");
+          setRejectError("");
+        }}
+      >
+        <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Tolak Klaim Lembur</DialogTitle>
+            <DialogDescription>Alasan penolakan wajib dicatat.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitRejection} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="overtime-rejection-reason">Alasan penolakan</Label>
+              <Textarea
+                id="overtime-rejection-reason"
+                rows={4}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                aria-invalid={Boolean(rejectError) || undefined}
+                placeholder="Tulis alasan penolakan"
+              />
+            </div>
+            {rejectError && <ErrorBanner message={rejectError} />}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy === rejectingId}
+                onClick={() => {
+                  setRejectingId(null);
+                  setRejectReason("");
+                  setRejectError("");
+                }}
+              >
+                Batal
+              </Button>
+              <Button type="submit" variant="destructive" disabled={busy === rejectingId}>
+                {busy === rejectingId ? "Menyimpan..." : "Tolak"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </AdminShell>
   );
 }
