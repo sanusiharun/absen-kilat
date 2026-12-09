@@ -4,20 +4,24 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Card, CardHeader, ErrorBanner, inputCls } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Pagination, usePaged } from "@/components/pagination";
+import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 
 type Banner = { id: string; title: string; body: string; active: boolean };
 
 const EMPTY = { id: "", title: "", body: "" };
-const btnCls =
-  "rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800";
-
 export default function BannerCard() {
   const [banners, setBanners] = useState<Banner[]>([]);
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<Banner | null>(null);
+  const dialogFocus = useDialogReturnFocus();
 
   const paged = usePaged(banners);
 
@@ -60,22 +64,29 @@ export default function BannerCard() {
     if (ok) setForm(EMPTY);
   }
 
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    const target = pendingDelete;
+    const ok = await send(`/admin/banners/${target.id}`, "DELETE");
+    setPendingDelete(null);
+    if (ok && form.id === target.id) setForm(EMPTY);
+  }
+
   return (
     <Card className="mt-6 max-w-2xl">
       <CardHeader title="Pengumuman & Berita" subtitle="Yang aktif tampil di beranda aplikasi mobile" />
       <div className="p-6">
         <ErrorBanner message={error} />
         <form onSubmit={submit} className="space-y-3">
-          <input
+          <Input
             aria-label="Judul pengumuman"
             placeholder="Judul"
             required
             maxLength={120}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className={inputCls}
           />
-          <textarea
+          <Textarea
             aria-label="Isi pengumuman"
             placeholder="Isi pengumuman"
             required
@@ -83,61 +94,77 @@ export default function BannerCard() {
             rows={3}
             value={form.body}
             onChange={(e) => setForm({ ...form, body: e.target.value })}
-            className={inputCls}
+            className="min-h-24 resize-y"
           />
           <div className="flex justify-end gap-2">
             {form.id && (
-              <button type="button" onClick={() => setForm(EMPTY)} className={btnCls}>
+              <Button type="button" onClick={() => setForm(EMPTY)} variant="outline" size="sm">
                 Batal
-              </button>
+              </Button>
             )}
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-            >
+            <Button type="submit" disabled={busy} size="sm" className="font-semibold">
               {form.id ? "Simpan Perubahan" : "Tambah Pengumuman"}
-            </button>
+            </Button>
           </div>
         </form>
 
-        <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+        <ul className="mt-4 divide-y divide-border">
           {paged.rows.map((b) => (
             <li key={b.id} className="py-3">
-              <p className="text-sm font-semibold break-words text-slate-900 dark:text-slate-100">
+              <p className="text-sm font-semibold break-words text-foreground">
                 {b.title}
-                {!b.active && <span className="ml-2 text-xs font-medium text-slate-400">(nonaktif)</span>}
+                {!b.active && <span className="ml-2 text-xs font-medium text-muted-foreground">(nonaktif)</span>}
               </p>
-              <p className="text-xs break-words whitespace-pre-line text-slate-500 dark:text-slate-400">{b.body}</p>
+              <p className="text-xs break-words whitespace-pre-line text-muted-foreground">{b.body}</p>
               <div className="mt-2 flex gap-2">
-                <button type="button" disabled={busy} onClick={() => setForm(b)} className={btnCls}>
+                <Button type="button" disabled={busy} onClick={() => setForm(b)} variant="outline" size="sm">
                   Edit
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   disabled={busy}
                   onClick={() => send(`/admin/banners/${b.id}`, "PATCH", { active: !b.active })}
-                  className={btnCls}
+                  variant="outline"
+                  size="sm"
                 >
                   {b.active ? "Nonaktifkan" : "Aktifkan"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   disabled={busy}
-                  onClick={async () => {
-                    if (!window.confirm(`Hapus pengumuman "${b.title}"?`)) return;
-                    if ((await send(`/admin/banners/${b.id}`, "DELETE")) && form.id === b.id) setForm(EMPTY);
-                  }}
-                  className={btnCls}
+                  variant="destructive"
+                  size="sm"
+                  onClick={(event) => { dialogFocus.rememberTrigger(event); setPendingDelete(b); }}
                 >
                   Hapus
-                </button>
+                </Button>
               </div>
             </li>
           ))}
         </ul>
         <Pagination {...paged.pager} />
       </div>
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
+      >
+        <AlertDialogContent finalFocus={dialogFocus.finalFocus}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus pengumuman?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete
+                ? `Pengumuman “${pendingDelete.title}” akan dihapus. Tindakan ini tidak dapat dibatalkan.`
+                : "Tindakan ini tidak dapat dibatalkan."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Batal</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" disabled={busy} onClick={() => void confirmDelete()}>
+              {busy ? "Menghapus..." : "Hapus"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

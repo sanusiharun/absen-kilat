@@ -3,11 +3,14 @@
 /* Pagination bersama untuk semua daftar admin. `page` dimulai dari 0. */
 
 import { useState } from "react";
-import { inputCls } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Pagination as ShadcnPagination,
+  PaginationContent,
+  PaginationItem,
+} from "@/components/ui/pagination";
 import { PAGE_SIZE, clampPage, pageCount, parsePage } from "@/lib/pagination";
-
-const btnCls =
-  "rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800";
 
 type Props = { page: number; total: number; onChange: (page: number) => void; disabled?: boolean };
 
@@ -15,42 +18,56 @@ export function Pagination({ page, total, onChange, disabled = false }: Props) {
   if (total === 0) return null;
   const count = pageCount(total);
   return (
-    <nav
+    <ShadcnPagination
       aria-label="Navigasi halaman"
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-800"
+      className="mx-0 w-full justify-start border-t border-border px-6 py-4"
     >
-      <p className="text-sm text-slate-500 dark:text-slate-400">
-        {page * PAGE_SIZE + 1}–{Math.min(total, (page + 1) * PAGE_SIZE)} dari {total} data
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => onChange(page - 1)} disabled={disabled || page <= 0} className={btnCls}>
-          Sebelumnya
-        </button>
-        <span className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-          Halaman
-          <input
-            key={page}
-            type="text"
-            inputMode="numeric"
-            aria-label="Nomor halaman, tekan Enter untuk pindah"
-            defaultValue={page + 1}
-            disabled={disabled}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter") return;
-              e.preventDefault();
-              const next = parsePage(e.currentTarget.value, total);
-              e.currentTarget.value = String((next ?? page) + 1);
-              if (next !== null && next !== page) onChange(next);
-            }}
-            className={`${inputCls} w-16! text-center`}
-          />
-          / {count}
-        </span>
-        <button type="button" onClick={() => onChange(page + 1)} disabled={disabled || page + 1 >= count} className={btnCls}>
-          Berikutnya
-        </button>
-      </div>
-    </nav>
+      <PaginationContent className="w-full flex-wrap justify-between gap-3">
+        <PaginationItem className="text-sm text-muted-foreground">
+          {page * PAGE_SIZE + 1}–{Math.min(total, (page + 1) * PAGE_SIZE)} dari {total} data
+        </PaginationItem>
+        <PaginationItem className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onChange(page - 1)}
+            disabled={disabled || page <= 0}
+          >
+            Sebelumnya
+          </Button>
+          <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            Halaman
+            <Input
+              key={page}
+              type="text"
+              inputMode="numeric"
+              aria-label="Nomor halaman, tekan Enter untuk pindah"
+              defaultValue={page + 1}
+              disabled={disabled}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                const next = parsePage(e.currentTarget.value, total);
+                e.currentTarget.value = String((next ?? page) + 1);
+                if (next !== null && next !== page) onChange(next);
+              }}
+              className="h-8 w-16 text-center"
+            />
+            / {count}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onChange(page + 1)}
+            disabled={disabled || page + 1 >= count}
+          >
+            Berikutnya
+          </Button>
+        </PaginationItem>
+      </PaginationContent>
+    </ShadcnPagination>
   );
 }
 

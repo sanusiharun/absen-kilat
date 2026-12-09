@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
+
 import { useState } from "react";
 import {
   CartesianGrid,
@@ -132,7 +135,7 @@ export default function LaporanPage() {
         <>
           {menus.some((menu) => menu.key === "laporan" && menu.actions.includes("export")) &&
             (Object.keys(EXPORT_FORMATS) as ExportFormat[]).map((format) => (
-              <button
+              <Button
                 key={format}
                 type="button"
                 onClick={() => exportReport(format)}
@@ -141,7 +144,7 @@ export default function LaporanPage() {
               >
                 {exporting === format ? "Mengunduh" : "Ekspor"} {EXPORT_FORMATS[format].label}
                 {exporting === format && "…"}
-              </button>
+              </Button>
             ))}
         </>
       )}
@@ -168,12 +171,12 @@ export default function LaporanPage() {
               />
             </div>
           ))}
-          <button type="submit" disabled={loading} className={primaryBtnCls}>
+          <Button type="submit" disabled={loading} className={primaryBtnCls}>
             Cari
-          </button>
+          </Button>
           <div className="flex gap-2">
             {[7, 14, 30].map((n) => (
-              <button
+              <Button
                 key={n}
                 type="button"
                 disabled={loading}
@@ -185,7 +188,7 @@ export default function LaporanPage() {
                 className="rounded-full border border-slate-300 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-60 aria-pressed:border-indigo-600 aria-pressed:text-indigo-600 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 {n} Hari
-              </button>
+              </Button>
             ))}
           </div>
           {formError && (
@@ -247,34 +250,34 @@ export default function LaporanPage() {
         <div className="overflow-x-auto">
           <Section state={daily} minHeight={480}>
           {() => (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                  <th className="px-6 py-3">Tanggal</th>
-                  <th className="px-6 py-3 text-center">Total</th>
-                  <th className="px-6 py-3 text-center">Hadir</th>
-                  <th className="px-6 py-3 text-center">Terlambat</th>
-                  <th className="px-6 py-3 text-center">Tidak Hadir</th>
-                  <th className="px-6 py-3 text-right">Kehadiran</th>
-                </tr>
-              </thead>
-              <tbody>
+            <ShadcnTable className="w-full text-sm">
+              <ShadcnTableHeader>
+                <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                  <ShadcnTableHead className="px-6 py-3">Tanggal</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-center">Total</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-center">Hadir</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-center">Terlambat</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-center">Tidak Hadir</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-right">Kehadiran</ShadcnTableHead>
+                </ShadcnTableRow>
+              </ShadcnTableHeader>
+              <ShadcnTableBody>
                 {pagedDays.rows.map((r) => {
                   const pct = r.total > 0 ? Math.round((r.present / r.total) * 100) : 0;
                   return (
-                    <tr key={r.date} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
-                      <td className="px-6 py-3 font-medium text-slate-900 dark:text-slate-100">{formatDate(r.date)}</td>
-                      <td className="px-6 py-3 text-center text-slate-600 dark:text-slate-300">{r.total}</td>
-                      <td className="px-6 py-3 text-center">
+                    <ShadcnTableRow key={r.date} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
+                      <ShadcnTableCell className="px-6 py-3 font-medium text-slate-900 dark:text-slate-100">{formatDate(r.date)}</ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3 text-center text-slate-600 dark:text-slate-300">{r.total}</ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3 text-center">
                         <Pill className="bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">{r.present}</Pill>
-                      </td>
-                      <td className="px-6 py-3 text-center">
+                      </ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3 text-center">
                         <Pill className="bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400">{r.late}</Pill>
-                      </td>
-                      <td className="px-6 py-3 text-center">
+                      </ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3 text-center">
                         <Pill className="bg-pink-100 text-pink-700 dark:bg-pink-500/15 dark:text-pink-400">{r.absent}</Pill>
-                      </td>
-                      <td className="px-6 py-3">
+                      </ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3">
                         <div className="flex items-center justify-end gap-2">
                           <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                             <div
@@ -284,19 +287,19 @@ export default function LaporanPage() {
                           </div>
                           <span className="w-10 text-right text-xs font-semibold text-slate-600 dark:text-slate-300">{pct}%</span>
                         </div>
-                      </td>
-                    </tr>
+                      </ShadcnTableCell>
+                    </ShadcnTableRow>
                   );
                 })}
                 {reports.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
+                  <ShadcnTableRow>
+                    <ShadcnTableCell colSpan={6} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
                       Belum ada data laporan
-                    </td>
-                  </tr>
+                    </ShadcnTableCell>
+                  </ShadcnTableRow>
                 )}
-              </tbody>
-            </table>
+              </ShadcnTableBody>
+            </ShadcnTable>
           )}
           </Section>
         </div>
@@ -321,74 +324,74 @@ export default function LaporanPage() {
         <div className="overflow-x-auto">
           <Section state={userSection} minHeight={320}>
           {() => (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                  <th className="px-6 py-3">Nama</th>
-                  <th className="px-6 py-3">Departemen</th>
-                  <th className="px-6 py-3 text-center">Hari Hadir</th>
-                  <th className="px-6 py-3 text-center">Terlambat</th>
-                  <th className="px-6 py-3 text-center">Absen</th>
-                  <th className="px-6 py-3 text-center">Total Jam</th>
-                  <th className="px-6 py-3 text-center">Check-in</th>
-                  <th className="px-6 py-3 text-center">Check-out</th>
-                  <th className="px-6 py-3 text-right">Terakhir Absen</th>
-                </tr>
-              </thead>
-              <tbody>
+            <ShadcnTable className="w-full text-sm">
+              <ShadcnTableHeader>
+                <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                  <ShadcnTableHead className="px-6 py-3">Nama</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Departemen</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-center">Hari Hadir</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-center">Terlambat</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-center">Absen</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-center">Total Jam</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-center">Check-in</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-center">Check-out</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-right">Terakhir Absen</ShadcnTableHead>
+                </ShadcnTableRow>
+              </ShadcnTableHeader>
+              <ShadcnTableBody>
                 {pagedUsers.rows.map((u) => (
-                  <tr
+                  <ShadcnTableRow
                     key={u.user_id}
                     className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
                   >
-                    <td className="px-6 py-3">
+                    <ShadcnTableCell className="px-6 py-3">
                       <div className="font-medium text-slate-900 dark:text-slate-100">{u.name}</div>
                       <div className="text-xs text-slate-400 dark:text-slate-500">{u.email}</div>
-                    </td>
-                    <td className="px-6 py-3 text-slate-600 dark:text-slate-300">
+                    </ShadcnTableCell>
+                    <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">
                       {u.department || "-"}
-                    </td>
-                    <td className="px-6 py-3 text-center">
+                    </ShadcnTableCell>
+                    <ShadcnTableCell className="px-6 py-3 text-center">
                       <Pill className="bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
                         {u.present_days}
                       </Pill>
-                    </td>
-                    <td className="px-6 py-3 text-center">
+                    </ShadcnTableCell>
+                    <ShadcnTableCell className="px-6 py-3 text-center">
                       <Pill className="bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400">
                         {u.late_days}
                       </Pill>
-                    </td>
-                    <td className="px-6 py-3 text-center">
+                    </ShadcnTableCell>
+                    <ShadcnTableCell className="px-6 py-3 text-center">
                       <Pill className="bg-pink-100 text-pink-700 dark:bg-pink-500/15 dark:text-pink-400">
                         {u.absent_days}
                       </Pill>
-                    </td>
-                    <td
+                    </ShadcnTableCell>
+                    <ShadcnTableCell
                       className="px-6 py-3 text-center font-medium text-slate-600 dark:text-slate-300"
                       title={`${u.total_hours} jam`}
                     >
                       {formatDuration(u.total_minutes)}
-                    </td>
-                    <td className="px-6 py-3 text-center text-slate-600 dark:text-slate-300">
+                    </ShadcnTableCell>
+                    <ShadcnTableCell className="px-6 py-3 text-center text-slate-600 dark:text-slate-300">
                       {u.check_in_count}
-                    </td>
-                    <td className="px-6 py-3 text-center text-slate-600 dark:text-slate-300">
+                    </ShadcnTableCell>
+                    <ShadcnTableCell className="px-6 py-3 text-center text-slate-600 dark:text-slate-300">
                       {u.check_out_count}
-                    </td>
-                    <td className="px-6 py-3 text-right text-xs font-medium text-slate-600 dark:text-slate-300">
+                    </ShadcnTableCell>
+                    <ShadcnTableCell className="px-6 py-3 text-right text-xs font-medium text-slate-600 dark:text-slate-300">
                       {u.last_check_in || "-"}
-                    </td>
-                  </tr>
+                    </ShadcnTableCell>
+                  </ShadcnTableRow>
                 ))}
                 {filtered.length === 0 && (
-                  <tr>
-                    <td colSpan={9} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
+                  <ShadcnTableRow>
+                    <ShadcnTableCell colSpan={9} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
                       {q ? `Tidak ada hasil untuk "${q}"` : "Belum ada data pengguna"}
-                    </td>
-                  </tr>
+                    </ShadcnTableCell>
+                  </ShadcnTableRow>
                 )}
-              </tbody>
-            </table>
+              </ShadcnTableBody>
+            </ShadcnTable>
           )}
           </Section>
         </div>

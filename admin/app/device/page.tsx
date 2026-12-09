@@ -1,5 +1,7 @@
 "use client";
 
+import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
+
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
@@ -103,33 +105,33 @@ export default function DevicePage() {
           {loading ? (
             <Spinner />
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                  <th className="px-6 py-3">#</th>
-                  <th className="px-6 py-3">Perangkat</th>
-                  <th className="px-6 py-3 text-right">Jumlah Absensi</th>
-                  <th className="w-1/3 px-6 py-3">Proporsi</th>
-                </tr>
-              </thead>
-              <tbody>
+            <ShadcnTable className="w-full text-sm">
+              <ShadcnTableHeader>
+                <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                  <ShadcnTableHead className="px-6 py-3">#</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3">Perangkat</ShadcnTableHead>
+                  <ShadcnTableHead className="px-6 py-3 text-right">Jumlah Absensi</ShadcnTableHead>
+                  <ShadcnTableHead className="w-1/3 px-6 py-3">Proporsi</ShadcnTableHead>
+                </ShadcnTableRow>
+              </ShadcnTableHeader>
+              <ShadcnTableBody>
                 {paged.rows.map((d, i) => {
                   const pct = totalCount > 0 ? Math.round((d.count / totalCount) * 100) : 0;
                   return (
-                    <tr key={d.device} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
-                      <td className="px-6 py-3 text-slate-400 dark:text-slate-500">{paged.start + i + 1}</td>
-                      <td className="px-6 py-3">
+                    <ShadcnTableRow key={d.device} className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40">
+                      <ShadcnTableCell className="px-6 py-3 text-slate-400 dark:text-slate-500">{paged.start + i + 1}</ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3">
                         <div className="flex items-center gap-3">
                           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                             <Icon name="device" className="h-4 w-4" />
                           </div>
                           <span className="font-medium text-slate-900 dark:text-slate-100">{d.device}</span>
                         </div>
-                      </td>
-                      <td className="px-6 py-3 text-right">
+                      </ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3 text-right">
                         <Pill className="bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400">{d.count}</Pill>
-                      </td>
-                      <td className="px-6 py-3">
+                      </ShadcnTableCell>
+                      <ShadcnTableCell className="px-6 py-3">
                         <div className="flex items-center gap-2">
                           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                             <div
@@ -139,19 +141,19 @@ export default function DevicePage() {
                           </div>
                           <span className="w-10 text-right text-xs font-semibold text-slate-600 dark:text-slate-300">{pct}%</span>
                         </div>
-                      </td>
-                    </tr>
+                      </ShadcnTableCell>
+                    </ShadcnTableRow>
                   );
                 })}
                 {devices.length === 0 && !loading && (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
+                  <ShadcnTableRow>
+                    <ShadcnTableCell colSpan={4} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
                       Belum ada data perangkat
-                    </td>
-                  </tr>
+                    </ShadcnTableCell>
+                  </ShadcnTableRow>
                 )}
-              </tbody>
-            </table>
+              </ShadcnTableBody>
+            </ShadcnTable>
           )}
         </div>
         {!loading && <Pagination {...paged.pager} />}

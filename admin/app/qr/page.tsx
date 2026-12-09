@@ -1,5 +1,9 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { inputCls } from "@/components/ui";
+import { Input as ShadcnInput } from "@/components/ui/input";
+
 /* Halaman PUBLIK absensi via QR (tanpa login).
  * Token diambil dari query string ?t=<token>. Form mengirim multipart ke
  * POST /public/attendance/qr. useSearchParams wajib dibungkus <Suspense>
@@ -9,9 +13,6 @@ import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { API_BASE } from "@/lib/api";
 import { Icon } from "@/components/icons";
-
-const inputCls =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none";
 
 function QrForm() {
   const sp = useSearchParams();
@@ -133,7 +134,7 @@ function QrForm() {
                 <label htmlFor="qr-identifier" className="mb-1.5 block text-sm font-medium text-slate-800">
                   Email atau Kode Karyawan <span className="text-red-500">*</span>
                 </label>
-                <input
+                <ShadcnInput
                   id="qr-identifier"
                   type="text"
                   required
@@ -149,7 +150,7 @@ function QrForm() {
                 <label htmlFor="qr-name" className="mb-1.5 block text-sm font-medium text-slate-800">
                   Nama <span className="text-slate-400">(opsional)</span>
                 </label>
-                <input
+                <ShadcnInput
                   id="qr-name"
                   type="text"
                   value={name}
@@ -163,7 +164,7 @@ function QrForm() {
                 <label htmlFor="qr-photo" className="mb-1.5 block text-sm font-medium text-slate-800">
                   Foto <span className="text-slate-400">(opsional)</span>
                 </label>
-                <input
+                <ShadcnInput
                   id="qr-photo"
                   type="file"
                   accept="image/*"
@@ -172,13 +173,13 @@ function QrForm() {
                 />
               </div>
 
-              <button
+              <Button
                 type="submit"
                 disabled={submitting}
                 className="w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? "Mengirim..." : "Kirim Absensi"}
-              </button>
+              </Button>
             </form>
           )}
 

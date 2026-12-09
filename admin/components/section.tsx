@@ -4,7 +4,7 @@
  * sendiri, dan baru meminta data setelah dibuka atau terlihat. */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ErrorBanner, Spinner } from "@/components/ui";
+import { Button, ErrorBanner, Spinner } from "@/components/ui";
 
 /** Muat satu bagian. `key` berganti = data lama dibuang lalu dimuat ulang.
  *  Selama `enabled` belum pernah true, tidak ada request. */
@@ -66,13 +66,9 @@ export function SectionError({ message, onRetry }: { message: string; onRetry: (
   return (
     <div role="alert" className="px-4 pt-4">
       <ErrorBanner message={message} />
-      <button
-        type="button"
-        onClick={onRetry}
-        className="-mt-3 mb-4 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-      >
+      <Button type="button" onClick={onRetry} variant="outline" size="sm" className="-mt-3 mb-4">
         Coba lagi
-      </button>
+      </Button>
     </div>
   );
 }

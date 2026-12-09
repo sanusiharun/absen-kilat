@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input as ShadcnInput } from "@/components/ui/input";
+
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
@@ -129,14 +132,14 @@ export default function AkunAdminPage() {
                 </div>
               </dl>
 
-              <button
+              <Button
                 type="button"
                 onClick={logout}
                 className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 dark:border-red-900/60 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/40"
               >
                 <Icon name="logout" className="h-4 w-4" />
                 Keluar dari Dashboard
-              </button>
+              </Button>
             </div>
           )}
         </Card>
@@ -154,7 +157,7 @@ export default function AkunAdminPage() {
                   name="lock"
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                 />
-                <input
+                <ShadcnInput
                   id="pw-current"
                   type="password"
                   required
@@ -175,7 +178,7 @@ export default function AkunAdminPage() {
                   name="key"
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                 />
-                <input
+                <ShadcnInput
                   id="pw-new"
                   type="password"
                   required
@@ -197,7 +200,7 @@ export default function AkunAdminPage() {
                   name="key"
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                 />
-                <input
+                <ShadcnInput
                   id="pw-confirm"
                   type="password"
                   required
@@ -221,13 +224,13 @@ export default function AkunAdminPage() {
               </div>
             )}
 
-            <button
+            <Button
               type="submit"
               disabled={saving}
               className="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? "Menyimpan..." : "Simpan Kata Sandi"}
-            </button>
+            </Button>
           </form>
         </Card>
       </div>

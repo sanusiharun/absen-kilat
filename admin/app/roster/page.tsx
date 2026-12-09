@@ -1,5 +1,11 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input as ShadcnInput } from "@/components/ui/input";
+import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
+
 // Halaman roster (EPIC #60 S5, tiket #65): penugasan shift bulk per rentang
 // tanggal. Endpoint yang dipakai (lihat backend/internal/transport/roster_handler.go):
 //   GET    /admin/roster?shift_id=&user_id=&from=&to= -> { roster: [...] }
@@ -19,6 +25,7 @@ import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Card, CardHeader, ErrorBanner, Spinner, inputCls } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
+import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { Select } from "@/components/fields";
 
 type Shift = { id: string; code: string; name: string };
@@ -54,6 +61,7 @@ export default function RosterPage() {
   const [success, setSuccess] = useState("");
 
   const [modalOpen, setModalOpen] = useState(false);
+  const dialogFocus = useDialogReturnFocus();
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -170,7 +178,8 @@ export default function RosterPage() {
   const visibleRoster = selectedShift ? roster.filter((entry) => entry.shift_id === selectedShift) : roster;
   const paged = usePaged(visibleRoster, selectedShift);
 
-  function openAssign() {
+  function openAssign(event: React.MouseEvent<HTMLButtonElement>) {
+    dialogFocus.rememberTrigger(event);
     setForm(EMPTY_FORM);
     setFormError("");
     setModalOpen(true);
@@ -268,14 +277,14 @@ export default function RosterPage() {
                   />
                 )}
                 {canCreate && (
-                  <button
+                  <Button
                     type="button"
                     onClick={openAssign}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
                   >
                     <Icon name="plus" className="h-4 w-4" />
                     Tugaskan Shift
-                  </button>
+                  </Button>
                 )}
               </div>
             }
@@ -288,51 +297,51 @@ export default function RosterPage() {
               {loading ? (
                 <Spinner label="Memuat roster..." />
               ) : (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                      <th className="px-6 py-3">Pegawai</th>
-                      <th className="px-6 py-3">Shift</th>
-                      <th className="px-6 py-3">Mulai</th>
-                      <th className="px-6 py-3">Selesai</th>
-                      {canDelete && <th className="px-6 py-3 text-right">Aksi</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
+                <ShadcnTable className="w-full text-sm">
+                  <ShadcnTableHeader>
+                    <ShadcnTableRow className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                      <ShadcnTableHead className="px-6 py-3">Pegawai</ShadcnTableHead>
+                      <ShadcnTableHead className="px-6 py-3">Shift</ShadcnTableHead>
+                      <ShadcnTableHead className="px-6 py-3">Mulai</ShadcnTableHead>
+                      <ShadcnTableHead className="px-6 py-3">Selesai</ShadcnTableHead>
+                      {canDelete && <ShadcnTableHead className="px-6 py-3 text-right">Aksi</ShadcnTableHead>}
+                    </ShadcnTableRow>
+                  </ShadcnTableHeader>
+                  <ShadcnTableBody>
                     {paged.rows.map((r) => (
-                      <tr
+                      <ShadcnTableRow
                         key={r.id}
                         className="border-b border-slate-50 transition-colors hover:bg-slate-50/60 dark:border-slate-800 dark:hover:bg-slate-800/40"
                       >
-                        <td className="px-6 py-3 font-medium text-slate-900 dark:text-slate-100">{r.user_name}</td>
-                        <td className="px-6 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
+                        <ShadcnTableCell className="px-6 py-3 font-medium text-slate-900 dark:text-slate-100">{r.user_name}</ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
                           {r.shift_code} — {r.shift_name}
-                        </td>
-                        <td className="px-6 py-3 text-slate-600 dark:text-slate-300">{r.start_date}</td>
-                        <td className="px-6 py-3 text-slate-600 dark:text-slate-300">{r.end_date}</td>
+                        </ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">{r.start_date}</ShadcnTableCell>
+                        <ShadcnTableCell className="px-6 py-3 text-slate-600 dark:text-slate-300">{r.end_date}</ShadcnTableCell>
                         {canDelete && (
-                          <td className="px-6 py-3 text-right">
-                            <button
+                          <ShadcnTableCell className="px-6 py-3 text-right">
+                            <Button
                               type="button"
                               disabled={busyId === r.id}
                               onClick={() => unassign(r)}
                               className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
                             >
                               {busyId === r.id ? "Memproses..." : "Hapus"}
-                            </button>
-                          </td>
+                            </Button>
+                          </ShadcnTableCell>
                         )}
-                      </tr>
+                      </ShadcnTableRow>
                     ))}
                     {visibleRoster.length === 0 && (
-                      <tr>
-                        <td colSpan={canDelete ? 5 : 4} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
+                      <ShadcnTableRow>
+                        <ShadcnTableCell colSpan={canDelete ? 5 : 4} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
                           <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Belum ada penugasan roster</p>
-                        </td>
-                      </tr>
+                        </ShadcnTableCell>
+                      </ShadcnTableRow>
                     )}
-                  </tbody>
-                </table>
+                  </ShadcnTableBody>
+                </ShadcnTable>
               )}
             </div>
           )}
@@ -342,18 +351,21 @@ export default function RosterPage() {
       )}
 
       {canCreate && modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 dark:bg-slate-950/70">
-          <div className="my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 dark:ring-1 dark:ring-slate-800">
+        <Dialog open onOpenChange={(open) => { if (!open) setModalOpen(false); }}>
+          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-0 shadow-xl sm:max-w-lg">
+            <div className="max-h-[90vh] overflow-y-auto p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">Tugaskan Shift</h3>
-              <button
+              <DialogTitle className="text-lg font-bold text-foreground">Tugaskan Shift</DialogTitle>
+              <Button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                aria-label="Tutup"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                variant="ghost"
+                size="icon"
+                aria-label="Tutup dialog"
+                className="text-muted-foreground"
               >
                 <Icon name="x" className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
 
             <form onSubmit={submit} noValidate className="space-y-4">
@@ -361,9 +373,9 @@ export default function RosterPage() {
               {optionsError && (
                 <>
                   <ErrorBanner message={optionsError} />
-                  <button type="button" onClick={loadOptions} className="text-sm font-semibold text-indigo-600">
+                  <Button type="button" onClick={loadOptions} variant="link" size="sm" className="text-sm font-semibold text-indigo-600">
                     Muat ulang pilihan
-                  </button>
+                  </Button>
                 </>
               )}
               {noShiftNotice}
@@ -384,7 +396,7 @@ export default function RosterPage() {
                   <label htmlFor="r-start" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
                     Tanggal Mulai
                   </label>
-                  <input
+                  <ShadcnInput
                     id="r-start"
                     required
                     type="date"
@@ -397,7 +409,7 @@ export default function RosterPage() {
                   <label htmlFor="r-end" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
                     Tanggal Selesai
                   </label>
-                  <input
+                  <ShadcnInput
                     id="r-end"
                     required
                     type="date"
@@ -421,11 +433,9 @@ export default function RosterPage() {
                       key={u.id}
                       className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={form.user_ids.includes(u.id)}
-                        onChange={() => toggleUser(u.id)}
-                        className="h-4 w-4 rounded accent-indigo-600"
+                        onCheckedChange={() => toggleUser(u.id)}
                       />
                       {u.name}
                     </label>
@@ -440,24 +450,26 @@ export default function RosterPage() {
               )}
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
+                <Button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  variant="outline"
+                  className="rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Batal
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
                   disabled={saving || optionsLoading || !!optionsError}
                   className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </AdminShell>
   );

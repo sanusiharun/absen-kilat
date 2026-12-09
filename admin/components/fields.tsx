@@ -1,8 +1,14 @@
 "use client";
 
-/* ---------- Form fields konsisten indigo: Select & DateInput ---------- */
+/* KruHub form adapters preserve native events and date contracts. */
 
-import { Icon } from "@/components/icons";
+import type { ChangeEvent, ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { Input as ShadcnInput } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 
 type SelectOption = { value: string; label: string };
 
@@ -18,9 +24,9 @@ export function Select({
   pill = false,
 }: {
   value: string | number;
-  onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+  onChange: (e: ChangeEvent<HTMLSelectElement>) => void;
   options?: SelectOption[];
-  children?: React.ReactNode;
+  children?: ReactNode;
   className?: string;
   selectClassName?: string;
   id?: string;
@@ -28,31 +34,27 @@ export function Select({
   pill?: boolean;
 }) {
   return (
-    <div className={`relative ${className}`}>
-      <select
-        id={id}
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-        className={`w-full cursor-pointer appearance-none border border-slate-300 bg-white text-sm text-slate-800 shadow-sm transition-colors focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-indigo-500 dark:focus:ring-indigo-500/20 ${
-          pill
-            ? "rounded-full py-1.5 pl-3 pr-8 text-xs font-medium"
-            : "rounded-lg py-2 pl-3 pr-9"
-        } ${selectClassName}`}
-      >
-        {options
-          ? options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))
-          : children}
-      </select>
-      <Icon
-        name="chevron-down"
-        className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-      />
-    </div>
+    <NativeSelect
+      id={id}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      size={pill ? "sm" : "default"}
+      className={cn("w-full", className)}
+      selectClassName={cn(
+        "w-full",
+        pill ? "rounded-full px-3 text-xs font-medium" : "h-[38px] rounded-lg px-3 py-2",
+        selectClassName,
+      )}
+    >
+      {options
+        ? options.map((option) => (
+            <NativeSelectOption key={option.value} value={option.value}>
+              {option.label}
+            </NativeSelectOption>
+          ))
+        : children}
+    </NativeSelect>
   );
 }
 
@@ -66,7 +68,7 @@ export function DateInput({
   invalid,
 }: {
   value: string;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
   id?: string;
   className?: string;
   min?: string;
@@ -74,7 +76,7 @@ export function DateInput({
   invalid?: boolean;
 }) {
   return (
-    <input
+    <ShadcnInput
       id={id}
       type="date"
       value={value}
@@ -82,7 +84,7 @@ export function DateInput({
       min={min}
       max={max}
       aria-invalid={invalid || undefined}
-      className={`block h-[38px] w-full min-w-0 appearance-none rounded-lg border border-slate-300 aria-invalid:border-red-500 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-colors focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:[color-scheme:dark] dark:focus:border-indigo-500 dark:focus:ring-indigo-500/20 ${className}`}
+      className={cn("h-[38px] appearance-none dark:[color-scheme:dark]", className)}
     />
   );
 }
@@ -96,20 +98,20 @@ export function Input({
   type = "text",
 }: {
   value: string;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
   placeholder?: string;
   id?: string;
   className?: string;
   type?: string;
 }) {
   return (
-    <input
+    <ShadcnInput
       id={id}
       type={type}
       value={value}
       onChange={onChange}
       placeholder={placeholder}
-      className={`w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition-colors focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-indigo-500 dark:focus:ring-indigo-500/20 ${className}`}
+      className={className}
     />
   );
 }

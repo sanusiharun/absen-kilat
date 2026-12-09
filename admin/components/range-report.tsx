@@ -10,13 +10,13 @@ import { DateInput } from "@/components/fields";
 import { Pagination, usePaged } from "@/components/pagination";
 import { Section, useSection } from "@/components/section";
 import { Card, CardHeader, ErrorBanner } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EXPORT_FORMATS, downloadReport, type ExportFormat } from "@/lib/download-report";
 import { rangeError } from "@/lib/report-range";
 
 type Table = { title: string; columns: string[]; rows: string[][] };
-
-const btnCls =
-  "rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-60";
 
 /** true bila pemakai punya menu.laporan.view; dipakai untuk menampilkan tautan ringkasan. */
 export function useCanViewReports() {
@@ -44,37 +44,35 @@ function ReportTable({ table, title, resetKey }: { table: Table; title: string; 
   return (
     <Card className="mb-6">
       <CardHeader title={title} />
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
-              {table.columns.map((c) => (
-                <th key={c} className="px-6 py-3">
-                  {c.replaceAll("_", " ")}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {paged.rows.map((row, i) => (
-              <tr key={paged.start + i} className="border-b border-slate-50 dark:border-slate-800">
-                {row.map((cell, j) => (
-                  <td key={j} className="px-6 py-3 text-slate-600 dark:text-slate-300">
-                    {cell || "-"}
-                  </td>
-                ))}
-              </tr>
+      <Table>
+        <TableHeader>
+          <TableRow className="border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-transparent">
+            {table.columns.map((c) => (
+              <TableHead key={c} className="px-6 py-3 font-semibold text-muted-foreground">
+                {c.replaceAll("_", " ")}
+              </TableHead>
             ))}
-            {table.rows.length === 0 && (
-              <tr>
-                <td colSpan={table.columns.length} className="px-6 py-10 text-center text-slate-400 dark:text-slate-500">
-                  Tidak ada data pada rentang ini
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {paged.rows.map((row, i) => (
+            <TableRow key={paged.start + i} className="border-border/60">
+              {row.map((cell, j) => (
+                <TableCell key={j} className="px-6 py-3 text-muted-foreground whitespace-normal">
+                  {cell || "-"}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+          {table.rows.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={table.columns.length} className="px-6 py-10 text-center text-muted-foreground whitespace-normal">
+                Tidak ada data pada rentang ini
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
       <Pagination {...paged.pager} />
     </Card>
   );
@@ -131,15 +129,16 @@ export default function RangeReport({
       actions={(menus) =>
         menus.some((m) => m.key === "laporan" && m.actions.includes("export")) &&
         (Object.keys(EXPORT_FORMATS) as ExportFormat[]).map((format) => (
-          <button
+          <Button
             key={format}
             type="button"
             onClick={() => exportReport(format)}
             disabled={report.loading || !!report.error || exporting !== null}
-            className={btnCls}
+            size="lg"
+            className="font-semibold"
           >
             {exporting === format ? "Mengunduh…" : `Ekspor ${EXPORT_FORMATS[format].label}`}
-          </button>
+          </Button>
         ))
       }
     >
@@ -150,9 +149,9 @@ export default function RangeReport({
         <form onSubmit={applyRange} noValidate className="flex flex-wrap items-end gap-3">
           {(["from", "to"] as const).map((key) => (
             <div key={key}>
-              <label htmlFor={`r-${key}`} className="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <Label htmlFor={`r-${key}`} className="mb-1 block text-xs font-semibold text-muted-foreground">
                 {key === "from" ? "Tanggal mulai" : "Tanggal akhir"}
-              </label>
+              </Label>
               <DateInput
                 id={`r-${key}`}
                 value={draft[key]}
@@ -164,9 +163,9 @@ export default function RangeReport({
               />
             </div>
           ))}
-          <button type="submit" disabled={report.loading} className={btnCls}>
+          <Button type="submit" disabled={report.loading} size="lg" className="font-semibold">
             Cari
-          </button>
+          </Button>
           {formError && (
             <p role="alert" className="w-full text-sm font-medium text-red-600 dark:text-red-400">
               {formError}

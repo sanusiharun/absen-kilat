@@ -1,5 +1,9 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input as ShadcnInput } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
@@ -135,7 +139,7 @@ export default function PengaturanPage() {
                 <label htmlFor="s-work-start" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
                   Jam Mulai
                 </label>
-                <input
+                <ShadcnInput
                   id="s-work-start"
                   type="time"
                   required
@@ -148,7 +152,7 @@ export default function PengaturanPage() {
                 <label htmlFor="s-work-end" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
                   Jam Selesai
                 </label>
-                <input
+                <ShadcnInput
                   id="s-work-end"
                   type="time"
                   required
@@ -185,7 +189,7 @@ export default function PengaturanPage() {
                 <label htmlFor="s-late-grace" className="mb-1.5 block text-sm font-medium text-slate-800 dark:text-slate-200">
                   Toleransi Telat (menit)
                 </label>
-                <input
+                <ShadcnInput
                   id="s-late-grace"
                   type="number"
                   required
@@ -207,19 +211,22 @@ export default function PengaturanPage() {
 
           {/* Mode absensi */}
           <Card className="p-6">
-            <h2 className="font-semibold text-slate-900 dark:text-slate-100">Mode Absensi</h2>
-            <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+            <h2 id="s-absen-mode-heading" className="font-semibold text-slate-900 dark:text-slate-100">Mode Absensi</h2>
+            <p id="s-absen-mode-description" className="mb-4 text-xs text-slate-500 dark:text-slate-400">
               Apakah karyawan wajib absen masuk dan pulang, atau cukup absen masuk saja.
             </p>
-            <div className="space-y-3">
+            <RadioGroup
+              name="absen_mode"
+              value={settings.absen_mode}
+              onValueChange={(value) => {
+                if (value === "both" || value === "checkin_only") set("absen_mode", value);
+              }}
+              aria-labelledby="s-absen-mode-heading"
+              aria-describedby="s-absen-mode-description"
+              className="space-y-3"
+            >
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition-colors has-checked:border-indigo-500 has-checked:bg-indigo-50/60 dark:border-slate-700 dark:has-checked:border-indigo-500 dark:has-checked:bg-indigo-500/10">
-                <input
-                  type="radio"
-                  name="absen_mode"
-                  checked={settings.absen_mode === "both"}
-                  onChange={() => set("absen_mode", "both")}
-                  className="mt-0.5 h-4 w-4 accent-indigo-600"
-                />
+                <RadioGroupItem value="both" className="mt-0.5" />
                 <span>
                   <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">Datang + Pulang</span>
                   <span className="block text-xs text-slate-500 dark:text-slate-400">
@@ -228,13 +235,7 @@ export default function PengaturanPage() {
                 </span>
               </label>
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition-colors has-checked:border-indigo-500 has-checked:bg-indigo-50/60 dark:border-slate-700 dark:has-checked:border-indigo-500 dark:has-checked:bg-indigo-500/10">
-                <input
-                  type="radio"
-                  name="absen_mode"
-                  checked={settings.absen_mode === "checkin_only"}
-                  onChange={() => set("absen_mode", "checkin_only")}
-                  className="mt-0.5 h-4 w-4 accent-indigo-600"
-                />
+                <RadioGroupItem value="checkin_only" className="mt-0.5" />
                 <span>
                   <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">Datang Saja</span>
                   <span className="block text-xs text-slate-500 dark:text-slate-400">
@@ -242,7 +243,7 @@ export default function PengaturanPage() {
                   </span>
                 </span>
               </label>
-            </div>
+            </RadioGroup>
           </Card>
 
           {/* Hari kerja */}
@@ -255,7 +256,7 @@ export default function PengaturanPage() {
               {DAYS.map((d) => {
                 const on = settings.workdays.includes(d.value);
                 return (
-                  <button
+                  <Button
                     key={d.value}
                     type="button"
                     onClick={() => toggleDay(d.value)}
@@ -266,7 +267,7 @@ export default function PengaturanPage() {
                     }`}
                   >
                     {d.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -292,13 +293,13 @@ export default function PengaturanPage() {
           </Card>
 
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="submit"
               disabled={saving}
               className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? "Menyimpan..." : "Simpan Pengaturan"}
-            </button>
+            </Button>
           </div>
         </form>
       )}

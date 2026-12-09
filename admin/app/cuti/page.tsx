@@ -1,5 +1,10 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
+
 /* Halaman Cuti (modul leave): daftar pengajuan cuti dengan tab status,
  * aksi Setujui / Tolak (alasan wajib saat menolak). Akses: supervisor/HR/super_admin. */
 
@@ -11,6 +16,7 @@ import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import { Card, ErrorBanner, Pill, Spinner } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
+import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 
 type Leave = {
   id: string;
@@ -77,6 +83,7 @@ export default function CutiPage() {
   const [error, setError] = useState("");
   const [acting, setActing] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
+  const dialogFocus = useDialogReturnFocus();
   const [rejectReason, setRejectReason] = useState("");
 
   const paged = usePaged(leaves, tab);
@@ -114,7 +121,8 @@ export default function CutiPage() {
     }
   };
 
-  const openReject = (id: string) => {
+  const openReject = (id: string, event: React.MouseEvent<HTMLButtonElement>) => {
+    dialogFocus.rememberTrigger(event);
     setRejectId(id);
     setRejectReason("");
   };
@@ -149,14 +157,14 @@ export default function CutiPage() {
       title="Cuti"
       subtitle="Persetujuan pengajuan cuti karyawan"
       actions={
-        <button
+        <Button
           type="button"
           onClick={load}
           className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
         >
           <Icon name="plus" className="h-4 w-4" />
           Muat ulang
-        </button>
+        </Button>
       }
     >
       {/* Tabs */}
@@ -164,7 +172,7 @@ export default function CutiPage() {
         {TABS.map((t) => {
           const active = t.key === tab;
           return (
-            <button
+            <Button
               key={t.key}
               type="button"
               onClick={() => setTab(t.key)}
@@ -180,7 +188,7 @@ export default function CutiPage() {
                   {pendingCount}
                 </span>
               ) : null}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -264,7 +272,7 @@ export default function CutiPage() {
 
                 {l.status === "pending" ? (
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <button
+                    <Button
                       type="button"
                       disabled={acting === l.id}
                       onClick={() => approve(l.id)}
@@ -272,16 +280,16 @@ export default function CutiPage() {
                     >
                       <Icon name="check" className="h-4 w-4" />
                       Setujui
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       disabled={acting === l.id}
-                      onClick={() => openReject(l.id)}
+                      onClick={(event) => openReject(l.id, event)}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 disabled:opacity-60"
                     >
                       <Icon name="x" className="h-4 w-4" />
                       Tolak
-                    </button>
+                    </Button>
                   </div>
                 ) : null}
               </Card>
@@ -295,38 +303,44 @@ export default function CutiPage() {
 
       {/* Modal tolak */}
       {rejectId ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Tolak Pengajuan Cuti</h3>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <Dialog open onOpenChange={(open) => { if (!open) setRejectId(null); }}>
+          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-6 shadow-xl sm:max-w-md">
+            <DialogTitle className="text-base font-bold text-foreground">Tolak Pengajuan Cuti</DialogTitle>
+            <DialogDescription className="mt-1 text-sm">
               Berikan alasan penolakan (wajib).
-            </p>
-            <textarea
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              rows={3}
-              className="mt-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              placeholder="Mis. Kuota tidak cukup / tanggal bentrok dengan proyek"
-            />
+            </DialogDescription>
+            <div className="mt-3 space-y-2">
+              <Label htmlFor="leave-reject-reason">Alasan penolakan (wajib)</Label>
+              <ShadcnTextarea
+                id="leave-reject-reason"
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                rows={3}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                placeholder="Mis. Kuota tidak cukup / tanggal bentrok dengan proyek"
+              />
+            </div>
             <div className="mt-4 flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
                 onClick={() => setRejectId(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                variant="outline"
+                className="rounded-lg px-4 py-2 text-sm font-medium"
               >
                 Batal
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={submitReject}
                 disabled={acting === rejectId}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                variant="destructive"
+                className="rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-60"
               >
                 Tolak
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       ) : null}
     </AdminShell>
   );
