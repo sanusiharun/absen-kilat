@@ -6,7 +6,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f8f9fc;
+  --background: #f4f5fb;
   --foreground: #101828;
   --card: #ffffff;
   --card-foreground: #101828;
@@ -18,7 +18,7 @@
   --secondary-foreground: #344054;
   --muted: #f2f4f7;
   --muted-foreground: #667085;
-  --accent: #eef2ff;
+  --accent: #ebeeff;
   --accent-foreground: #3730a3;
   --destructive: #dc2626;
   --border: #e4e7ec;
@@ -31,16 +31,16 @@
   --info: #2563eb;
   --info-foreground: #ffffff;
   --chart-1: #4f46e5;
-  --chart-2: #059669;
-  --chart-3: #d97706;
+  --chart-2: #0d9488;
+  --chart-3: #f59e0b;
   --chart-4: #dc2626;
-  --chart-5: #2563eb;
-  --radius: 0.75rem;
+  --chart-5: #0ea5e9;
+  --radius: 0.875rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #101828;
   --sidebar-primary: #4f46e5;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eef2ff;
+  --sidebar-accent: #ebeeff;
   --sidebar-accent-foreground: #3730a3;
   --sidebar-border: #e4e7ec;
   --sidebar-ring: #6366f1;

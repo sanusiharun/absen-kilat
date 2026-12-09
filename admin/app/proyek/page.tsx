@@ -11,7 +11,7 @@ import { Select } from "@/components/fields";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
-import { Card, CardHeader, ErrorBanner, Pill, inputCls } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill } from "@/components/ui";
 import { Section, SectionError, useSection } from "@/components/section";
 import { Pagination, usePaged } from "@/components/pagination";
 
@@ -199,13 +199,13 @@ export default function ProyekPage() {
           <Card>
             <CardHeader title="Proyek baru" subtitle="Nomor proyek/SPK unik" />
             <div className="space-y-3">
-              <ShadcnInput className={inputCls} placeholder="Nomor proyek (SPK-2026-001)" value={code} onChange={(e) => setCode(e.target.value)} />
-              <ShadcnInput className={inputCls} placeholder="Nama pekerjaan" value={name} onChange={(e) => setName(e.target.value)} />
-              <ShadcnInput className={inputCls} placeholder="Nama kapal" value={vessel} onChange={(e) => setVessel(e.target.value)} />
-              <ShadcnInput className={inputCls} placeholder="Klien" value={client} onChange={(e) => setClient(e.target.value)} />
+              <ShadcnInput placeholder="Nomor proyek (SPK-2026-001)" value={code} onChange={(e) => setCode(e.target.value)} />
+              <ShadcnInput placeholder="Nama pekerjaan" value={name} onChange={(e) => setName(e.target.value)} />
+              <ShadcnInput placeholder="Nama kapal" value={vessel} onChange={(e) => setVessel(e.target.value)} />
+              <ShadcnInput placeholder="Klien" value={client} onChange={(e) => setClient(e.target.value)} />
               <div className="grid grid-cols-2 gap-2">
-                <ShadcnInput className={inputCls} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-                <ShadcnInput className={inputCls} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                <ShadcnInput type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <ShadcnInput type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
               </div>
               <Button
                 disabled={saving || !code.trim() || !name.trim()}
@@ -252,8 +252,8 @@ export default function ProyekPage() {
           <Card>
             <CardHeader title="Mitra baru" subtitle="Vendor kru lepas" />
             <div className="space-y-3">
-              <ShadcnInput className={inputCls} placeholder="Nama mitra" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} />
-              <ShadcnInput className={inputCls} placeholder="Kontak (nama)" value={partnerContact} onChange={(e) => setPartnerContact(e.target.value)} />
+              <ShadcnInput placeholder="Nama mitra" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} />
+              <ShadcnInput placeholder="Kontak (nama)" value={partnerContact} onChange={(e) => setPartnerContact(e.target.value)} />
               <Button
                 disabled={saving || !partnerName.trim()}
                 onClick={() => void submitPartner()}
@@ -297,7 +297,7 @@ export default function ProyekPage() {
               <SectionError key={i} message={s.error} onRetry={s.reload} />
             ))}
             <div className="space-y-3">
-              <Select selectClassName={inputCls} value={aUser} onChange={(e) => setAUser(e.target.value)}>
+              <Select value={aUser} onChange={(e) => setAUser(e.target.value)}>
                 <option value="">Pilih karyawan/kru…</option>
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -305,7 +305,7 @@ export default function ProyekPage() {
                   </option>
                 ))}
               </Select>
-              <Select selectClassName={inputCls} value={aProject} onChange={(e) => setAProject(e.target.value)}>
+              <Select value={aProject} onChange={(e) => setAProject(e.target.value)}>
                 <option value="">Pilih proyek…</option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -313,7 +313,7 @@ export default function ProyekPage() {
                   </option>
                 ))}
               </Select>
-              <Select selectClassName={inputCls} value={aPartner} onChange={(e) => setAPartner(e.target.value)}>
+              <Select value={aPartner} onChange={(e) => setAPartner(e.target.value)}>
                 <option value="">Internal (tanpa mitra)</option>
                 {partners.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -321,10 +321,10 @@ export default function ProyekPage() {
                   </option>
                 ))}
               </Select>
-              <ShadcnInput className={inputCls} placeholder="Peran (diver, NDT, rigger…)" value={aRole} onChange={(e) => setARole(e.target.value)} />
+              <ShadcnInput placeholder="Peran (diver, NDT, rigger…)" value={aRole} onChange={(e) => setARole(e.target.value)} />
               <div className="grid grid-cols-2 gap-2">
-                <ShadcnInput className={inputCls} type="date" value={aStart} onChange={(e) => setAStart(e.target.value)} />
-                <ShadcnInput className={inputCls} type="date" value={aEnd} onChange={(e) => setAEnd(e.target.value)} />
+                <ShadcnInput type="date" value={aStart} onChange={(e) => setAStart(e.target.value)} />
+                <ShadcnInput type="date" value={aEnd} onChange={(e) => setAEnd(e.target.value)} />
               </div>
               <Button
                 disabled={saving || !aUser || !aProject || !aStart}

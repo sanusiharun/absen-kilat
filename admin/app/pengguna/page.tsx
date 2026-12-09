@@ -15,7 +15,7 @@ import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
 import MenuAccessModal from "@/components/menu-access";
-import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner, inputCls } from "@/components/ui";
+import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { Select } from "@/components/fields";
@@ -283,7 +283,7 @@ export default function PenggunaPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama atau email..."
-              className={`${inputCls} pl-9`}
+              className="pl-9"
             />
           </div>
           <Select
@@ -440,7 +440,6 @@ export default function PenggunaPage() {
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className={inputCls}
                   placeholder="cth: Budi Santoso"
                 />
               </div>
@@ -454,7 +453,6 @@ export default function PenggunaPage() {
                   required
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className={inputCls}
                   placeholder="nama@perusahaan.id"
                 />
               </div>
@@ -469,7 +467,6 @@ export default function PenggunaPage() {
                   minLength={8}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  className={inputCls}
                   placeholder="Minimal 8 karakter"
                 />
               </div>
@@ -546,7 +543,6 @@ export default function PenggunaPage() {
                     required
                     value={editForm.name}
                     onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                    className={inputCls}
                   />
                 </div>
                 <div>
@@ -559,7 +555,6 @@ export default function PenggunaPage() {
                     required
                     value={editForm.email}
                     onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                    className={inputCls}
                   />
                 </div>
               </div>
@@ -599,7 +594,6 @@ export default function PenggunaPage() {
                     id="e-nip"
                     value={editForm.nip}
                     onChange={(e) => setEditForm({ ...editForm, nip: e.target.value })}
-                    className={inputCls}
                     placeholder="Nomor induk pegawai"
                   />
                 </div>
@@ -611,7 +605,6 @@ export default function PenggunaPage() {
                     id="e-code"
                     value={editForm.employee_code}
                     onChange={(e) => setEditForm({ ...editForm, employee_code: e.target.value })}
-                    className={inputCls}
                     placeholder="cth: EMP-001"
                   />
                 </div>
@@ -626,7 +619,6 @@ export default function PenggunaPage() {
                     id="e-phone"
                     value={editForm.phone}
                     onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                    className={inputCls}
                     placeholder="08xxxxxxxxxx"
                   />
                 </div>
@@ -639,7 +631,7 @@ export default function PenggunaPage() {
                     type="date"
                     value={editForm.join_date}
                     onChange={(e) => setEditForm({ ...editForm, join_date: e.target.value })}
-                    className={`${inputCls} dark:[color-scheme:dark]`}
+                    className="dark:[color-scheme:dark]"
                   />
                 </div>
               </div>
@@ -653,7 +645,6 @@ export default function PenggunaPage() {
                     id="e-dept"
                     value={editForm.department}
                     onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
-                    className={inputCls}
                     placeholder="cth: Engineering"
                   />
                 </div>
@@ -665,7 +656,6 @@ export default function PenggunaPage() {
                     id="e-pos"
                     value={editForm.position}
                     onChange={(e) => setEditForm({ ...editForm, position: e.target.value })}
-                    className={inputCls}
                     placeholder="cth: Staff IT"
                   />
                 </div>
@@ -700,7 +690,7 @@ export default function PenggunaPage() {
                   rows={2}
                   value={editForm.address}
                   onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
-                  className={`${inputCls} resize-none`}
+                  className="resize-none"
                   placeholder="Alamat tempat tinggal"
                 />
               </div>
