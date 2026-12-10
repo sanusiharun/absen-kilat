@@ -259,7 +259,7 @@ export default function AdminShell({
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton size="lg" tooltip={branding.name} render={<Link href="/dashboard" />}>
+              <SidebarMenuButton size="lg" tooltip={branding.app_name} render={<Link href="/dashboard" />}>
                 <div
                   className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg text-sm font-bold text-white"
                   style={{ backgroundColor: branding.theme_color }}
@@ -267,11 +267,11 @@ export default function AdminShell({
                   {branding.logo_url ? (
                     <Image src={mediaURL(branding.logo_url)} alt="" width={32} height={32} unoptimized className="size-full object-contain" />
                   ) : (
-                    branding.name.slice(0, 1).toUpperCase()
+                    branding.app_name.slice(0, 1).toUpperCase()
                   )}
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">{branding.name}</span>
+                  <span className="truncate font-semibold">{branding.app_name}</span>
                   <span className="truncate text-xs text-muted-foreground">Admin Dashboard</span>
                 </div>
               </SidebarMenuButton>
