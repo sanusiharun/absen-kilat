@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input as ShadcnInput } from "@/components/ui/input";
-import { Select } from "@/components/fields";
+import { DatePicker, Select } from "@/components/fields";
 
 /* Halaman Proyek & Mitra: master data yang memisahkan karyawan internal dari
  * kru partner (lepas), plus penugasan per nomor proyek/nama kapal.
@@ -204,8 +204,8 @@ export default function ProyekPage() {
               <ShadcnInput placeholder="Nama kapal" value={vessel} onChange={(e) => setVessel(e.target.value)} />
               <ShadcnInput placeholder="Klien" value={client} onChange={(e) => setClient(e.target.value)} />
               <div className="grid grid-cols-2 gap-2">
-                <ShadcnInput type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-                <ShadcnInput type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                <DatePicker value={startDate} onValueChange={setStartDate} max={endDate || undefined} placeholder="Tanggal mulai" aria-label="Tanggal mulai proyek" clearable />
+                <DatePicker value={endDate} onValueChange={setEndDate} min={startDate || undefined} placeholder="Tanggal selesai" aria-label="Tanggal selesai proyek" clearable />
               </div>
               <Button
                 disabled={saving || !code.trim() || !name.trim()}
@@ -297,34 +297,37 @@ export default function ProyekPage() {
               <SectionError key={i} message={s.error} onRetry={s.reload} />
             ))}
             <div className="space-y-3">
-              <Select value={aUser} onChange={(e) => setAUser(e.target.value)}>
-                <option value="">Pilih karyawan/kru…</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name || u.email}
-                  </option>
-                ))}
-              </Select>
-              <Select value={aProject} onChange={(e) => setAProject(e.target.value)}>
-                <option value="">Pilih proyek…</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code} · {p.name}
-                  </option>
-                ))}
-              </Select>
-              <Select value={aPartner} onChange={(e) => setAPartner(e.target.value)}>
-                <option value="">Internal (tanpa mitra)</option>
-                {partners.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </Select>
+              <Select
+                value={aUser}
+                onValueChange={setAUser}
+                aria-label="Karyawan/kru"
+                options={[
+                  { value: "", label: "Pilih karyawan/kru…" },
+                  ...users.map((u) => ({ value: u.id, label: u.name || u.email })),
+                ]}
+              />
+              <Select
+                value={aProject}
+                onValueChange={setAProject}
+                aria-label="Proyek"
+                options={[
+                  { value: "", label: "Pilih proyek…" },
+                  ...projects.map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` })),
+                ]}
+              />
+              <Select
+                value={aPartner}
+                onValueChange={setAPartner}
+                aria-label="Mitra"
+                options={[
+                  { value: "", label: "Internal (tanpa mitra)" },
+                  ...partners.map((p) => ({ value: p.id, label: p.name })),
+                ]}
+              />
               <ShadcnInput placeholder="Peran (diver, NDT, rigger…)" value={aRole} onChange={(e) => setARole(e.target.value)} />
               <div className="grid grid-cols-2 gap-2">
-                <ShadcnInput type="date" value={aStart} onChange={(e) => setAStart(e.target.value)} />
-                <ShadcnInput type="date" value={aEnd} onChange={(e) => setAEnd(e.target.value)} />
+                <DatePicker value={aStart} onValueChange={setAStart} max={aEnd || undefined} placeholder="Mulai penugasan" aria-label="Tanggal mulai penugasan" clearable />
+                <DatePicker value={aEnd} onValueChange={setAEnd} min={aStart || undefined} placeholder="Selesai penugasan" aria-label="Tanggal selesai penugasan" clearable />
               </div>
               <Button
                 disabled={saving || !aUser || !aProject || !aStart}

@@ -607,7 +607,7 @@ export default function LokasiPage() {
                 <Select
                   id="l-type"
                   value={form.type}
-                  onChange={(e) => setForm({ ...form, type: e.target.value as LocForm["type"] })}
+                  onValueChange={(v) => setForm({ ...form, type: v as LocForm["type"] })}
                   options={[
                     { value: "office", label: "Kantor" },
                     { value: "client", label: "Klien" },

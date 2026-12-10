@@ -10,7 +10,7 @@ import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import BannerCard from "@/components/banner-card";
 import { Card, ErrorBanner, Spinner } from "@/components/ui";
-import { Select } from "@/components/fields";
+import { Select, TimeInput } from "@/components/fields";
 
 type AppSettings = {
   work_start: string;
@@ -139,24 +139,22 @@ export default function PengaturanPage() {
                 <label htmlFor="s-work-start" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Jam Mulai
                 </label>
-                <ShadcnInput
+                <TimeInput
                   id="s-work-start"
-                  type="time"
                   required
                   value={settings.work_start}
-                  onChange={(e) => set("work_start", e.target.value)}
+                  onValueChange={(v) => set("work_start", v)}
                 />
               </div>
               <div>
                 <label htmlFor="s-work-end" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Jam Selesai
                 </label>
-                <ShadcnInput
+                <TimeInput
                   id="s-work-end"
-                  type="time"
                   required
                   value={settings.work_end}
-                  onChange={(e) => set("work_end", e.target.value)}
+                  onValueChange={(v) => set("work_end", v)}
                 />
               </div>
             </div>
@@ -176,12 +174,13 @@ export default function PengaturanPage() {
                 <Select
                   id="s-window-mode"
                   value={settings.attendance_window_mode}
-                  onChange={(e) => set("attendance_window_mode", e.target.value as AppSettings["attendance_window_mode"])}
-                >
-                  <option value="off">Off</option>
-                  <option value="mark">Mark (tandai)</option>
-                  <option value="block">Block (tolak di luar jendela)</option>
-                </Select>
+                  onValueChange={(v) => set("attendance_window_mode", v as AppSettings["attendance_window_mode"])}
+                  options={[
+                    { value: "off", label: "Off" },
+                    { value: "mark", label: "Mark (tandai)" },
+                    { value: "block", label: "Block (tolak di luar jendela)" },
+                  ]}
+                />
               </div>
               <div>
                 <label htmlFor="s-late-grace" className="mb-1.5 block text-sm font-medium text-foreground ">
@@ -279,7 +278,7 @@ export default function PengaturanPage() {
             <div className="max-w-xs">
               <Select
                 value={settings.photo_policy}
-                onChange={(e) => set("photo_policy", e.target.value as AppSettings["photo_policy"])}
+                onValueChange={(v) => set("photo_policy", v as AppSettings["photo_policy"])}
                 options={[
                   { value: "radius", label: "Sesuai radius lokasi" },
                   { value: "always", label: "Selalu wajib foto" },

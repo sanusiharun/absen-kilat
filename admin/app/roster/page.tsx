@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input as ShadcnInput } from "@/components/ui/input";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
 
 // Halaman roster (EPIC #60 S5, tiket #65): penugasan shift bulk per rentang
@@ -26,7 +25,7 @@ import { Icon } from "@/components/icons";
 import { Card, CardHeader, ErrorBanner, Spinner } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
-import { Select } from "@/components/fields";
+import { DatePicker, Select } from "@/components/fields";
 
 type Shift = { id: string; code: string; name: string };
 type UserOption = { id: string; name: string };
@@ -271,7 +270,7 @@ export default function RosterPage() {
                 {canView && (
                   <Select
                     value={selectedShift}
-                    onChange={(e) => setFilterShift(e.target.value)}
+                    onValueChange={(v) => setFilterShift(v)}
                     options={shiftOptions}
                     className="w-56"
                   />
@@ -386,7 +385,7 @@ export default function RosterPage() {
                 <Select
                   id="r-shift"
                   value={form.shift_id}
-                  onChange={(e) => setForm({ ...form, shift_id: e.target.value })}
+                  onValueChange={(v) => setForm({ ...form, shift_id: v })}
                   options={[{ value: "", label: "— Pilih shift —" }, ...shifts.map((s) => ({ value: s.id, label: `${s.code} — ${s.name}` }))]}
                 />
               </div>
@@ -396,24 +395,22 @@ export default function RosterPage() {
                   <label htmlFor="r-start" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Tanggal Mulai
                   </label>
-                  <ShadcnInput
+                  <DatePicker
                     id="r-start"
-                    required
-                    type="date"
                     value={form.start_date}
-                    onChange={(e) => setForm({ ...form, start_date: e.target.value })}
+                    onValueChange={(v) => setForm({ ...form, start_date: v })}
+                    max={form.end_date || undefined}
                   />
                 </div>
                 <div>
                   <label htmlFor="r-end" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Tanggal Selesai
                   </label>
-                  <ShadcnInput
+                  <DatePicker
                     id="r-end"
-                    required
-                    type="date"
                     value={form.end_date}
-                    onChange={(e) => setForm({ ...form, end_date: e.target.value })}
+                    onValueChange={(v) => setForm({ ...form, end_date: v })}
+                    min={form.start_date || undefined}
                   />
                 </div>
               </div>

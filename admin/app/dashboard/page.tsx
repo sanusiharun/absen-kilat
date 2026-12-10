@@ -115,9 +115,11 @@ export default function DashboardPage() {
         <>
           {/* Date filter */}
           <Select
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
-            pill
+            value={String(days)}
+            onValueChange={(v) => setDays(Number(v))}
+            size="sm"
+            aria-label="Rentang hari"
+            className="w-40 rounded-full"
             options={[
               { value: "7", label: "7 Hari Terakhir" },
               { value: "14", label: "14 Hari Terakhir" },

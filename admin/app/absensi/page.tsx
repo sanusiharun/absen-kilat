@@ -15,7 +15,7 @@ import { Icon } from "@/components/icons";
 import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
 import { Pagination } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
-import { DateInput, Select } from "@/components/fields";
+import { DatePicker, Select, TimeInput } from "@/components/fields";
 import { formatDateTime } from "@/lib/format";
 import { EMPTY_FILTERS, attendanceQuery, invalidRange } from "@/lib/attendance-query";
 import { clampPage } from "@/lib/pagination";
@@ -248,13 +248,13 @@ export default function AbsensiPage() {
             <label htmlFor="f-from" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
               Dari
             </label>
-            <DateInput id="f-from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} max={draft.to || undefined} invalid={rangeError} className="sm:w-40" />
+            <DatePicker id="f-from" value={draft.from} onValueChange={(v) => setDraft({ ...draft, from: v })} max={draft.to || undefined} invalid={rangeError} clearable className="sm:w-40" />
           </div>
           <div>
             <label htmlFor="f-to" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
               Sampai
             </label>
-            <DateInput id="f-to" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} min={draft.from || undefined} invalid={rangeError} className="sm:w-40" />
+            <DatePicker id="f-to" value={draft.to} onValueChange={(v) => setDraft({ ...draft, to: v })} min={draft.from || undefined} invalid={rangeError} clearable className="sm:w-40" />
           </div>
           <div>
             <label htmlFor="f-status" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
@@ -263,7 +263,7 @@ export default function AbsensiPage() {
             <Select
               id="f-status"
               value={draft.status}
-              onChange={(e) => setDraft({ ...draft, status: e.target.value })}
+              onValueChange={(v) => setDraft({ ...draft, status: v })}
               className="sm:w-40"
               options={[
                 { value: "", label: "Semua Status" },
@@ -279,7 +279,7 @@ export default function AbsensiPage() {
             <Select
               id="f-type"
               value={draft.type}
-              onChange={(e) => setDraft({ ...draft, type: e.target.value })}
+              onValueChange={(v) => setDraft({ ...draft, type: v })}
               className="sm:w-40"
               options={[
                 { value: "", label: "Semua Tipe" },
@@ -295,7 +295,7 @@ export default function AbsensiPage() {
             <Select
               id="f-approval"
               value={draft.approval}
-              onChange={(e) => setDraft({ ...draft, approval: e.target.value })}
+              onValueChange={(v) => setDraft({ ...draft, approval: v })}
               className="sm:w-40"
               options={[
                 { value: "", label: "Semua Approval" },
@@ -466,7 +466,7 @@ export default function AbsensiPage() {
                   <Select
                     id="o-type"
                     value={ovForm.type}
-                    onChange={(e) => setOvForm({ ...ovForm, type: e.target.value as OverrideForm["type"] })}
+                    onValueChange={(v) => setOvForm({ ...ovForm, type: v as OverrideForm["type"] })}
                     options={[
                       { value: "check_in", label: "Masuk" },
                       { value: "check_out", label: "Keluar" },
@@ -480,7 +480,7 @@ export default function AbsensiPage() {
                   <Select
                     id="o-status"
                     value={ovForm.status}
-                    onChange={(e) => setOvForm({ ...ovForm, status: e.target.value as OverrideForm["status"] })}
+                    onValueChange={(v) => setOvForm({ ...ovForm, status: v as OverrideForm["status"] })}
                     options={[
                       { value: "on_time", label: "Tepat Waktu" },
                       { value: "late", label: "Terlambat" },
@@ -490,17 +490,28 @@ export default function AbsensiPage() {
               </div>
 
               <div>
-                <label htmlFor="o-time" className="mb-1.5 block text-sm font-medium text-foreground ">
+                <label htmlFor="o-date" className="mb-1.5 block text-sm font-medium text-foreground ">
                   Waktu Absen
                 </label>
-                <ShadcnInput
-                  id="o-time"
-                  type="datetime-local"
-                  required
-                  value={ovForm.occurred_at}
-                  onChange={(e) => setOvForm({ ...ovForm, occurred_at: e.target.value })}
-                  className="dark:[color-scheme:dark]"
-                />
+                {/* Nilai tetap format datetime-local (YYYY-MM-DDTHH:mm, zona lokal). */}
+                <div className="grid grid-cols-[1fr_8rem] gap-2">
+                  <DatePicker
+                    id="o-date"
+                    value={ovForm.occurred_at.slice(0, 10)}
+                    onValueChange={(d) =>
+                      setOvForm({ ...ovForm, occurred_at: `${d}T${ovForm.occurred_at.slice(11, 16) || "00:00"}` })
+                    }
+                  />
+                  <TimeInput
+                    id="o-time"
+                    required
+                    aria-label="Jam absen"
+                    value={ovForm.occurred_at.slice(11, 16)}
+                    onValueChange={(t) =>
+                      setOvForm({ ...ovForm, occurred_at: `${ovForm.occurred_at.slice(0, 10)}T${t}` })
+                    }
+                  />
+                </div>
               </div>
 
               <div>
@@ -510,7 +521,7 @@ export default function AbsensiPage() {
                 <Select
                   id="o-approval"
                   value={ovForm.approval_status}
-                  onChange={(e) => setOvForm({ ...ovForm, approval_status: e.target.value as OverrideForm["approval_status"] })}
+                  onValueChange={(v) => setOvForm({ ...ovForm, approval_status: v as OverrideForm["approval_status"] })}
                   options={[
                     { value: "pending", label: "Menunggu" },
                     { value: "approved", label: "Disetujui" },

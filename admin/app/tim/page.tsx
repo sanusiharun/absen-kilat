@@ -1,7 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Input as ShadcnInput } from "@/components/ui/input";
+import { DatePicker } from "@/components/fields";
+import { Label } from "@/components/ui/label";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
 
 /* Halaman Tim Saya (#34): keadaan absensi tim per tanggal. Cakupan tim
@@ -129,10 +130,10 @@ function TeamView() {
             ? " "
             : `${count("in", "late", "out")} hadir · ${count("late")} telat · ${count("absent")} belum absen · ${count("leave")} cuti`}
         </p>
-        <label className="flex items-center gap-2 text-sm text-muted-foreground ">
-          Tanggal
-          <ShadcnInput type="date" value={date} onChange={(e) => setParam("date", e.target.value)} />
-        </label>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Label htmlFor="tim-date">Tanggal</Label>
+          <DatePicker id="tim-date" value={date} onValueChange={(v) => setParam("date", v)} className="w-44" />
+        </div>
       </div>
 
       <Card>

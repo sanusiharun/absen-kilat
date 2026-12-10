@@ -18,7 +18,7 @@ import MenuAccessModal from "@/components/menu-access";
 import { Avatar, Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
-import { Select } from "@/components/fields";
+import { DatePicker, Select } from "@/components/fields";
 
 type AdminUser = {
   id: string;
@@ -288,7 +288,7 @@ export default function PenggunaPage() {
           </div>
           <Select
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onValueChange={(v) => setStatus(v)}
             className="w-40"
             options={[
               { value: "", label: "Semua Status" },
@@ -332,9 +332,10 @@ export default function PenggunaPage() {
                       <Select
                         value={u.role}
                         disabled={isBusy(u.id)}
-                        onChange={(e) => updateUser(u.id, { role: e.target.value })}
+                        onValueChange={(v) => updateUser(u.id, { role: v })}
+                        size="sm"
+                        aria-label={`Peran ${u.name || u.email}`}
                         className="w-28"
-                        selectClassName="py-1 text-xs"
                         options={[
                           { value: "employee", label: "Karyawan" },
                           { value: "admin", label: "Admin" },
@@ -477,7 +478,7 @@ export default function PenggunaPage() {
                 <Select
                   id="u-role"
                   value={form.role}
-                  onChange={(e) => setForm({ ...form, role: e.target.value })}
+                  onValueChange={(v) => setForm({ ...form, role: v })}
                   options={[
                     { value: "employee", label: "Karyawan" },
                     { value: "admin", label: "Admin" },
@@ -567,7 +568,7 @@ export default function PenggunaPage() {
                   <Select
                     id="e-role"
                     value={editForm.role}
-                    onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
+                    onValueChange={(v) => setEditForm({ ...editForm, role: v })}
                     options={[
                       { value: "employee", label: "Karyawan" },
                       { value: "admin", label: "Admin" },
@@ -626,12 +627,11 @@ export default function PenggunaPage() {
                   <label htmlFor="e-join" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Tanggal Bergabung
                   </label>
-                  <ShadcnInput
+                  <DatePicker
                     id="e-join"
-                    type="date"
                     value={editForm.join_date}
-                    onChange={(e) => setEditForm({ ...editForm, join_date: e.target.value })}
-                    className="dark:[color-scheme:dark]"
+                    onValueChange={(v) => setEditForm({ ...editForm, join_date: v })}
+                    clearable
                   />
                 </div>
               </div>
@@ -668,17 +668,14 @@ export default function PenggunaPage() {
                 <Select
                   id="e-manager"
                   value={editForm.manager_id}
-                  onChange={(e) => setEditForm({ ...editForm, manager_id: e.target.value })}
-                >
-                  <option value="">— Tanpa manager —</option>
-                  {managers
-                    .filter((m) => m.id !== editUser.id)
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name || m.email}
-                      </option>
-                    ))}
-                </Select>
+                  onValueChange={(v) => setEditForm({ ...editForm, manager_id: v })}
+                  options={[
+                    { value: "", label: "— Tanpa manager —" },
+                    ...managers
+                      .filter((m) => m.id !== editUser.id)
+                      .map((m) => ({ value: m.id, label: m.name || m.email })),
+                  ]}
+                />
               </div>
 
               <div>

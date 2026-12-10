@@ -19,7 +19,8 @@ import { Section, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Card, CardHeader, Empty, ErrorBanner, LegendRow, Pill } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
-import { DateInput, Input } from "@/components/fields";
+import { DatePicker } from "@/components/fields";
+import { Input } from "@/components/ui/input";
 import { formatDate, formatDuration } from "@/lib/format";
 import { rangeDays, rangeError, reportQuery, type ReportRange } from "@/lib/report-range";
 
@@ -160,11 +161,11 @@ export default function LaporanPage() {
               <label htmlFor={`r-${key}`} className="mb-1 block text-xs font-semibold text-muted-foreground ">
                 {key === "from" ? "Tanggal mulai" : "Tanggal akhir"}
               </label>
-              <DateInput
+              <DatePicker
                 id={`r-${key}`}
                 value={draft[key]}
-                onChange={(e) => {
-                  setDraft({ ...draft, [key]: e.target.value });
+                onValueChange={(v) => {
+                  setDraft({ ...draft, [key]: v });
                   setFormError("");
                 }}
                 className="sm:w-40"
