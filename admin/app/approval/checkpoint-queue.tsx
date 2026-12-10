@@ -9,7 +9,7 @@ import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Card, ErrorBanner, Spinner, SuccessBanner } from "@/components/ui";
+import { Card, ErrorBanner, Spinner, SuccessBanner , EmptyState } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { formatDate, formatTimeOnly } from "@/lib/format";
 
@@ -113,9 +113,7 @@ export default function CheckpointQueue() {
           <Spinner label="Memuat antrean checkpoint..." />
         ) : rows.length === 0 ? (
           !error && (
-            <p className="px-6 py-14 text-center text-sm text-muted-foreground ">
-              Tidak ada pengajuan checkpoint yang menunggu.
-            </p>
+            <EmptyState icon="check-list" title="Tidak ada pengajuan checkpoint yang menunggu." />
           )
         ) : (
           <ul className="divide-y divide-border ">

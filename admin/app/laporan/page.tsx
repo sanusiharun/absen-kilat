@@ -1,5 +1,6 @@
 "use client";
 
+import { Progress } from "@/components/ui/progress";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
@@ -238,12 +239,7 @@ export default function LaporanPage() {
                       </ShadcnTableCell>
                       <ShadcnTableCell className="px-6 py-3">
                         <div className="flex items-center justify-end gap-2">
-                          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted ">
-                            <div
-                              className="h-full rounded-full bg-primary"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
+                          <Progress value={pct} aria-label={`Kehadiran ${formatDate(r.date)}`} className="w-24" />
                           <span className="w-10 text-right text-xs font-semibold text-muted-foreground ">{pct}%</span>
                         </div>
                       </ShadcnTableCell>

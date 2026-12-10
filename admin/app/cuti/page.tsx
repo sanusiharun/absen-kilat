@@ -16,7 +16,7 @@ import { formatDate } from "@/lib/format";
 import { leavePeriod, type LeavePeriod } from "@/lib/leave-period";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Card, ErrorBanner, Pill, Spinner , EmptyState } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 
@@ -190,13 +190,8 @@ export default function CutiPage() {
       {loading ? (
         <Spinner label="Memuat pengajuan cuti..." />
       ) : leaves.length === 0 ? (
-        <Card className="py-14 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground ">
-            <Icon name="calendar" className="h-7 w-7" />
-          </div>
-          <p className="text-sm font-medium text-muted-foreground ">
-            Tidak ada pengajuan cuti pada tab ini.
-          </p>
+        <Card>
+          <EmptyState icon="calendar" title="Tidak ada pengajuan cuti pada tab ini." />
         </Card>
       ) : (
         <div className="grid gap-4">

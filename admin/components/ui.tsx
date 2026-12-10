@@ -3,6 +3,7 @@
 /* KruHub domain adapters over the installed shadcn/ui primitives. */
 
 import type { ReactNode } from "react";
+import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 import { mediaURL } from "@/lib/api";
 import { Icon, avatarColor, initials } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,8 @@ import {
   Empty as ShadcnEmpty,
   EmptyHeader,
   EmptyTitle,
+  EmptyDescription,
+  EmptyMedia,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -55,6 +58,33 @@ export function Empty({ height = 160 }: { height?: number }) {
         <EmptyTitle className="font-normal text-xs text-muted-foreground">
           Belum ada data
         </EmptyTitle>
+      </EmptyHeader>
+    </ShadcnEmpty>
+  );
+}
+
+/** Keadaan kosong (pola resmi shadcn Empty: media ikon, judul, deskripsi). */
+export function EmptyState({
+  icon,
+  title,
+  description,
+  className,
+}: {
+  icon?: Parameters<typeof Icon>[0]["name"];
+  title: ReactNode;
+  description?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <ShadcnEmpty className={className}>
+      <EmptyHeader>
+        {icon && (
+          <EmptyMedia variant="icon">
+            <Icon name={icon} />
+          </EmptyMedia>
+        )}
+        <EmptyTitle>{title}</EmptyTitle>
+        {description && <EmptyDescription>{description}</EmptyDescription>}
       </EmptyHeader>
     </ShadcnEmpty>
   );
@@ -159,11 +189,9 @@ function BannerAction({ onClose }: { onClose?: () => void }) {
 export function ErrorBanner({ message, onClose }: { message: string; onClose?: () => void }) {
   if (!message) return null;
   return (
-    <Alert
-      variant="destructive"
-      className="mb-6 flex items-start justify-between gap-3 rounded-xl border-destructive/30 bg-destructive/10 px-4 py-3 font-medium text-destructive"
-    >
-      <AlertDescription className="font-medium text-current">{message}</AlertDescription>
+    <Alert variant="destructive" className="mb-6">
+      <CircleAlertIcon />
+      <AlertDescription>{message}</AlertDescription>
       <BannerAction onClose={onClose} />
     </Alert>
   );
@@ -172,12 +200,9 @@ export function ErrorBanner({ message, onClose }: { message: string; onClose?: (
 export function SuccessBanner({ message, onClose }: { message: string; onClose?: () => void }) {
   if (!message) return null;
   return (
-    <Alert
-      role="status"
-      variant="default"
-      className="mb-6 flex items-start justify-between gap-3 rounded-xl border-success/30 bg-success/10 px-4 py-3 font-medium text-success"
-    >
-      <AlertDescription className="font-medium text-current">{message}</AlertDescription>
+    <Alert role="status" className="mb-6">
+      <CircleCheckIcon className="text-success" />
+      <AlertDescription>{message}</AlertDescription>
       <BannerAction onClose={onClose} />
     </Alert>
   );

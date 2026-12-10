@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
-import { Card, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Card, ErrorBanner, Pill, Spinner , EmptyState } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 
@@ -164,7 +164,7 @@ export default function LemburPage() {
         {loading ? (
           <Spinner />
         ) : items.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Belum ada pengajuan lembur.</p>
+          <EmptyState icon="clock" title="Belum ada pengajuan lembur." />
         ) : (
           <div className="divide-y divide-border ">
             {paged.rows.map((o) => (

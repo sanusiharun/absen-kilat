@@ -14,7 +14,7 @@ import { useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useEffect, useState } from "react";
 import { api, mediaURL } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
-import { Avatar, Card, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Avatar, Card, ErrorBanner, Pill, Spinner , EmptyState } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useCanViewReports } from "@/components/range-report";
 import { formatTimeOnly } from "@/lib/format";
@@ -159,9 +159,7 @@ function TeamView() {
               Data tim tidak bisa ditampilkan.
             </p>
           ) : shown.length === 0 ? (
-            <p className="px-6 py-14 text-center text-sm text-muted-foreground ">
-              {rows.length === 0 ? TABS[0].empty : tab.empty}
-            </p>
+            <EmptyState icon="users" title={rows.length === 0 ? TABS[0].empty : tab.empty} />
           ) : (
             <ShadcnTable className="w-full text-sm">
               <ShadcnTableHeader>

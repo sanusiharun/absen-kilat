@@ -1,5 +1,6 @@
 "use client";
 
+import { Progress } from "@/components/ui/progress";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
 
 import { useCallback, useEffect, useState } from "react";
@@ -101,12 +102,11 @@ export default function DevicePage() {
                       </ShadcnTableCell>
                       <ShadcnTableCell className="px-6 py-3">
                         <div className="flex items-center gap-2">
-                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted ">
-                            <div
-                              className="h-full rounded-full bg-primary"
-                              style={{ width: `${maxCount > 0 ? (d.count / maxCount) * 100 : 0}%` }}
-                            />
-                          </div>
+                          <Progress
+                            value={maxCount > 0 ? (d.count / maxCount) * 100 : 0}
+                            aria-label={`Porsi ${d.device || "perangkat"}`}
+                            className="flex-1"
+                          />
                           <span className="w-10 text-right text-xs font-semibold text-muted-foreground ">{pct}%</span>
                         </div>
                       </ShadcnTableCell>

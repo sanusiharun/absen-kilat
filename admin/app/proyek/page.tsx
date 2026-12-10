@@ -12,7 +12,7 @@ import { DatePicker, Select } from "@/components/fields";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
-import { Card, CardHeader, ErrorBanner, Pill } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill , EmptyState } from "@/components/ui";
 import { Section, SectionError, useSection } from "@/components/section";
 import { Pagination, usePaged } from "@/components/pagination";
 
@@ -219,7 +219,7 @@ export default function ProyekPage() {
             {() => (
             <div className="divide-y divide-border ">
               {projects.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">Belum ada proyek.</p>
+                <EmptyState title="Belum ada proyek." />
               ) : (
                 pagedProjects.rows.map((p) => (
                   <div key={p.id} className="flex items-center justify-between gap-3 py-3">
@@ -266,7 +266,7 @@ export default function ProyekPage() {
             {() => (
             <div className="divide-y divide-border ">
               {partners.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">Belum ada mitra.</p>
+                <EmptyState title="Belum ada mitra." />
               ) : (
                 pagedPartners.rows.map((p) => (
                   <div key={p.id} className="flex items-center justify-between py-3">
@@ -343,7 +343,7 @@ export default function ProyekPage() {
             {() => (
             <div className="divide-y divide-border ">
               {assignments.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">Belum ada penugasan.</p>
+                <EmptyState title="Belum ada penugasan." />
               ) : (
                 pagedAssignments.rows.map((a) => (
                   <div key={a.id} className="flex items-center justify-between gap-3 py-3">
