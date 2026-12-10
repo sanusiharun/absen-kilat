@@ -4,22 +4,16 @@ import { Button } from "@/components/ui/button";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
 
 import { useState } from "react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { AttendanceTrendChart } from "@/components/attendance-charts";
 import { api } from "@/lib/api";
 import { EXPORT_FORMATS, downloadReport, type ExportFormat } from "@/lib/download-report";
 import { Section, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
-import { Card, CardHeader, Empty, ErrorBanner, LegendRow, Pill } from "@/components/ui";
+import { Card, CardHeader, Empty, ErrorBanner, Pill } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
-import { DateInput, Input } from "@/components/fields";
+import { DatePicker } from "@/components/fields";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Input } from "@/components/ui/input";
 import { formatDate, formatDuration } from "@/lib/format";
 import { rangeDays, rangeError, reportQuery, type ReportRange } from "@/lib/report-range";
 
@@ -39,10 +33,6 @@ type UserReport = {
   total_hours: number;
   last_check_in?: string;
 };
-
-const BLUE = "#3b82f6";
-const ORANGE = "#f59e0b";
-const PINK = "#ec4899";
 
 const primaryBtnCls =
   "rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/30 disabled:cursor-not-allowed disabled:opacity-60";
@@ -160,11 +150,11 @@ export default function LaporanPage() {
               <label htmlFor={`r-${key}`} className="mb-1 block text-xs font-semibold text-muted-foreground ">
                 {key === "from" ? "Tanggal mulai" : "Tanggal akhir"}
               </label>
-              <DateInput
+              <DatePicker
                 id={`r-${key}`}
                 value={draft[key]}
-                onChange={(e) => {
-                  setDraft({ ...draft, [key]: e.target.value });
+                onValueChange={(v) => {
+                  setDraft({ ...draft, [key]: v });
                   setFormError("");
                 }}
                 className="sm:w-40"
@@ -174,23 +164,27 @@ export default function LaporanPage() {
           <Button type="submit" disabled={loading} className={primaryBtnCls}>
             Cari
           </Button>
-          <div className="flex gap-2">
+          <ToggleGroup
+            aria-label="Rentang cepat"
+            variant="outline"
+            size="sm"
+            spacing={2}
+            disabled={loading}
+            value={"days" in range ? [String(range.days)] : []}
+            onValueChange={(v) => {
+              // Menekan rentang yang sudah aktif tidak mengosongkan pilihan.
+              const n = Number(v[0]);
+              if (!n) return;
+              setFormError("");
+              applyQuery({ days: n });
+            }}
+          >
             {[7, 14, 30].map((n) => (
-              <Button variant="outline"
-                key={n}
-                type="button"
-                disabled={loading}
-                aria-pressed={"days" in range && range.days === n}
-                onClick={() => {
-                  setFormError("");
-                  applyQuery({ days: n });
-                }}
-                className="rounded-full border border-border px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-60 aria-pressed:border-primary/30 aria-pressed:text-primary   "
-              >
+              <ToggleGroupItem key={n} value={String(n)}>
                 {n} Hari
-              </Button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
           {formError && (
             <p role="alert" className="w-full text-sm font-medium text-destructive ">
               {formError}
@@ -207,39 +201,7 @@ export default function LaporanPage() {
         {({ trends }) => trends.length === 0 ? (
           <Empty height={240} />
         ) : (
-          <>
-            <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={trends} margin={{ top: 4, right: 8, left: -22, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#eef2f7" vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 10, fill: "#94a3b8" }}
-                  tickFormatter={(d: string) => d.slice(5)}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fontSize: 10, fill: "#94a3b8" }}
-                  allowDecimals={false}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}
-                />
-                <Line type="monotone" dataKey="present" name="Hadir" stroke={BLUE} strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="late" name="Terlambat" stroke={ORANGE} strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="absent" name="Tidak Hadir" stroke={PINK} strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-            <LegendRow
-              items={[
-                { label: "Hadir", color: BLUE },
-                { label: "Terlambat", color: ORANGE },
-                { label: "Tidak Hadir", color: PINK },
-              ]}
-            />
-          </>
+          <AttendanceTrendChart data={trends} className="h-[280px]" />
         )}
         </Section>
       </Card>

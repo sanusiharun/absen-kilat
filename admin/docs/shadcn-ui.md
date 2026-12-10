@@ -1,34 +1,109 @@
-# Admin shadcn/ui migration
+# Admin shadcn/ui standard (issue #207, follows #202)
 
-## Component ownership and use
+`components/ui/` holds the official shadcn/ui **Base UI** primitives for the
+existing `base-nova` style (`components.json`). Files there are added with
+`npx shadcn add <name>` and must stay identical to the registry
+(`npx shadcn add <name> --dry-run` reports "identical"). Do not restyle them
+per page; KruHub branding comes from the theme tokens in `app/globals.css`.
+`components/ui.tsx`, `components/fields.tsx` and
+`components/attendance-charts.tsx` are thin KruHub adapters that compose the
+official primitives; pages may also use the primitives directly.
 
-`components/ui/` contains the copied, app-owned shadcn primitives. Use these directly for new UI; `components/ui.tsx` and `components/fields.tsx` remain thin KruHub adapters to preserve existing field events, labels, date values, branding, and domain compositions.
+References: https://ui.shadcn.com/docs/components (Base UI pages) and the
+`base-nova` registry examples (`https://ui.shadcn.com/r/styles/base-nova/<name>-example.json`).
 
-- Shared shell: `Button`, `Sheet`, `Card`, `Avatar`, `Badge`, `Alert`, `Spinner`, and `Empty`.
-- Forms: `Input`, `NativeSelect` (through `Select`), `Checkbox`, `RadioGroup`, and `Textarea`.
-- Lists: `Table` and the existing pagination adapter.
-- Overlays: `Dialog` for forms/reasons and `AlertDialog` for destructive or confirmation actions. Keep a `DialogTitle`/`AlertDialogTitle`; add a description when helpful. Dialog triggers should use `useDialogReturnFocus` when they are opened by controlled state so focus returns to the initiating control.
+## Usage rules
 
-Keep domain-specific behavior in its current component: GPS capture, QR generation, charts/reports, permission matrix, attendance workflows, and roster scheduling are compositions, not generic primitives to replace.
+- **Button**: use `variant` (`default`, `outline`, `secondary`, `ghost`,
+  `destructive`, `link`) and `size` (`xs`, `sm`, `default`, `lg`, `icon*`).
+  Only layout classes (`w-full`, `flex-1`, margins) belong in `className`.
+  A link that looks like a button is `<Button nativeButton={false} render={<Link … />}>`.
+- **Select** (`fields.tsx`): `value: string`, `onValueChange(value)`,
+  `options`. `""` is the "none/all" option (Base UI `null` item).
+- **DatePicker** (`fields.tsx`): official Calendar + Popover composition,
+  value `YYYY-MM-DD` in local time (`lib/date-only.ts`, never via UTC),
+  Indonesian locale, month/year dropdowns, `min`/`max`, optional `clearable`.
+- **TimeInput** (`fields.tsx`): official "Calendar – With Time" InputGroup
+  composition for `HH:mm`.
+- **Tabs**: real panel switches use `Tabs`/`TabsList`/`TabsTrigger`/
+  `TabsContent` (default variant). Toggles that filter one view (report
+  presets) use `ToggleGroup`. Navigation links are never ARIA tabs.
+- **AlertDialog**: irreversible or bulk actions (delete, revoke, send
+  reminders). Cancel sends nothing; confirm sends one request and is disabled
+  while busy. **Dialog**: forms and reason-required rejections.
+- **Chart**: `ChartContainer` + `ChartConfig` with `--chart-*` colours,
+  `ChartTooltipContent`, `ChartLegendContent` (see `attendance-charts.tsx`).
+- **Sidebar**: `AdminShell` follows the official `sidebar-07` block
+  (`collapsible="icon"`, `SidebarRail`, `SidebarTrigger`, brand
+  `SidebarMenuButton size="lg"`, NavUser `DropdownMenu`). Menus come from
+  `GET /me/permissions`; do not hard-code them.
 
-## Route coverage
+## Component inventory
 
-The migration applies to all existing admin routes: `/`, `/absensi`, `/akun-admin`, `/approval`, `/cuti`, `/dashboard`, `/device`, `/laporan`, `/laporan/cuti`, `/laporan/lembur`, `/laporan/pegawai/[id]`, `/lembur`, `/login`, `/lokasi`, `/pengaturan`, `/pengguna`, `/proyek`, `/qr`, `/roster`, `/shift`, and `/tim`.
+Status: COMPLIANT (verified) · FIXED (verified) · MIGRATE (gap, planned) ·
+DOMAIN (justified composition) · NOT VERIFIED.
+Evidence: `docs/visual-evidence/issue-207/` (before/after, synthetic data)
+and the Playwright checks listed below.
 
-Shared controls, cards, navigation, lists, and status/loading/error/empty compositions are used where each route has those surfaces. Dialog flows are used in attendance, approval, leave, overtime, location, user, roster, shift, banner deletion, and attendance reminders. Business handlers, API paths, permission checks, feature flags, labels, and validation remain in their domain pages.
+| Family | Routes / call sites | Before | Official target | Status | Package |
+|---|---|---|---|---|---|
+| Sidebar | `AdminShell` (all routes) | Sidebar primitives, offcanvas only, mobile-only trigger, custom brand/footer divs | sidebar-07: icon collapse, rail, tooltips, NavUser dropdown | FIXED | FE-01 |
+| Tabs | cuti, lembur, proyek, tim (`?tab=`), approval (status + view) | Button rows with active classes, `aria-pressed` | Tabs default variant | FIXED | FE-02 |
+| Toggle Group | laporan 7/14/30-day presets | `aria-pressed` buttons | ToggleGroup "Date Range" | FIXED | FE-02 |
+| Select | absensi (filters, override), dashboard days, lokasi type, pengaturan (2), pengguna (status, role ×3, manager), proyek assignment (×3), roster (filter, form), shift location | NativeSelect / native `<option>` | Select + items | FIXED | FE-03 |
+| Native Select | `components/ui/native-select.tsx` | used by the old adapter | removed (unused) | FIXED | FE-03 |
+| Date Picker | absensi from/to + override date, laporan, laporan/cuti, laporan/lembur, laporan/pegawai, pengguna join date, proyek (×4), roster (×2), tim | native `type=date` / `datetime-local` | Calendar + Popover | FIXED | FE-05 |
+| Time input | pengaturan work start/end, shift start/end, absensi override time | Input `type=time` | InputGroup + Input `type=time` ("With Time") | FIXED | FE-05 |
+| Alert Dialog | banner delete, attendance reminder | AlertDialog | AlertDialog | COMPLIANT | FE-04 |
+| Alert Dialog | roster unassign, QR revoke | one-click DELETE | AlertDialog destructive | FIXED | FE-04 |
+| Alert Dialog | approve (absensi/cuti/lembur/checkpoint), activate/deactivate toggles | one-click, no confirmation | — | DOMAIN: unchanged behaviour; adding confirmation is a product decision | FE-04 |
+| Chart | dashboard trend line, status donut, location bars; laporan trend line | raw ResponsiveContainer, hex colours, custom LegendRow | ChartContainer/Config/Tooltip/Legend | FIXED | FE-06 |
+| Button | 69 call sites in 20 files | per-page bg/rounded/padding overrides | official variants/sizes | MIGRATE | FE-07 |
+| Dialog | absensi override, approval/cuti/lembur reject, lokasi form + QR, pengguna add/edit, roster assign, shift form, menu access | custom header + close button, custom padding/footer | DialogHeader/Footer, default close, scroll body | MIGRATE | FE-08 |
+| Field / Label | ~53 raw `<label>` (pengguna, shift, pengaturan, lokasi, absensi, roster, qr, akun-admin, laporan) | `<label className=…>` + ad hoc spacing/errors | Field, FieldLabel, FieldError, FieldGroup | MIGRATE | FE-09 |
+| Card | dashboard stat/chart cards, shift, lokasi, device, qr; `Card` adapter without CardContent | `div.rounded-2xl.bg-card` | Card + CardHeader/Content | MIGRATE | FE-10 |
+| Progress | device usage bars | div bars | Progress | MIGRATE | FE-10 |
+| Alert | approval success div; dialog error divs | custom tinted divs | Alert | MIGRATE | FE-08/FE-11 |
+| Empty | approval, cuti, lembur, tim, roster empty states | custom icon + text | Empty | MIGRATE | FE-11 |
+| Badge | `Pill` (30 call sites) | Badge secondary + colour classes for status semantics | Badge | NOT VERIFIED (status colours may stay DOMAIN) | FE-11 |
+| Table | all list pages | official Table | Table | COMPLIANT (spot-checked) | — |
+| Pagination | `components/pagination.tsx` | official Pagination + Button/Input | Pagination | COMPLIANT (spot-checked) | — |
+| Avatar | `ui.tsx` adapter | official Avatar + name-hash colour fallback | Avatar | DOMAIN (fallback colour) | — |
+| Checkbox / Radio Group | pengaturan, roster, shift, lokasi, pengguna, menu access | official primitives | — | NOT VERIFIED | FE-09 |
+| Skeleton | `Spinner` adapter | official Skeleton | Skeleton | COMPLIANT | — |
+| Input / Textarea | all forms | official primitives, some with class overrides | Input / Textarea | NOT VERIFIED (overrides audited with FE-08/09) | FE-09 |
 
-## Native picker exceptions
+Domain compositions kept on purpose: GPS capture, QR generation, permission
+matrix (`menu-access.tsx`), attendance photo/map details, the employee status
+grid. `hooks/use-mobile.ts` differs from the registry copy (uses
+`useSyncExternalStore` to satisfy the React hooks lint rules); behaviour is
+the same 768 px breakpoint.
 
-Use the shared shadcn `Input` or adapter while retaining browser-native picker behavior for `date` (`pengguna`, `proyek`, `roster`, `tim`), `time` (`pengaturan`, `shift`), `datetime-local` (`absensi`), and `file` (`qr`). These controls rely on platform date/time selection and browser-managed file picking; keeping the existing input values avoids changing locale, timezone, min/max, or upload contracts. Simple dropdowns use shadcn `NativeSelect` via the shared `Select` adapter to preserve native `ChangeEvent<HTMLSelectElement>` handlers; no custom searchable combobox was added where the lists do not need one.
+## Verification (FE-01 to FE-06)
 
-## Verification record
+Production build (`next build && next start`) with every `/api/v1/*` call
+answered by deterministic synthetic fixtures in Playwright (no backend, no
+real data), timezone Asia/Jakarta, locale id-ID, clock fixed at
+2026-12-10 09:00 WIB.
 
-- `npm run lint` — pass.
-- `npx tsc --noEmit` — pass.
-- `API_ORIGIN=http://127.0.0.1:8090 npm run build` — pass; 23 prerendered pages and the dynamic employee-report route.
-- `git diff --check` — pass.
-- Synthetic browser checks at 390 CSS px: tested open/close, title/focus, Escape and trigger-focus restoration on shift, approval, leave, overtime, and attendance reminder dialogs; attendance reminder cancel also restored focus. The tested routes had no horizontal overflow. These checks do not establish live backend/API integration or role behavior.
-- Representative account-page screenshots use synthetic data in `docs/visual-evidence/issue-202/` (1440/768/390, light/dark; login before/after). They are visual samples, not a full per-route acceptance run.
-- Route JavaScript was compared against `origin/main` at `42b9a6ee721c4d56c18d96594df08588b5cbb10d`, using unique JS files referenced by each route's production HTML and gzip level 9. Approximate gzip totals: `/akun-admin` 190,875 → 240,218 bytes (+49,343); `/dashboard` 319,090 → 368,535 (+49,445); `/absensi` 194,145 → 246,068 (+51,923); `/shift` 194,396 → 248,345 (+53,949); `/proyek` 192,634 → 242,923 (+50,289). This includes the shared Base UI/shadcn component code and is not the browser's Brotli-transferred size; CI and Preview measurements remain pending.
+- Interaction checks, 1440 and 390 px (26/26 pass, three consecutive
+  runs): Select mouse/keyboard selection and "Semua" reset reflected in the
+  request query; DatePicker pick, min constraint, clear, Escape focus
+  return, month/year dropdown to leap day 2028-02-29 written to URL and
+  request; Tabs URL state, keyboard activation, single tab panel; dashboard
+  days Select number contract; ToggleGroup preset; nested approval tabs.
+- Interaction checks, 1440/768/390 px (35/35 pass): three ChartContainers;
+  trend tooltip for 2026-12-10 equals fixture (Hadir 10, Terlambat 0, Tidak
+  Hadir 0); donut total 12; location bars sorted desc with "Kantor Pusat 42";
+  sidebar collapse/expand (button and Ctrl+B), active nested route, all menu
+  hrefs present; mobile sheet navigation closes the sheet; NavUser menu;
+  roster unassign and QR revoke cancel sends no DELETE, confirm sends
+  exactly one (double-click included); reminder posts once.
+- Screenshots: 19 routes × 1440/768/390 × light/dark before and after with
+  no horizontal overflow and no console errors; a representative subset and
+  the interactive states are committed under `docs/visual-evidence/issue-207/`.
+- `npm run lint -- --max-warnings=0`, `npx tsc --noEmit`, `npm run build`,
+  `node --test lib/*.test.mjs` (17 pass, including `date-only` boundaries).
 
-No backend, employee PWA, production deployment, or merge is included in this change.
+Not covered: real backend data and role combinations other than a
+super-admin menu set; screen-reader output beyond accessible names/roles.

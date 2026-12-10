@@ -1,5 +1,7 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -167,31 +169,20 @@ export default function CutiPage() {
         </Button>
       }
     >
-      {/* Tabs */}
-      <div className="mb-5 flex flex-wrap gap-2">
-        {TABS.map((t) => {
-          const active = t.key === tab;
-          return (
-            <Button
-              key={t.key}
-              type="button"
-              onClick={() => setTab(t.key)}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                active
-                  ? "bg-primary text-white shadow-sm"
-                  : "bg-card text-muted-foreground ring-1 ring-border hover:bg-muted    "
-              }`}
-            >
-              {t.label}
-              {t.key === "pending" && pendingCount ? (
-                <span className="ml-2 rounded-full bg-warning px-1.5 py-0.5 text-[11px] font-bold text-warning-foreground">
-                  {pendingCount}
-                </span>
-              ) : null}
-            </Button>
-          );
-        })}
-      </div>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="gap-5">
+        <div className="max-w-full overflow-x-auto">
+          <TabsList>
+            {TABS.map((t) => (
+              <TabsTrigger key={t.key} value={t.key} className="px-3">
+                {t.label}
+                {t.key === "pending" && pendingCount ? (
+                  <Badge className="bg-warning text-warning-foreground">{pendingCount}</Badge>
+                ) : null}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        <TabsContent value={tab}>
 
       {error ? <ErrorBanner message={error} /> : null}
 
@@ -300,6 +291,8 @@ export default function CutiPage() {
           </Card>
         </div>
       )}
+        </TabsContent>
+      </Tabs>
 
       {/* Modal tolak */}
       {rejectId ? (

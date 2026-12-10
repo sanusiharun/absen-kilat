@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
-import { DateInput } from "@/components/fields";
+import { DatePicker } from "@/components/fields";
 import { Pagination, usePaged } from "@/components/pagination";
 import { Section, useSection } from "@/components/section";
 import { Card, CardHeader, ErrorBanner } from "@/components/ui";
@@ -152,11 +152,11 @@ export default function RangeReport({
               <Label htmlFor={`r-${key}`} className="mb-1 block text-xs font-semibold text-muted-foreground">
                 {key === "from" ? "Tanggal mulai" : "Tanggal akhir"}
               </Label>
-              <DateInput
+              <DatePicker
                 id={`r-${key}`}
                 value={draft[key]}
-                onChange={(e) => {
-                  setDraft({ ...draft, [key]: e.target.value });
+                onValueChange={(v) => {
+                  setDraft({ ...draft, [key]: v });
                   setFormError("");
                 }}
                 className="sm:w-40"

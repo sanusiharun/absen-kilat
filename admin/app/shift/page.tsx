@@ -24,7 +24,7 @@ import { Icon } from "@/components/icons";
 import { Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
-import { Select } from "@/components/fields";
+import { Select, TimeInput } from "@/components/fields";
 
 type Shift = {
   id: string;
@@ -557,13 +557,12 @@ export default function ShiftPage() {
                   >
                     Jam Mulai
                   </label>
-                  <ShadcnInput
-                    id="s-start"
-                    required
-                    type="time"
-                    value={form.start_time}
-                    onChange={(e) => setForm({ ...form, start_time: e.target.value })}
-                  />
+                  <TimeInput
+                  id="s-start"
+                  required
+                  value={form.start_time}
+                  onValueChange={(v) => setForm({ ...form, start_time: v })}
+                />
                   {fieldErrors.start_time && (
                     <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.start_time}</p>
                   )}
@@ -572,13 +571,12 @@ export default function ShiftPage() {
                   <label htmlFor="s-end" className="mb-1.5 block text-sm font-medium text-foreground ">
                     Jam Selesai
                   </label>
-                  <ShadcnInput
-                    id="s-end"
-                    required
-                    type="time"
-                    value={form.end_time}
-                    onChange={(e) => setForm({ ...form, end_time: e.target.value })}
-                  />
+                  <TimeInput
+                  id="s-end"
+                  required
+                  value={form.end_time}
+                  onValueChange={(v) => setForm({ ...form, end_time: v })}
+                />
                   {fieldErrors.end_time && (
                     <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.end_time}</p>
                   )}
@@ -641,7 +639,7 @@ export default function ShiftPage() {
                 <Select
                   id="s-loc"
                   value={form.location_id}
-                  onChange={(e) => setForm({ ...form, location_id: e.target.value })}
+                  onValueChange={(v) => setForm({ ...form, location_id: v })}
                   options={locationOptions}
                 />
                 {fieldErrors.location_id ? (
