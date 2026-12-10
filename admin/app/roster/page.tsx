@@ -1,6 +1,16 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
@@ -61,6 +71,7 @@ export default function RosterPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const dialogFocus = useDialogReturnFocus();
+  const [pendingUnassign, setPendingUnassign] = useState<RosterEntry | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -246,6 +257,7 @@ export default function RosterPage() {
       }
     } finally {
       setBusyId(null);
+      setPendingUnassign(null);
     }
   }
 
@@ -323,7 +335,10 @@ export default function RosterPage() {
                             <Button variant="outline"
                               type="button"
                               disabled={busyId === r.id}
-                              onClick={() => unassign(r)}
+                              onClick={(event) => {
+                                dialogFocus.rememberTrigger(event);
+                                setPendingUnassign(r);
+                              }}
                               className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50   "
                             >
                               {busyId === r.id ? "Memproses..." : "Hapus"}
@@ -466,6 +481,33 @@ export default function RosterPage() {
           </DialogContent>
         </Dialog>
       )}
+      <AlertDialog
+        open={pendingUnassign !== null}
+        onOpenChange={(open) => {
+          if (!open && !busyId) setPendingUnassign(null);
+        }}
+      >
+        <AlertDialogContent finalFocus={dialogFocus.finalFocus}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus penugasan shift?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingUnassign
+                ? `Penugasan ${pendingUnassign.user_name} pada ${pendingUnassign.shift_code} (${pendingUnassign.start_date} s.d. ${pendingUnassign.end_date}) akan dihapus. Tindakan ini tidak dapat dibatalkan.`
+                : "Tindakan ini tidak dapat dibatalkan."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busyId !== null}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={busyId !== null}
+              onClick={() => pendingUnassign && void unassign(pendingUnassign)}
+            >
+              {busyId ? "Menghapus..." : "Hapus"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AdminShell>
   );
 }

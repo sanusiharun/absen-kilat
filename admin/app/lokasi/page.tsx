@@ -1,6 +1,16 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input as ShadcnInput } from "@/components/ui/input";
@@ -71,6 +81,7 @@ export default function LokasiPage() {
   // Modal state: null = tertutup, "add" = tambah, selain itu id lokasi yang diedit
   const [modal, setModal] = useState<string | null>(null);
   const dialogFocus = useDialogReturnFocus();
+  const [pendingRevoke, setPendingRevoke] = useState<QrToken | null>(null);
   const [form, setForm] = useState<LocForm>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -238,6 +249,7 @@ export default function LokasiPage() {
       );
     } finally {
       setQrBusy(null);
+      setPendingRevoke(null);
     }
   }
 
@@ -482,7 +494,10 @@ export default function LokasiPage() {
                           <Button variant="outline"
                             type="button"
                             disabled={qrBusy === t.id}
-                            onClick={() => revokeQr(t)}
+                            onClick={(event) => {
+                              dialogFocus.rememberTrigger(event);
+                              setPendingRevoke(t);
+                            }}
                             className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50   "
                           >
                             {qrBusy === t.id ? "Memproses..." : "Revoke"}
@@ -695,6 +710,33 @@ export default function LokasiPage() {
           </DialogContent>
         </Dialog>
       )}
+      <AlertDialog
+        open={pendingRevoke !== null}
+        onOpenChange={(open) => {
+          if (!open && !qrBusy) setPendingRevoke(null);
+        }}
+      >
+        <AlertDialogContent finalFocus={dialogFocus.finalFocus}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cabut token QR?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingRevoke
+                ? `Token QR untuk ${pendingRevoke.location_name || "lokasi ini"} akan dicabut dan tidak bisa dipakai untuk absen lagi.`
+                : "Token QR akan dicabut."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={qrBusy !== null}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={qrBusy !== null}
+              onClick={() => pendingRevoke && void revokeQr(pendingRevoke)}
+            >
+              {qrBusy ? "Mencabut..." : "Cabut token"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AdminShell>
   );
 }
