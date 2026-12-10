@@ -283,6 +283,7 @@ export default function RosterPage() {
               <div className="flex flex-wrap items-center gap-3">
                 {canView && (
                   <Select
+                    aria-label="Filter shift"
                     value={selectedShift}
                     onValueChange={(v) => setFilterShift(v)}
                     options={shiftOptions}
