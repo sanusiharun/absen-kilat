@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DatePicker } from "@/components/fields";
 import { Label } from "@/components/ui/label";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
@@ -137,23 +137,19 @@ function TeamView() {
       </div>
 
       <Card>
-        <div className="flex flex-wrap gap-1 border-b border-border px-6 pt-4 ">
-          {TABS.map((t) => (
-            <Button variant="outline"
-              key={t.key}
-              type="button"
-              aria-pressed={tab.key === t.key}
-              onClick={() => setParam("tab", t.key === "all" ? "" : t.key)}
-              className={`rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
-                tab.key === t.key
-                  ? "border-primary/30 text-primary  "
-                  : "border-transparent text-muted-foreground hover:text-foreground  "
-              }`}
-            >
-              {t.label}
-            </Button>
-          ))}
-        </div>
+        <Tabs value={tab.key} onValueChange={(v) => setParam("tab", v === "all" ? "" : String(v))}>
+          <div className="flex flex-wrap items-center gap-3 border-b border-border px-6 py-3">
+            <div className="max-w-full overflow-x-auto">
+              <TabsList>
+                {TABS.map((t) => (
+                  <TabsTrigger key={t.key} value={t.key} className="px-3">
+                    {t.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+          </div>
+          <TabsContent value={tab.key}>
 
         <div className="overflow-x-auto">
           {loading ? (
@@ -247,6 +243,8 @@ function TeamView() {
             </ShadcnTable>
           )}
         </div>
+          </TabsContent>
+        </Tabs>
         {!loading && !error && <Pagination {...paged.pager} />}
       </Card>
     </>

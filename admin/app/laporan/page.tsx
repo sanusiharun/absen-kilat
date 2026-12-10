@@ -21,6 +21,7 @@ import { Card, CardHeader, Empty, ErrorBanner, LegendRow, Pill } from "@/compone
 import { Pagination, usePaged } from "@/components/pagination";
 import { DatePicker } from "@/components/fields";
 import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatDate, formatDuration } from "@/lib/format";
 import { rangeDays, rangeError, reportQuery, type ReportRange } from "@/lib/report-range";
 
@@ -175,23 +176,27 @@ export default function LaporanPage() {
           <Button type="submit" disabled={loading} className={primaryBtnCls}>
             Cari
           </Button>
-          <div className="flex gap-2">
+          <ToggleGroup
+            aria-label="Rentang cepat"
+            variant="outline"
+            size="sm"
+            spacing={2}
+            disabled={loading}
+            value={"days" in range ? [String(range.days)] : []}
+            onValueChange={(v) => {
+              // Menekan rentang yang sudah aktif tidak mengosongkan pilihan.
+              const n = Number(v[0]);
+              if (!n) return;
+              setFormError("");
+              applyQuery({ days: n });
+            }}
+          >
             {[7, 14, 30].map((n) => (
-              <Button variant="outline"
-                key={n}
-                type="button"
-                disabled={loading}
-                aria-pressed={"days" in range && range.days === n}
-                onClick={() => {
-                  setFormError("");
-                  applyQuery({ days: n });
-                }}
-                className="rounded-full border border-border px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-60 aria-pressed:border-primary/30 aria-pressed:text-primary   "
-              >
+              <ToggleGroupItem key={n} value={String(n)}>
                 {n} Hari
-              </Button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
           {formError && (
             <p role="alert" className="w-full text-sm font-medium text-destructive ">
               {formError}

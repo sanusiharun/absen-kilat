@@ -1,5 +1,6 @@
 "use client";
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input as ShadcnInput } from "@/components/ui/input";
 import { DatePicker, Select } from "@/components/fields";
@@ -178,23 +179,18 @@ export default function ProyekPage() {
     <AdminShell title="Proyek & Mitra" subtitle="Nomor proyek / kapal, kru partner, dan riwayat penugasan">
       <ErrorBanner message={error} />
 
-      <div className="mb-5 flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <Button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-              tab === t.key
-                ? "bg-primary text-white"
-                : "bg-muted text-muted-foreground hover:bg-secondary  "
-            }`}
-          >
-            {t.label}
-          </Button>
-        ))}
-      </div>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="gap-5">
+        <div className="max-w-full overflow-x-auto">
+          <TabsList>
+            {TABS.map((t) => (
+              <TabsTrigger key={t.key} value={t.key} className="px-3">
+                {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
-      {tab === "projects" ? (
+        <TabsContent value="projects">
         <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
           <Card>
             <CardHeader title="Proyek baru" subtitle="Nomor proyek/SPK unik" />
@@ -247,7 +243,8 @@ export default function ProyekPage() {
             <Pagination {...pagedProjects.pager} />
           </Card>
         </div>
-      ) : tab === "partners" ? (
+        </TabsContent>
+        <TabsContent value="partners">
         <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
           <Card>
             <CardHeader title="Mitra baru" subtitle="Vendor kru lepas" />
@@ -289,7 +286,8 @@ export default function ProyekPage() {
             <Pagination {...pagedPartners.pager} />
           </Card>
         </div>
-      ) : (
+        </TabsContent>
+        <TabsContent value="assignments">
         <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
           <Card>
             <CardHeader title="Penugasan baru" subtitle="Internal atau kru mitra" />
@@ -371,7 +369,8 @@ export default function ProyekPage() {
             <Pagination {...pagedAssignments.pager} />
           </Card>
         </div>
-      )}
+        </TabsContent>
+      </Tabs>
     </AdminShell>
   );
 }

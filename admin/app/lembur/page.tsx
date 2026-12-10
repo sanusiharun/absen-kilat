@@ -1,5 +1,6 @@
 "use client";
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -147,21 +148,17 @@ export default function LemburPage() {
     <AdminShell title="Lembur" subtitle="Klaim lembur kru & karyawan, disetujui supervisor/HR">
       <ErrorBanner message={error} />
 
-      <div className="mb-5 flex flex-wrap gap-2">
-        {TABS.map((t) => (
-          <Button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-              tab === t.key
-                ? "bg-primary text-white"
-                : "bg-muted text-muted-foreground hover:bg-secondary   "
-            }`}
-          >
-            {t.label}
-          </Button>
-        ))}
-      </div>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="gap-5">
+        <div className="max-w-full overflow-x-auto">
+          <TabsList>
+            {TABS.map((t) => (
+              <TabsTrigger key={t.key} value={t.key} className="px-3">
+                {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        <TabsContent value={tab}>
 
       <Card>
         {loading ? (
@@ -224,6 +221,8 @@ export default function LemburPage() {
         )}
         {!loading && <Pagination {...paged.pager} />}
       </Card>
+        </TabsContent>
+      </Tabs>
 
       <Dialog
         open={rejectingId !== null}

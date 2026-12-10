@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
@@ -184,28 +185,15 @@ export default function ApprovalPage() {
 
   return (
     <AdminShell title="Approval" subtitle="Tinjau dan setujui absensi yang menunggu persetujuan">
-      <div className="mb-4 flex gap-2">
-        {(["absensi", "checkpoint"] as const).map((v) => (
-          <Button variant="outline"
-            key={v}
-            type="button"
-            aria-pressed={view === v}
-            onClick={() => setView(v)}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-              view === v
-                ? "bg-primary text-white"
-                : "border border-border text-muted-foreground hover:bg-muted   "
-            }`}
-          >
-            {v === "absensi" ? "Absensi" : "Checkpoint"}
-          </Button>
-        ))}
-      </div>
-
-      {view === "checkpoint" ? (
-        <CheckpointQueue />
-      ) : (
-        <>
+      <Tabs value={view} onValueChange={(v) => setView(v as typeof view)} className="gap-4">
+        <TabsList>
+          <TabsTrigger value="absensi" className="px-3">Absensi</TabsTrigger>
+          <TabsTrigger value="checkpoint" className="px-3">Checkpoint</TabsTrigger>
+        </TabsList>
+        <TabsContent value="checkpoint">
+          <CheckpointQueue />
+        </TabsContent>
+        <TabsContent value="absensi">
         <ErrorBanner message={error} />
         {success && (
           <div className="mb-6 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm font-medium text-success   ">
@@ -215,28 +203,20 @@ export default function ApprovalPage() {
 
         <Card>
           {/* Filter tab */}
-          <div className="flex flex-wrap items-center gap-1 border-b border-border px-6 pt-4 ">
-            {TABS.map((t) => {
-              const active = tab === t.key;
-              return (
-                <Button variant="outline"
-                  key={t.key}
-                  type="button"
-                  onClick={() => setQuery({ tab: t.key, page: 0 })}
-                  className={`rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
-                    active
-                      ? "border-primary/30 text-primary  "
-                      : "border-transparent text-muted-foreground hover:text-foreground  "
-                  }`}
-                >
-                  {t.label}
-                </Button>
-              );
-            })}
-            <span className="ml-auto hidden pb-1 text-xs text-muted-foreground  sm:block">
-              {total} catatan
-            </span>
-          </div>
+          <Tabs value={tab} onValueChange={(v) => setQuery({ tab: v as StatusTab, page: 0 })}>
+            <div className="flex flex-wrap items-center gap-3 border-b border-border px-6 py-3">
+              <div className="max-w-full overflow-x-auto">
+                <TabsList>
+                  {TABS.map((t) => (
+                    <TabsTrigger key={t.key} value={t.key} className="px-3">
+                      {t.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </div>
+              <span className="ml-auto hidden text-xs text-muted-foreground sm:block">{total} catatan</span>
+            </div>
+            <TabsContent value={tab}>
 
           <div className="overflow-x-auto">
             {loading ? (
@@ -346,10 +326,12 @@ export default function ApprovalPage() {
               </ShadcnTable>
             )}
           </div>
+            </TabsContent>
+          </Tabs>
           <Pagination page={page} total={total} disabled={loading} onChange={(p) => setQuery({ tab, page: p })} />
         </Card>
-        </>
-      )}
+        </TabsContent>
+      </Tabs>
 
       {/* Modal Tolak (alasan wajib) */}
       {rejectRow && (
