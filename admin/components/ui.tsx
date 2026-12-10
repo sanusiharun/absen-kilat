@@ -162,7 +162,7 @@ export function StatCard({
 
 export function Pill({ className = "", children }: { className?: string; children: ReactNode }) {
   return (
-    <Badge variant="secondary" className={cn("h-auto rounded-full px-2.5 py-0.5", className)}>
+    <Badge variant="secondary" className={className}>
       {children}
     </Badge>
   );

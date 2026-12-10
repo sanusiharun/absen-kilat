@@ -19,7 +19,7 @@ import { api } from "@/lib/api";
 import { Section, SectionError, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Icon, type IconName } from "@/components/icons";
-import { Avatar, Empty, StatCard as KruStatCard, Card, CardHeader } from "@/components/ui";
+import { Avatar, Empty, StatCard as KruStatCard, Card, CardHeader , Pill } from "@/components/ui";
 import { Select } from "@/components/fields";
 
 type Stats = {
@@ -275,25 +275,13 @@ export default function DashboardPage() {
                   </ShadcnTableCell>
                   <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{u.email}</ShadcnTableCell>
                   <ShadcnTableCell className="px-6 py-3">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        u.role === "admin"
-                          ? "bg-accent text-primary  "
-                          : "bg-muted text-muted-foreground  "
-                      }`}
-                    >
-                      {u.role === "admin" ? "Admin" : "Karyawan"}
-                    </span>
+                    <Badge variant={u.role === "admin" ? "default" : "secondary"}>{u.role === "admin" ? "Admin" : "Karyawan"}</Badge>
                   </ShadcnTableCell>
                   <ShadcnTableCell className="px-6 py-3">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        u.is_active ? "bg-success/10 text-success  " : "bg-destructive/10 text-destructive  "
-                      }`}
-                    >
+                    <Pill className={u.is_active ? "bg-success/10 text-success  " : "bg-destructive/10 text-destructive  "}>
                       <span className={`h-1.5 w-1.5 rounded-full ${u.is_active ? "bg-success" : "bg-destructive"}`} />
                       {u.is_active ? "Aktif" : "Nonaktif"}
-                    </span>
+                    </Pill>
                   </ShadcnTableCell>
                 </ShadcnTableRow>
               ))}

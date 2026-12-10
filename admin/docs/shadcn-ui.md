@@ -69,13 +69,13 @@ and the Playwright checks listed below.
 | Alert | `ErrorBanner`/`SuccessBanner` (all pages), approval success div | Alert with colour/padding overrides; raw div | Alert default/destructive + icon + AlertAction | FIXED | FE-10 |
 | Empty | approval, checkpoint queue, cuti, lembur, tim, proyek (×3), lokasi QR | custom icon tile + paragraphs | Empty (EmptyMedia icon, EmptyTitle, EmptyDescription) via `EmptyState` | FIXED | FE-11 |
 | Empty (table rows) | absensi, pengguna, lokasi, shift, roster, device, laporan, dashboard, range reports | `TableCell colSpan` + centred text | data-table "No results" row | COMPLIANT (official data-table pattern) | — |
-| Badge | `Pill` (30 call sites) | Badge secondary + colour classes for status semantics | Badge | NOT VERIFIED (status colours may stay DOMAIN) | FE-11 |
+| Badge | `Pill` adapter (status tones), dashboard role/status, menu-access override tag | Badge + shape overrides; raw `rounded-full` spans | Badge (official size/shape); `default`/`secondary`/`destructive` variants; status tones via colour tokens | FIXED (shape) / DOMAIN (status colour tones: success/warning/info have no official variant) | FE-12 |
 | Table | all list pages | official Table | Table | COMPLIANT (spot-checked) | — |
 | Pagination | `components/pagination.tsx` | official Pagination + Button/Input | Pagination | COMPLIANT (spot-checked) | — |
 | Avatar | `ui.tsx` adapter | official Avatar + name-hash colour fallback | Avatar | DOMAIN (fallback colour) | — |
 | Checkbox / Radio Group | pengaturan absen mode, roster, shift, lokasi, pengguna | official primitives in custom `<label>` cards | Field horizontal; Radio Group "Choice Card" (FieldLabel > Field > FieldContent/FieldTitle/FieldDescription) | FIXED | FE-09 |
 | Skeleton | `Spinner` adapter | official Skeleton | Skeleton | COMPLIANT | — |
-| Input / Textarea | all forms | official primitives, some with class overrides | Input / Textarea | NOT VERIFIED (overrides audited with FE-08/09) | FE-09 |
+| Input / Textarea | all forms | official primitives; qr photo `type=file` had full restyle | Input / Textarea (remaining classes are layout only: `pl-9` with search icon, `resize-none`, `font-mono`) | FIXED | FE-12 |
 
 Domain compositions kept on purpose: GPS capture, QR generation, permission
 matrix (`menu-access.tsx`), attendance photo/map details, the employee status
@@ -153,3 +153,9 @@ each page renders `[data-slot=empty]` with the expected title (approval,
 cuti, lembur, tim, proyek, lokasi QR with icon media, checkpoint tab).
 Regression on the same build: 26/26, 35/35, FE-08 24/24, FE-09 10/10,
 FE-10 10/10. Images: `fe11-*.webp`.
+
+## Verification (FE-12)
+
+Production build: all suites re-run green (26/26, 35/35, FE-08 24/24,
+FE-09 10/10, FE-10 10/10, FE-11 16/16); 19-route × 3-width × 2-theme
+matrix (114 shots) has no overflow and no console errors.
