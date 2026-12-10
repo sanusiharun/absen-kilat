@@ -31,8 +31,20 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarProvider,
+  SidebarRail,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ChevronRightIcon, ChevronsUpDownIcon, LogOutIcon, UserIcon } from "lucide-react";
 
 export type Me = {
   id: string;
@@ -187,7 +199,7 @@ export default function AdminShell({
 
   const navLink = (item: NavItem) => (
     <SidebarMenuItem key={`${item.key}:${item.href}`}>
-      <SidebarMenuButton isActive={isCurrent(item)} render={<Link href={item.href} />}>
+      <SidebarMenuButton isActive={isCurrent(item)} tooltip={item.label} render={<Link href={item.href} />}>
         <Icon name={item.icon} className="size-[18px]" />
         <span>{item.label}</span>
       </SidebarMenuButton>
@@ -198,10 +210,10 @@ export default function AdminShell({
     const active = children.some(isCurrent);
     return (
       <Collapsible key={label} defaultOpen={active} className="group/collapsible" render={<SidebarMenuItem />}>
-        <CollapsibleTrigger render={<SidebarMenuButton isActive={active} />}>
+        <CollapsibleTrigger render={<SidebarMenuButton isActive={active} tooltip={label} />}>
           <Icon name={label === "Absensi" ? "calendar-check" : label === "Laporan" ? "chart-bar" : "clock"} className="size-[18px]" />
-          <span className="flex-1">{label}</span>
-          <Icon name="chevron-down" className="size-4 transition-transform group-data-[open]/collapsible:rotate-180" />
+          <span>{label}</span>
+          <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <SidebarMenuSub>
@@ -244,20 +256,31 @@ export default function AdminShell({
 
   return (
     <SidebarProvider>
-      <Sidebar collapsible="offcanvas" className="border-sidebar-border">
-        <SidebarHeader className="px-4 py-5">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center overflow-hidden rounded-xl text-base font-bold text-white shadow-sm" style={{ backgroundColor: branding.theme_color }}>
-              {branding.logo_url ? <Image src={mediaURL(branding.logo_url)} alt="" width={40} height={40} unoptimized className="size-full object-contain" /> : branding.name.slice(0, 1).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-bold leading-tight text-sidebar-foreground">{branding.name}</div>
-              <div className="text-xs text-muted-foreground">Admin Dashboard</div>
-            </div>
-          </div>
+      <Sidebar collapsible="icon">
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" tooltip={branding.name} render={<Link href="/dashboard" />}>
+                <div
+                  className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg text-sm font-bold text-white"
+                  style={{ backgroundColor: branding.theme_color }}
+                >
+                  {branding.logo_url ? (
+                    <Image src={mediaURL(branding.logo_url)} alt="" width={32} height={32} unoptimized className="size-full object-contain" />
+                  ) : (
+                    branding.name.slice(0, 1).toUpperCase()
+                  )}
+                </div>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-semibold">{branding.name}</span>
+                  <span className="truncate text-xs text-muted-foreground">Admin Dashboard</span>
+                </div>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
         </SidebarHeader>
 
-        <SidebarContent className="px-2">
+        <SidebarContent>
           <SidebarGroup>
             <SidebarGroupLabel>Menu Utama</SidebarGroupLabel>
             <SidebarGroupContent>
@@ -278,28 +301,17 @@ export default function AdminShell({
           )}
         </SidebarContent>
 
-        {/* Akun (tautan ke profil login) + logout */}
-        <SidebarFooter className="border-t border-sidebar-border p-4">
-          <div className="flex items-center gap-3 rounded-xl bg-muted p-3 transition-colors hover:bg-secondary">
-            <Link href="/akun-admin" className="flex min-w-0 flex-1 items-center gap-3">
-              <Avatar name={me?.name || "Admin"} src={me?.avatar_url} size="size-10 text-sm" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-foreground">{me?.name || "Admin"}</div>
-                <div className="truncate text-xs text-muted-foreground">{me?.email || ""}</div>
-              </div>
-            </Link>
-            <Button type="button" onClick={logout} title="Keluar" aria-label="Keluar" variant="ghost" size="icon-sm" className="text-muted-foreground">
-              <Icon name="logout" className="size-4" />
-            </Button>
-          </div>
+        <SidebarFooter>
+          <NavUser me={me} onLogout={logout} />
         </SidebarFooter>
+        <SidebarRail />
       </Sidebar>
 
       <SidebarInset className="min-w-0 bg-background">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-4 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <SidebarTrigger className="-ml-1 md:hidden" aria-label="Buka menu" />
-            <Separator orientation="vertical" className="h-6 md:hidden" />
+            <SidebarTrigger className="-ml-1" aria-label="Buka/tutup menu" />
+            <Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-auto" />
             <div className="min-w-0">
               <h1 className="text-xl font-bold text-foreground">{title}</h1>
               {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
@@ -360,5 +372,53 @@ export default function AdminShell({
         </main>
       </SidebarInset>
     </SidebarProvider>
+  );
+}
+
+// Menu akun di footer sidebar: komposisi resmi "NavUser" (sidebar-07).
+function NavUser({ me, onLogout }: { me: Me | null; onLogout: () => void }) {
+  const { isMobile } = useSidebar();
+  const name = me?.name || "Admin";
+  const identity = (
+    <>
+      <Avatar name={name} src={me?.avatar_url} size="size-8 text-xs" />
+      <div className="grid flex-1 text-left text-sm leading-tight">
+        <span className="truncate font-medium">{name}</span>
+        <span className="truncate text-xs text-muted-foreground">{me?.email || ""}</span>
+      </div>
+    </>
+  );
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<SidebarMenuButton size="lg" className="aria-expanded:bg-muted" aria-label="Menu akun" />}
+          >
+            {identity}
+            <ChevronsUpDownIcon className="ml-auto size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="min-w-56" side={isMobile ? "bottom" : "right"} align="end" sideOffset={4}>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="p-0 font-normal">
+                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">{identity}</div>
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem render={<Link href="/akun-admin" />}>
+                <UserIcon />
+                Akun Admin
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onLogout}>
+              <LogOutIcon />
+              Keluar
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }
