@@ -1,7 +1,9 @@
 "use client";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input as ShadcnInput } from "@/components/ui/input";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
@@ -375,10 +377,9 @@ export default function ShiftPage() {
                 />
                 Tampilkan nonaktif
               </label>
-              <Button
+              <Button size="sm"
                 type="button"
                 onClick={openAdd}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
               >
                 <Icon name="plus" className="h-4 w-4" />
                 Tambah Shift
@@ -446,11 +447,10 @@ export default function ShiftPage() {
                     </ShadcnTableCell>
                     <ShadcnTableCell className="px-6 py-3">
                       <div className="flex items-center justify-end gap-2">
-                        <Button variant="outline"
+                        <Button size="sm" variant="outline"
                           type="button"
                           disabled={busyId === s.id}
                           onClick={(event) => openEdit(s, event)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50   "
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
@@ -493,197 +493,182 @@ export default function ShiftPage() {
       {/* Modal tambah/ubah shift */}
       {modal !== null && (
         <Dialog open onOpenChange={(open) => { if (!open) setModal(null); }}>
-          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-0 shadow-xl sm:max-w-lg">
-            <div className="max-h-[90vh] overflow-y-auto p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <DialogTitle className="text-lg font-bold text-foreground">
-                {modal === "add" ? "Tambah Shift" : "Edit Shift"}
-              </DialogTitle>
-              <Button
-                type="button"
-                onClick={() => setModal(null)}
-                variant="ghost"
-                size="icon"
-                aria-label="Tutup dialog"
-                className="text-muted-foreground"
-              >
-                <Icon name="x" className="h-4 w-4" />
-              </Button>
-            </div>
+          <DialogContent finalFocus={dialogFocus.finalFocus} className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{modal === "add" ? "Tambah Shift" : "Edit Shift"}</DialogTitle>
+            </DialogHeader>
 
-            <form onSubmit={submit} noValidate className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label htmlFor="s-code" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Kode
-                  </label>
-                  <ShadcnInput
-                    id="s-code"
+            <form onSubmit={submit} noValidate className="contents">
+              <div className="-mx-4 grid max-h-[60vh] gap-4 overflow-y-auto px-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <Field>
+                    <FieldLabel htmlFor="s-code">
+                      Kode
+                    </FieldLabel>
+                    <ShadcnInput
+                      id="s-code"
+                      required
+                      value={form.code}
+                      onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
+                      placeholder="PAGI"
+                      maxLength={20}
+                    />
+                    {fieldErrors.code ? (
+                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.code}</p>
+                    ) : (
+                      <p className="mt-1 text-[11px] text-muted-foreground ">A–Z, 0–9, tanda hubung</p>
+                    )}
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <label htmlFor="s-name" className="mb-1.5 block text-sm font-medium text-foreground ">
+                      Nama Shift
+                    </label>
+                    <ShadcnInput
+                      id="s-name"
+                      required
+                      value={form.name}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                      placeholder="cth: Shift Pagi"
+                      maxLength={80}
+                    />
+                    {fieldErrors.name && (
+                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.name}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="s-start"
+                      className="mb-1.5 block text-sm font-medium text-foreground "
+                    >
+                      Jam Mulai
+                    </label>
+                    <TimeInput
+                    id="s-start"
                     required
-                    value={form.code}
-                    onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                    placeholder="PAGI"
-                    maxLength={20}
+                    value={form.start_time}
+                    onValueChange={(v) => setForm({ ...form, start_time: v })}
                   />
-                  {fieldErrors.code ? (
-                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.code}</p>
-                  ) : (
-                    <p className="mt-1 text-[11px] text-muted-foreground ">A–Z, 0–9, tanda hubung</p>
-                  )}
-                </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="s-name" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Nama Shift
-                  </label>
-                  <ShadcnInput
-                    id="s-name"
+                    {fieldErrors.start_time && (
+                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.start_time}</p>
+                    )}
+                  </div>
+                  <Field>
+                    <FieldLabel htmlFor="s-end">
+                      Jam Selesai
+                    </FieldLabel>
+                    <TimeInput
+                    id="s-end"
                     required
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    placeholder="cth: Shift Pagi"
-                    maxLength={80}
+                    value={form.end_time}
+                    onValueChange={(v) => setForm({ ...form, end_time: v })}
                   />
-                  {fieldErrors.name && (
-                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.name}</p>
-                  )}
+                    {fieldErrors.end_time && (
+                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.end_time}</p>
+                    )}
+                  </Field>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label
-                    htmlFor="s-start"
-                    className="mb-1.5 block text-sm font-medium text-foreground "
-                  >
-                    Jam Mulai
-                  </label>
-                  <TimeInput
-                  id="s-start"
-                  required
-                  value={form.start_time}
-                  onValueChange={(v) => setForm({ ...form, start_time: v })}
-                />
-                  {fieldErrors.start_time && (
-                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.start_time}</p>
-                  )}
-                </div>
-                <div>
-                  <label htmlFor="s-end" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Jam Selesai
-                  </label>
-                  <TimeInput
-                  id="s-end"
-                  required
-                  value={form.end_time}
-                  onValueChange={(v) => setForm({ ...form, end_time: v })}
-                />
-                  {fieldErrors.end_time && (
-                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.end_time}</p>
-                  )}
-                </div>
-              </div>
-
-              {formCrosses && (
-                <p className="rounded-lg bg-accent px-3 py-2 text-xs font-medium text-primary  ">
-                  Jam selesai lebih awal dari jam mulai — shift ini dihitung lintas tengah malam (+1 hari).
-                </p>
-              )}
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label
-                    htmlFor="s-grace"
-                    className="mb-1.5 block text-sm font-medium text-foreground "
-                  >
-                    Grace (menit)
-                  </label>
-                  <ShadcnInput
-                    id="s-grace"
-                    required
-                    type="number"
-                    min={0}
-                    max={120}
-                    value={form.grace_minutes}
-                    onChange={(e) => setForm({ ...form, grace_minutes: e.target.value })}
-                  />
-                  {fieldErrors.grace_minutes && (
-                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.grace_minutes}</p>
-                  )}
-                </div>
-                <div>
-                  <label
-                    htmlFor="s-break"
-                    className="mb-1.5 block text-sm font-medium text-foreground "
-                  >
-                    Istirahat (menit)
-                  </label>
-                  <ShadcnInput
-                    id="s-break"
-                    required
-                    type="number"
-                    min={0}
-                    max={480}
-                    value={form.break_minutes}
-                    onChange={(e) => setForm({ ...form, break_minutes: e.target.value })}
-                  />
-                  {fieldErrors.break_minutes && (
-                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.break_minutes}</p>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="s-loc" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Lokasi (opsional)
-                </label>
-                <Select
-                  id="s-loc"
-                  value={form.location_id}
-                  onValueChange={(v) => setForm({ ...form, location_id: v })}
-                  options={locationOptions}
-                />
-                {fieldErrors.location_id ? (
-                  <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.location_id}</p>
-                ) : (
-                  <p className="mt-1 text-[11px] text-muted-foreground ">
-                    Hanya lokasi aktif yang bisa dipilih.
+                {formCrosses && (
+                  <p className="rounded-lg bg-accent px-3 py-2 text-xs font-medium text-primary  ">
+                    Jam selesai lebih awal dari jam mulai — shift ini dihitung lintas tengah malam (+1 hari).
                   </p>
                 )}
-              </div>
 
-              <label className="flex cursor-pointer items-center gap-3">
-                <Checkbox
-                  checked={form.active}
-                  onCheckedChange={(checked) => setForm({ ...form, active: checked === true })}
-                />
-                <span className="text-sm font-medium text-foreground ">Shift aktif</span>
-              </label>
-
-              {formError && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
-                  {formError}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="s-grace"
+                      className="mb-1.5 block text-sm font-medium text-foreground "
+                    >
+                      Grace (menit)
+                    </label>
+                    <ShadcnInput
+                      id="s-grace"
+                      required
+                      type="number"
+                      min={0}
+                      max={120}
+                      value={form.grace_minutes}
+                      onChange={(e) => setForm({ ...form, grace_minutes: e.target.value })}
+                    />
+                    {fieldErrors.grace_minutes && (
+                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.grace_minutes}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="s-break"
+                      className="mb-1.5 block text-sm font-medium text-foreground "
+                    >
+                      Istirahat (menit)
+                    </label>
+                    <ShadcnInput
+                      id="s-break"
+                      required
+                      type="number"
+                      min={0}
+                      max={480}
+                      value={form.break_minutes}
+                      onChange={(e) => setForm({ ...form, break_minutes: e.target.value })}
+                    />
+                    {fieldErrors.break_minutes && (
+                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.break_minutes}</p>
+                    )}
+                  </div>
                 </div>
-              )}
 
-              <div className="flex justify-end gap-2 pt-2">
+                <Field>
+                  <FieldLabel htmlFor="s-loc">
+                    Lokasi (opsional)
+                  </FieldLabel>
+                  <Select
+                    id="s-loc"
+                    value={form.location_id}
+                    onValueChange={(v) => setForm({ ...form, location_id: v })}
+                    options={locationOptions}
+                  />
+                  {fieldErrors.location_id ? (
+                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.location_id}</p>
+                  ) : (
+                    <p className="mt-1 text-[11px] text-muted-foreground ">
+                      Hanya lokasi aktif yang bisa dipilih.
+                    </p>
+                  )}
+                </Field>
+
+                <label className="flex cursor-pointer items-center gap-3">
+                  <Checkbox
+                    checked={form.active}
+                    onCheckedChange={(checked) => setForm({ ...form, active: checked === true })}
+                  />
+                  <span className="text-sm font-medium text-foreground ">Shift aktif</span>
+                </label>
+
+                {formError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{formError}</AlertDescription>
+                  </Alert>
+                )}
+              </div>
+              <DialogFooter>
                 <Button
                   type="button"
                   onClick={() => setModal(null)}
                   variant="outline"
-                  className="rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-            </div>
           </DialogContent>
         </Dialog>
       )}

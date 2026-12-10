@@ -2,7 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
 
@@ -295,20 +296,18 @@ export default function ApprovalPage() {
                           <div className="flex items-center justify-end gap-2">
                             {tab === "pending" ? (
                               <>
-                                <Button
+                                <Button size="sm"
                                   type="button"
                                   disabled={busyId === a.id}
                                   onClick={() => doApprove(a)}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-success px-3 py-1.5 text-xs font-semibold text-success-foreground shadow-sm transition-colors hover:bg-success/90 disabled:opacity-50"
                                 >
                                   <Icon name="check" className="h-3.5 w-3.5" />
                                   Setujui
                                 </Button>
-                                <Button variant="outline"
+                                <Button size="sm" variant="destructive"
                                   type="button"
                                   disabled={busyId === a.id}
                                   onClick={(event) => openReject(a, event)}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50   "
                                 >
                                   <Icon name="x" className="h-3.5 w-3.5" />
                                   Tolak
@@ -336,71 +335,40 @@ export default function ApprovalPage() {
       {/* Modal Tolak (alasan wajib) */}
       {rejectRow && (
         <Dialog open onOpenChange={(open) => { if (!open) setRejectRow(null); }}>
-          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-0 shadow-xl sm:max-w-md">
-            <div className="max-h-[90vh] overflow-y-auto p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <DialogTitle className="text-lg font-bold text-foreground">Tolak Absensi</DialogTitle>
-              <Button
-                type="button"
-                onClick={() => setRejectRow(null)}
-                variant="ghost"
-                size="icon"
-                aria-label="Tutup dialog"
-                className="text-muted-foreground"
-              >
-                <Icon name="x" className="h-4 w-4" />
-              </Button>
+          <DialogContent finalFocus={dialogFocus.finalFocus} className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Tolak Absensi</DialogTitle>
+              <DialogDescription>Alasan wajib diisi sebelum menolak pengajuan absensi.</DialogDescription>
+            </DialogHeader>
+            <div className="rounded-lg bg-muted px-3 py-2">
+              <span className="font-medium text-foreground">{rejectRow.user_name || "—"}</span>
+              <span className="text-muted-foreground"> · {rejectRow.user_email}</span>
             </div>
-            <DialogDescription className="mb-4 text-sm">
-              Alasan wajib diisi sebelum menolak pengajuan absensi.
-            </DialogDescription>
-            <div className="mb-4 rounded-xl bg-muted px-4 py-3 text-sm ">
-              <span className="font-semibold text-foreground ">{rejectRow.user_name || "—"}</span>
-              <span className="text-muted-foreground "> · {rejectRow.user_email}</span>
-            </div>
-
-            <form onSubmit={submitReject} className="space-y-4">
-              <div>
-                <label htmlFor="reject-reason" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Alasan Penolakan <span className="text-destructive">*</span>
-                </label>
-                <ShadcnTextarea
-                  id="reject-reason"
-                  rows={4}
-                  required
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  className="w-full resize-none rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/30 focus:ring-2 focus:ring-primary/30 focus:outline-none      "
-                  placeholder="cth: Foto tidak sesuai, lokasi di luar radius..."
-                />
-              </div>
-
-              {rejectError && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
-                  {rejectError}
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  onClick={() => setRejectRow(null)}
-                  variant="outline"
-                  className="rounded-lg px-4 py-2 text-sm font-medium"
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={acting}
-                  variant="destructive"
-                  className="rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                >
+            <form onSubmit={submitReject} className="contents">
+              <FieldGroup>
+                <Field data-invalid={!!rejectError || undefined}>
+                  <FieldLabel htmlFor="reject-reason">
+                    Alasan Penolakan <span className="text-destructive">*</span>
+                  </FieldLabel>
+                  <ShadcnTextarea
+                    id="reject-reason"
+                    rows={4}
+                    required
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    aria-invalid={!!rejectError || undefined}
+                    placeholder="cth: Foto tidak sesuai, lokasi di luar radius..."
+                  />
+                  {rejectError && <FieldError>{rejectError}</FieldError>}
+                </Field>
+              </FieldGroup>
+              <DialogFooter>
+                <DialogClose render={<Button type="button" variant="outline" />}>Batal</DialogClose>
+                <Button type="submit" disabled={acting} variant="destructive">
                   {acting ? "Menyimpan..." : "Tolak Absensi"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-            </div>
           </DialogContent>
         </Dialog>
       )}

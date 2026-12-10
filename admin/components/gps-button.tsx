@@ -45,13 +45,11 @@ export function GpsButton({ onPosition }: { onPosition: (lat: string, lng: strin
 
   return (
     <div>
-      <Button
+      <Button variant="outline"
         type="button"
         disabled={busy}
         onClick={locate}
-        variant="outline"
         size="sm"
-        className="border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
       >
         {busy ? "Mengambil lokasi..." : "Gunakan lokasi saya"}
       </Button>

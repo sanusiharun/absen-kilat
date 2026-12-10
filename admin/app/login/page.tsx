@@ -119,7 +119,7 @@ export default function LoginPage() {
               type="submit"
               disabled={loading}
               size="lg"
-              className="w-full text-sm font-semibold shadow-sm"
+              className="w-full"
             >
               {loading ? "Masuk..." : "Masuk"}
             </Button>

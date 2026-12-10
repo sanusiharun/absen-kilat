@@ -1,8 +1,10 @@
 "use client";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input as ShadcnInput } from "@/components/ui/input";
 import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
@@ -59,9 +61,6 @@ const SOURCE_META: Record<string, { label: string; cls: string }> = {
   checkpoint: { label: "Checkpoint", cls: "bg-warning/10 text-warning  " },
   app: { label: "Aplikasi", cls: "bg-muted text-muted-foreground  " },
 };
-
-const secondaryBtnCls =
-  "rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50   ";
 
 // ISO -> nilai untuk input datetime-local (zona lokal)
 function toLocalInput(iso: string): string {
@@ -232,7 +231,6 @@ export default function AbsensiPage() {
                 setReminderOpen(true);
               }}
               disabled={reminding}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {reminding ? "Mengirim..." : "Ingatkan yang belum absen"}
             </Button>
@@ -323,11 +321,11 @@ export default function AbsensiPage() {
             <Button
               type="submit"
               disabled={loading || rangeError}
-              className="flex-1 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+              className="flex-1 sm:flex-none"
             >
               Cari
             </Button>
-            <Button variant="outline" type="button" onClick={resetFilters} disabled={loading} className={`flex-1 sm:flex-none ${secondaryBtnCls}`}>
+            <Button variant="outline" type="button" onClick={resetFilters} disabled={loading} className="flex-1 sm:flex-none">
               Reset
             </Button>
           </div>
@@ -408,10 +406,9 @@ export default function AbsensiPage() {
                       <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{a.device || "—"}</ShadcnTableCell>
                       <ShadcnTableCell className="px-6 py-3 font-mono text-xs text-muted-foreground ">{a.ip_address || "—"}</ShadcnTableCell>
                       <ShadcnTableCell className="px-6 py-3 text-right">
-                        <Button variant="outline"
+                        <Button size="sm" variant="outline"
                           type="button"
                           onClick={(event) => openOverride(a, event)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                         </Button>
@@ -437,138 +434,125 @@ export default function AbsensiPage() {
       {/* Modal Override */}
       {overrideRow && ovForm && (
         <Dialog open onOpenChange={(open) => { if (!open) setOverrideRow(null); }}>
-          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-0 shadow-xl sm:max-w-md">
-            <div className="max-h-[90vh] overflow-y-auto p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <DialogTitle className="text-lg font-bold text-foreground">Override Absensi</DialogTitle>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Tutup dialog"
-                onClick={() => setOverrideRow(null)}
-                className="text-muted-foreground"
-              >
-                <Icon name="x" className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="mb-4 rounded-xl bg-muted px-4 py-3 text-sm ">
+          <DialogContent finalFocus={dialogFocus.finalFocus} className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Override Absensi</DialogTitle>
+            </DialogHeader>
+            <div className="rounded-lg bg-muted px-3 py-2 ">
               <span className="font-semibold text-foreground ">{overrideRow.user_name || "—"}</span>
               <span className="text-muted-foreground "> · {overrideRow.user_email}</span>
             </div>
 
-            <form onSubmit={submitOverride} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="o-type" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Tipe
-                  </label>
-                  <Select
-                    id="o-type"
-                    value={ovForm.type}
-                    onValueChange={(v) => setOvForm({ ...ovForm, type: v as OverrideForm["type"] })}
-                    options={[
-                      { value: "check_in", label: "Masuk" },
-                      { value: "check_out", label: "Keluar" },
-                    ]}
-                  />
+            <form onSubmit={submitOverride} className="contents">
+              <div className="-mx-4 grid max-h-[60vh] gap-4 overflow-y-auto px-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <Field>
+                    <FieldLabel htmlFor="o-type">
+                      Tipe
+                    </FieldLabel>
+                    <Select
+                      id="o-type"
+                      value={ovForm.type}
+                      onValueChange={(v) => setOvForm({ ...ovForm, type: v as OverrideForm["type"] })}
+                      options={[
+                        { value: "check_in", label: "Masuk" },
+                        { value: "check_out", label: "Keluar" },
+                      ]}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="o-status">
+                      Status
+                    </FieldLabel>
+                    <Select
+                      id="o-status"
+                      value={ovForm.status}
+                      onValueChange={(v) => setOvForm({ ...ovForm, status: v as OverrideForm["status"] })}
+                      options={[
+                        { value: "on_time", label: "Tepat Waktu" },
+                        { value: "late", label: "Terlambat" },
+                      ]}
+                    />
+                  </Field>
                 </div>
-                <div>
-                  <label htmlFor="o-status" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Status
-                  </label>
-                  <Select
-                    id="o-status"
-                    value={ovForm.status}
-                    onValueChange={(v) => setOvForm({ ...ovForm, status: v as OverrideForm["status"] })}
-                    options={[
-                      { value: "on_time", label: "Tepat Waktu" },
-                      { value: "late", label: "Terlambat" },
-                    ]}
-                  />
-                </div>
-              </div>
 
-              <div>
-                <label htmlFor="o-date" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Waktu Absen
-                </label>
-                {/* Nilai tetap format datetime-local (YYYY-MM-DDTHH:mm, zona lokal). */}
-                <div className="grid grid-cols-[1fr_8rem] gap-2">
-                  <DatePicker
-                    id="o-date"
-                    value={ovForm.occurred_at.slice(0, 10)}
-                    onValueChange={(d) =>
-                      setOvForm({ ...ovForm, occurred_at: `${d}T${ovForm.occurred_at.slice(11, 16) || "00:00"}` })
-                    }
+                <Field>
+                  <FieldLabel htmlFor="o-date">
+                    Waktu Absen
+                  </FieldLabel>
+                  {/* Nilai tetap format datetime-local (YYYY-MM-DDTHH:mm, zona lokal). */}
+                  <div className="grid grid-cols-[1fr_8rem] gap-2">
+                    <DatePicker
+                      id="o-date"
+                      value={ovForm.occurred_at.slice(0, 10)}
+                      onValueChange={(d) =>
+                        setOvForm({ ...ovForm, occurred_at: `${d}T${ovForm.occurred_at.slice(11, 16) || "00:00"}` })
+                      }
+                    />
+                    <TimeInput
+                      id="o-time"
+                      required
+                      aria-label="Jam absen"
+                      value={ovForm.occurred_at.slice(11, 16)}
+                      onValueChange={(t) =>
+                        setOvForm({ ...ovForm, occurred_at: `${ovForm.occurred_at.slice(0, 10)}T${t}` })
+                      }
+                    />
+                  </div>
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="o-approval">
+                    Status Approval
+                  </FieldLabel>
+                  <Select
+                    id="o-approval"
+                    value={ovForm.approval_status}
+                    onValueChange={(v) => setOvForm({ ...ovForm, approval_status: v as OverrideForm["approval_status"] })}
+                    options={[
+                      { value: "pending", label: "Menunggu" },
+                      { value: "approved", label: "Disetujui" },
+                      { value: "rejected", label: "Ditolak" },
+                    ]}
                   />
-                  <TimeInput
-                    id="o-time"
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="o-reason">
+                    Alasan <span className="text-destructive">*</span>
+                  </FieldLabel>
+                  <ShadcnTextarea
+                    id="o-reason"
+                    rows={3}
                     required
-                    aria-label="Jam absen"
-                    value={ovForm.occurred_at.slice(11, 16)}
-                    onValueChange={(t) =>
-                      setOvForm({ ...ovForm, occurred_at: `${ovForm.occurred_at.slice(0, 10)}T${t}` })
-                    }
+                    value={ovForm.reason}
+                    onChange={(e) => setOvForm({ ...ovForm, reason: e.target.value })}
+                    className="resize-none"
+                    placeholder="Alasan override wajib diisi..."
                   />
-                </div>
+                </Field>
+
+                {ovError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{ovError}</AlertDescription>
+                  </Alert>
+                )}
               </div>
-
-              <div>
-                <label htmlFor="o-approval" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Status Approval
-                </label>
-                <Select
-                  id="o-approval"
-                  value={ovForm.approval_status}
-                  onValueChange={(v) => setOvForm({ ...ovForm, approval_status: v as OverrideForm["approval_status"] })}
-                  options={[
-                    { value: "pending", label: "Menunggu" },
-                    { value: "approved", label: "Disetujui" },
-                    { value: "rejected", label: "Ditolak" },
-                  ]}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="o-reason" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Alasan <span className="text-destructive">*</span>
-                </label>
-                <ShadcnTextarea
-                  id="o-reason"
-                  rows={3}
-                  required
-                  value={ovForm.reason}
-                  onChange={(e) => setOvForm({ ...ovForm, reason: e.target.value })}
-                  className="resize-none"
-                  placeholder="Alasan override wajib diisi..."
-                />
-              </div>
-
-              {ovError && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
-                  {ovError}
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-2">
+              <DialogFooter>
                 <Button variant="outline"
                   type="button"
                   onClick={() => setOverrideRow(null)}
-                  className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted   "
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={ovSaving}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {ovSaving ? "Menyimpan..." : "Simpan Override"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-            </div>
           </DialogContent>
         </Dialog>
       )}

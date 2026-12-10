@@ -9,16 +9,8 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Icon } from "@/components/icons";
 import { Button, Spinner } from "@/components/ui";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 
 type Item = {
@@ -169,22 +161,16 @@ export default function MenuAccessModal({
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
         finalFocus={finalFocus}
-        className="flex max-h-[90vh] max-w-3xl flex-col gap-0 p-0 sm:max-w-3xl"
-        showCloseButton={false}
+        className="sm:max-w-3xl"
       >
-        <DialogHeader className="flex-row items-start justify-between gap-4 border-b border-border px-6 py-5">
-          <div>
-            <DialogTitle className="text-lg font-bold text-foreground">Akses Menu</DialogTitle>
-            <DialogDescription className="mt-1 text-sm text-muted-foreground">
-              {access ? `${access.name || access.email} · role ${ROLE_LABEL[access.role] ?? access.role}` : "Memuat…"}
-            </DialogDescription>
-          </div>
-          <Button type="button" onClick={onClose} variant="ghost" size="icon" aria-label="Tutup">
-            <Icon name="x" className="h-5 w-5" />
-          </Button>
+        <DialogHeader>
+          <DialogTitle>Akses Menu</DialogTitle>
+          <DialogDescription>
+            {access ? `${access.name || access.email} · role ${ROLE_LABEL[access.role] ?? access.role}` : "Memuat…"}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="-mx-4 max-h-[60vh] overflow-y-auto px-4">
           {loading ? (
             <div className="flex items-center gap-3 py-10 text-sm text-muted-foreground">
               <Spinner /> Memuat akses…
@@ -311,10 +297,8 @@ export default function MenuAccessModal({
           )}
         </div>
 
-        <DialogFooter className="m-0 flex-row justify-end gap-2 border-border bg-background px-6 py-4">
-          <Button type="button" onClick={onClose} variant="outline">
-            Tutup
-          </Button>
+        <DialogFooter>
+          <DialogClose render={<Button type="button" variant="outline" />}>Tutup</DialogClose>
           <Button type="button" disabled={saving || changed.length === 0} onClick={save}>
             {saving ? "Menyimpan…" : "Simpan akses"}
           </Button>

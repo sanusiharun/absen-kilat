@@ -102,7 +102,7 @@ export default function BannerCard() {
                 Batal
               </Button>
             )}
-            <Button type="submit" disabled={busy} size="sm" className="font-semibold">
+            <Button type="submit" disabled={busy} size="sm" >
               {form.id ? "Simpan Perubahan" : "Tambah Pengumuman"}
             </Button>
           </div>

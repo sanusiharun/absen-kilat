@@ -248,7 +248,6 @@ export default function AdminShell({
       onClick={toggle}
       variant="outline"
       size="icon"
-      className="rounded-full text-muted-foreground"
     >
       <Icon name={theme === "light" ? "moon" : "sun"} className="h-[18px] w-[18px]" />
     </Button>

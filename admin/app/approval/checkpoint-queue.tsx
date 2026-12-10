@@ -1,5 +1,6 @@
 "use client";
 
+import { Field, FieldError } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
 
@@ -129,19 +130,17 @@ export default function CheckpointQueue() {
                     <p className="mt-1 break-words text-muted-foreground ">Alasan: {c.reason}</p>
                   </div>
                   <div className="flex gap-2">
-                    <Button
+                    <Button size="sm"
                       type="button"
                       disabled={approvingId === c.id}
                       onClick={() => doApprove(c.id)}
-                      className="rounded-lg bg-success px-3 py-1.5 text-xs font-semibold text-success-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {approvingId === c.id ? "Menyimpan..." : "Setujui"}
                     </Button>
-                    <Button variant="outline"
+                    <Button size="sm" variant="destructive"
                       type="button"
                       disabled={acting}
                       onClick={() => openReject(c.id)}
-                      className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50   "
                     >
                       Tolak
                     </Button>
@@ -149,8 +148,10 @@ export default function CheckpointQueue() {
                 </div>
                 {rejectId === c.id && (
                   <form onSubmit={submitReject} className="mt-3 space-y-2">
+                    <Field data-invalid={!!rejectError || undefined}>
                     <ShadcnTextarea
                       aria-label="Alasan penolakan"
+                      aria-invalid={!!rejectError || undefined}
                       placeholder="Alasan penolakan (wajib)"
                       rows={3}
                       required
@@ -158,19 +159,18 @@ export default function CheckpointQueue() {
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
                     />
-                    {rejectError && <p className="font-medium text-destructive ">{rejectError}</p>}
+                    {rejectError && <FieldError>{rejectError}</FieldError>}
+                    </Field>
                     <div className="flex justify-end gap-2">
-                      <Button variant="outline"
+                      <Button size="sm" variant="outline"
                         type="button"
                         onClick={() => setRejectId("")}
-                        className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground  "
                       >
                         Batal
                       </Button>
-                      <Button
+                      <Button size="sm" variant="destructive"
                         type="submit"
                         disabled={acting}
-                        className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
                       >
                         {acting ? "Menyimpan..." : "Tolak Pengajuan"}
                       </Button>

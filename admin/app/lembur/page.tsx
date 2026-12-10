@@ -3,7 +3,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 
 /* Halaman Lembur (modul overtime): daftar klaim lembur dengan tab status,
@@ -194,20 +194,18 @@ export default function LemburPage() {
                   <div className="flex gap-2 sm:w-36 sm:justify-end">
                     {o.status === "pending" ? (
                       <>
-                        <Button
+                        <Button size="sm"
                           disabled={busy === o.id}
                           onClick={() => void decide(o.id, "approve")}
-                          className="rounded-lg bg-success px-3 py-1.5 text-xs font-semibold text-success-foreground hover:bg-success/90 disabled:opacity-50"
                         >
                           Setujui
                         </Button>
-                        <Button
+                        <Button size="sm" variant="destructive"
                           disabled={busy === o.id}
                           onClick={(event) => {
                             dialogFocus.rememberTrigger(event);
                             void decide(o.id, "reject");
                           }}
-                          className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
                         >
                           Tolak
                         </Button>
@@ -233,14 +231,15 @@ export default function LemburPage() {
           setRejectError("");
         }}
       >
-        <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="sm:max-w-md">
+        <DialogContent finalFocus={dialogFocus.finalFocus} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Tolak Klaim Lembur</DialogTitle>
             <DialogDescription>Alasan penolakan wajib dicatat.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={submitRejection} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="overtime-rejection-reason">Alasan penolakan</Label>
+          <form onSubmit={submitRejection} className="contents">
+            <FieldGroup>
+            <Field data-invalid={!!rejectError || undefined}>
+              <FieldLabel htmlFor="overtime-rejection-reason">Alasan penolakan</FieldLabel>
               <Textarea
                 id="overtime-rejection-reason"
                 rows={4}
@@ -249,8 +248,9 @@ export default function LemburPage() {
                 aria-invalid={Boolean(rejectError) || undefined}
                 placeholder="Tulis alasan penolakan"
               />
-            </div>
-            {rejectError && <ErrorBanner message={rejectError} />}
+              {rejectError && <FieldError>{rejectError}</FieldError>}
+            </Field>
+            </FieldGroup>
             <DialogFooter>
               <Button
                 type="button"

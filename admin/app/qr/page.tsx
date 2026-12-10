@@ -170,10 +170,10 @@ function QrForm() {
                 />
               </div>
 
-              <Button
+              <Button size="lg"
                 type="submit"
                 disabled={submitting}
-                className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full"
               >
                 {submitting ? "Mengirim..." : "Kirim Absensi"}
               </Button>

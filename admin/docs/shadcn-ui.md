@@ -58,12 +58,14 @@ and the Playwright checks listed below.
 | Alert Dialog | roster unassign, QR revoke | one-click DELETE | AlertDialog destructive | FIXED | FE-04 |
 | Alert Dialog | approve (absensi/cuti/lembur/checkpoint), activate/deactivate toggles | one-click, no confirmation | — | DOMAIN: unchanged behaviour; adding confirmation is a product decision | FE-04 |
 | Chart | dashboard trend line, status donut, location bars; laporan trend line | raw ResponsiveContainer, hex colours, custom LegendRow | ChartContainer/Config/Tooltip/Legend | FIXED | FE-06 |
-| Button | 69 call sites in 20 files | per-page bg/rounded/padding overrides | official variants/sizes | MIGRATE | FE-07 |
-| Dialog | absensi override, approval/cuti/lembur reject, lokasi form + QR, pengguna add/edit, roster assign, shift form, menu access | custom header + close button, custom padding/footer | DialogHeader/Footer, default close, scroll body | MIGRATE | FE-08 |
-| Field / Label | ~53 raw `<label>` (pengguna, shift, pengaturan, lokasi, absensi, roster, qr, akun-admin, laporan) | `<label className=…>` + ad hoc spacing/errors | Field, FieldLabel, FieldError, FieldGroup | MIGRATE | FE-09 |
+| Button | 69 call sites in 20 files | per-page bg/rounded/padding overrides, `primaryBtnCls`/`secondaryBtnCls` | official variants/sizes | FIXED | FE-07 |
+| Dialog | absensi override, approval/cuti/lembur reject, lokasi form + QR, pengguna add/edit, roster assign, shift form, menu access | custom header + close button, custom padding/footer | DialogHeader/Footer, default close, DialogClose, scroll body | FIXED | FE-08 |
+| Field / Label | all dialog forms + checkpoint inline reject | `<label className=…>` + ad hoc errors | Field, FieldLabel, FieldError | FIXED | FE-08 |
+| Field / Label | page forms: absensi filters, pengaturan, qr, akun-admin, laporan, shift/pengguna non-dialog fields | `<label className=…>` + ad hoc spacing/errors | Field, FieldLabel, FieldError, FieldGroup | MIGRATE | FE-09 |
 | Card | dashboard stat/chart cards, shift, lokasi, device, qr; `Card` adapter without CardContent | `div.rounded-2xl.bg-card` | Card + CardHeader/Content | MIGRATE | FE-10 |
 | Progress | device usage bars | div bars | Progress | MIGRATE | FE-10 |
-| Alert | approval success div; dialog error divs | custom tinted divs | Alert | MIGRATE | FE-08/FE-11 |
+| Alert | dialog error divs | custom tinted divs | Alert | FIXED | FE-08 |
+| Alert | approval/page success divs, `ErrorBanner`/`SuccessBanner` | custom tinted divs | Alert | MIGRATE | FE-11 |
 | Empty | approval, cuti, lembur, tim, roster empty states | custom icon + text | Empty | MIGRATE | FE-11 |
 | Badge | `Pill` (30 call sites) | Badge secondary + colour classes for status semantics | Badge | NOT VERIFIED (status colours may stay DOMAIN) | FE-11 |
 | Table | all list pages | official Table | Table | COMPLIANT (spot-checked) | — |
@@ -107,3 +109,17 @@ real data), timezone Asia/Jakarta, locale id-ID, clock fixed at
 
 Not covered: real backend data and role combinations other than a
 super-admin menu set; screen-reader output beyond accessible names/roles.
+
+## Verification (FE-07, FE-08)
+
+Same harness. Dialog checks at 1440 light and 390 dark (24/24 pass) for
+approval/cuti/lembur reject, absensi override, pengguna add/edit/akses,
+lokasi add, shift add, roster assign, plus the lokasi QR dialog: title,
+DialogHeader and DialogFooter present, exactly one default close button,
+every FieldLabel `for` resolves to a control, dialog fits the viewport,
+Escape closes and returns focus to the trigger, Batal closes; reject
+dialogs send nothing with an empty reason (FieldError + `aria-invalid`, or
+native `required`) and exactly one request on double-click submit. FE-01..06
+suites re-run on this build: 26/26 and 35/35. Full 19-route matrix
+(114 shots) re-captured: no overflow, no console errors. Images:
+`dialog-*.webp`, `fe07-*-{before,after}.webp`.

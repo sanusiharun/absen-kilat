@@ -1,7 +1,9 @@
 "use client";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input as ShadcnInput } from "@/components/ui/input";
 import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
@@ -256,14 +258,13 @@ export default function PenggunaPage() {
           title="Daftar Pengguna"
           subtitle="Cari, ubah role, atau nonaktifkan akun"
           right={
-            <Button
+            <Button size="sm"
               type="button"
               onClick={(event) => {
                 dialogFocus.rememberTrigger(event);
                 setFormError("");
                 setShowModal(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
             >
               <Icon name="plus" className="h-4 w-4" />
               Tambah Pengguna
@@ -357,27 +358,22 @@ export default function PenggunaPage() {
                     <ShadcnTableCell className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
                         {canViewReports && (
-                          <Link
-                            href={`/laporan/pegawai/${u.id}`}
-                            className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
-                          >
+                          <Button size="sm" variant="outline" nativeButton={false} render={<Link href={`/laporan/pegawai/${u.id}`} />}>
                             Ringkasan
-                          </Link>
+                          </Button>
                         )}
-                        <Button variant="outline"
+                        <Button size="sm" variant="outline"
                           type="button"
                           onClick={(event) => { dialogFocus.rememberTrigger(event); setAccessUser(u); }}
                           title="Atur menu yang boleh dibuka user ini"
-                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
                         >
                           <Icon name="shield" className="h-3.5 w-3.5" />
                           Akses
                         </Button>
-                        <Button variant="outline"
+                        <Button size="sm" variant="outline"
                           type="button"
                           disabled={isBusy(u.id)}
                           onClick={(event) => openEdit(u, event)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50   "
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
@@ -415,308 +411,282 @@ export default function PenggunaPage() {
       {/* Add-user modal */}
       {showModal && (
         <Dialog open onOpenChange={(open) => { if (!open) setShowModal(false); }}>
-          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-0 shadow-xl sm:max-w-md">
-            <div className="max-h-[90vh] overflow-y-auto p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <DialogTitle className="text-lg font-bold text-foreground">Tambah Pengguna</DialogTitle>
-              <Button
-                type="button"
-                onClick={() => setShowModal(false)}
-                variant="ghost"
-                size="icon"
-                aria-label="Tutup dialog"
-                className="text-muted-foreground"
-              >
-                <Icon name="x" className="h-4 w-4" />
-              </Button>
-            </div>
+          <DialogContent finalFocus={dialogFocus.finalFocus} className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Tambah Pengguna</DialogTitle>
+            </DialogHeader>
 
-            <form onSubmit={createUser} className="space-y-4">
-              <div>
-                <label htmlFor="u-name" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Nama Lengkap
-                </label>
-                <ShadcnInput
-                  id="u-name"
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="cth: Budi Santoso"
-                />
-              </div>
-              <div>
-                <label htmlFor="u-email" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Email
-                </label>
-                <ShadcnInput
-                  id="u-email"
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="nama@perusahaan.id"
-                />
-              </div>
-              <div>
-                <label htmlFor="u-password" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Kata Sandi
-                </label>
-                <ShadcnInput
-                  id="u-password"
-                  type="password"
-                  required
-                  minLength={8}
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Minimal 8 karakter"
-                />
-              </div>
-              <div>
-                <label htmlFor="u-role" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Role
-                </label>
-                <Select
-                  id="u-role"
-                  value={form.role}
-                  onValueChange={(v) => setForm({ ...form, role: v })}
-                  options={[
-                    { value: "employee", label: "Karyawan" },
-                    { value: "admin", label: "Admin" },
-                  ]}
-                />
-              </div>
+            <form onSubmit={createUser} className="contents">
+              <div className="-mx-4 grid max-h-[60vh] gap-4 overflow-y-auto px-4">
+                <Field>
+                  <FieldLabel htmlFor="u-name">
+                    Nama Lengkap
+                  </FieldLabel>
+                  <ShadcnInput
+                    id="u-name"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="cth: Budi Santoso"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="u-email">
+                    Email
+                  </FieldLabel>
+                  <ShadcnInput
+                    id="u-email"
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    placeholder="nama@perusahaan.id"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="u-password">
+                    Kata Sandi
+                  </FieldLabel>
+                  <ShadcnInput
+                    id="u-password"
+                    type="password"
+                    required
+                    minLength={8}
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    placeholder="Minimal 8 karakter"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="u-role">
+                    Role
+                  </FieldLabel>
+                  <Select
+                    id="u-role"
+                    value={form.role}
+                    onValueChange={(v) => setForm({ ...form, role: v })}
+                    options={[
+                      { value: "employee", label: "Karyawan" },
+                      { value: "admin", label: "Admin" },
+                    ]}
+                  />
+                </Field>
 
-              {formError && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
-                  {formError}
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-2">
+                {formError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{formError}</AlertDescription>
+                  </Alert>
+                )}
+              </div>
+              <DialogFooter>
                 <Button
                   type="button"
                   onClick={() => setShowModal(false)}
                   variant="outline"
-                  className="rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-            </div>
           </DialogContent>
         </Dialog>
       )}
       {/* Edit-user modal */}
       {editUser && editForm && (
         <Dialog open onOpenChange={(open) => { if (!open) setEditUser(null); }}>
-          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-0 shadow-xl sm:max-w-lg">
-            <div className="max-h-[90vh] overflow-y-auto p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <DialogTitle className="text-lg font-bold text-foreground">Edit Pengguna</DialogTitle>
-              <Button
-                type="button"
-                onClick={() => setEditUser(null)}
-                variant="ghost"
-                size="icon"
-                aria-label="Tutup dialog"
-                className="text-muted-foreground"
-              >
-                <Icon name="x" className="h-4 w-4" />
-              </Button>
-            </div>
+          <DialogContent finalFocus={dialogFocus.finalFocus} className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Edit Pengguna</DialogTitle>
+            </DialogHeader>
 
-            <form onSubmit={saveEdit} className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="e-name" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Nama Lengkap
-                  </label>
-                  <ShadcnInput
-                    id="e-name"
-                    required
-                    value={editForm.name}
-                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  />
+            <form onSubmit={saveEdit} className="contents">
+              <div className="-mx-4 grid max-h-[60vh] gap-4 overflow-y-auto px-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="e-name">
+                      Nama Lengkap
+                    </FieldLabel>
+                    <ShadcnInput
+                      id="e-name"
+                      required
+                      value={editForm.name}
+                      onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="e-email">
+                      Email
+                    </FieldLabel>
+                    <ShadcnInput
+                      id="e-email"
+                      type="email"
+                      required
+                      value={editForm.email}
+                      onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                    />
+                  </Field>
                 </div>
-                <div>
-                  <label htmlFor="e-email" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Email
-                  </label>
-                  <ShadcnInput
-                    id="e-email"
-                    type="email"
-                    required
-                    value={editForm.email}
-                    onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                  />
-                </div>
-              </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="e-role" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Role
-                  </label>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="e-role">
+                      Role
+                    </FieldLabel>
+                    <Select
+                      id="e-role"
+                      value={editForm.role}
+                      onValueChange={(v) => setEditForm({ ...editForm, role: v })}
+                      options={[
+                        { value: "employee", label: "Karyawan" },
+                        { value: "admin", label: "Admin" },
+                      ]}
+                    />
+                  </Field>
+                  <div className="flex items-end pb-1">
+                    <label className="flex cursor-pointer items-center gap-3">
+                      <Checkbox
+                        checked={editForm.is_active}
+                        onCheckedChange={(checked) => setEditForm({ ...editForm, is_active: checked === true })}
+                      />
+                      <span className="text-sm font-medium text-foreground ">Akun aktif</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="e-nip">
+                      NIP
+                    </FieldLabel>
+                    <ShadcnInput
+                      id="e-nip"
+                      value={editForm.nip}
+                      onChange={(e) => setEditForm({ ...editForm, nip: e.target.value })}
+                      placeholder="Nomor induk pegawai"
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="e-code">
+                      Kode Karyawan
+                    </FieldLabel>
+                    <ShadcnInput
+                      id="e-code"
+                      value={editForm.employee_code}
+                      onChange={(e) => setEditForm({ ...editForm, employee_code: e.target.value })}
+                      placeholder="cth: EMP-001"
+                    />
+                  </Field>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="e-phone">
+                      No. HP
+                    </FieldLabel>
+                    <ShadcnInput
+                      id="e-phone"
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                      placeholder="08xxxxxxxxxx"
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="e-join">
+                      Tanggal Bergabung
+                    </FieldLabel>
+                    <DatePicker
+                      id="e-join"
+                      value={editForm.join_date}
+                      onValueChange={(v) => setEditForm({ ...editForm, join_date: v })}
+                      clearable
+                    />
+                  </Field>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="e-dept">
+                      Departemen
+                    </FieldLabel>
+                    <ShadcnInput
+                      id="e-dept"
+                      value={editForm.department}
+                      onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
+                      placeholder="cth: Engineering"
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="e-pos">
+                      Jabatan
+                    </FieldLabel>
+                    <ShadcnInput
+                      id="e-pos"
+                      value={editForm.position}
+                      onChange={(e) => setEditForm({ ...editForm, position: e.target.value })}
+                      placeholder="cth: Staff IT"
+                    />
+                  </Field>
+                </div>
+
+                <Field>
+                  <FieldLabel htmlFor="e-manager">
+                    Manager / Atasan
+                  </FieldLabel>
                   <Select
-                    id="e-role"
-                    value={editForm.role}
-                    onValueChange={(v) => setEditForm({ ...editForm, role: v })}
+                    id="e-manager"
+                    value={editForm.manager_id}
+                    onValueChange={(v) => setEditForm({ ...editForm, manager_id: v })}
                     options={[
-                      { value: "employee", label: "Karyawan" },
-                      { value: "admin", label: "Admin" },
+                      { value: "", label: "— Tanpa manager —" },
+                      ...managers
+                        .filter((m) => m.id !== editUser.id)
+                        .map((m) => ({ value: m.id, label: m.name || m.email })),
                     ]}
                   />
-                </div>
-                <div className="flex items-end pb-1">
-                  <label className="flex cursor-pointer items-center gap-3">
-                    <Checkbox
-                      checked={editForm.is_active}
-                      onCheckedChange={(checked) => setEditForm({ ...editForm, is_active: checked === true })}
-                    />
-                    <span className="text-sm font-medium text-foreground ">Akun aktif</span>
-                  </label>
-                </div>
-              </div>
+                </Field>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="e-nip" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    NIP
-                  </label>
-                  <ShadcnInput
-                    id="e-nip"
-                    value={editForm.nip}
-                    onChange={(e) => setEditForm({ ...editForm, nip: e.target.value })}
-                    placeholder="Nomor induk pegawai"
+                <Field>
+                  <FieldLabel htmlFor="e-address">
+                    Alamat
+                  </FieldLabel>
+                  <ShadcnTextarea
+                    id="e-address"
+                    rows={2}
+                    value={editForm.address}
+                    onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
+                    className="resize-none"
+                    placeholder="Alamat tempat tinggal"
                   />
-                </div>
-                <div>
-                  <label htmlFor="e-code" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Kode Karyawan
-                  </label>
-                  <ShadcnInput
-                    id="e-code"
-                    value={editForm.employee_code}
-                    onChange={(e) => setEditForm({ ...editForm, employee_code: e.target.value })}
-                    placeholder="cth: EMP-001"
-                  />
-                </div>
+                </Field>
+
+                {editFormError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{editFormError}</AlertDescription>
+                  </Alert>
+                )}
               </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="e-phone" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    No. HP
-                  </label>
-                  <ShadcnInput
-                    id="e-phone"
-                    value={editForm.phone}
-                    onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                    placeholder="08xxxxxxxxxx"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="e-join" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Tanggal Bergabung
-                  </label>
-                  <DatePicker
-                    id="e-join"
-                    value={editForm.join_date}
-                    onValueChange={(v) => setEditForm({ ...editForm, join_date: v })}
-                    clearable
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="e-dept" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Departemen
-                  </label>
-                  <ShadcnInput
-                    id="e-dept"
-                    value={editForm.department}
-                    onChange={(e) => setEditForm({ ...editForm, department: e.target.value })}
-                    placeholder="cth: Engineering"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="e-pos" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Jabatan
-                  </label>
-                  <ShadcnInput
-                    id="e-pos"
-                    value={editForm.position}
-                    onChange={(e) => setEditForm({ ...editForm, position: e.target.value })}
-                    placeholder="cth: Staff IT"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="e-manager" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Manager / Atasan
-                </label>
-                <Select
-                  id="e-manager"
-                  value={editForm.manager_id}
-                  onValueChange={(v) => setEditForm({ ...editForm, manager_id: v })}
-                  options={[
-                    { value: "", label: "— Tanpa manager —" },
-                    ...managers
-                      .filter((m) => m.id !== editUser.id)
-                      .map((m) => ({ value: m.id, label: m.name || m.email })),
-                  ]}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="e-address" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Alamat
-                </label>
-                <ShadcnTextarea
-                  id="e-address"
-                  rows={2}
-                  value={editForm.address}
-                  onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
-                  className="resize-none"
-                  placeholder="Alamat tempat tinggal"
-                />
-              </div>
-
-              {editFormError && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
-                  {editFormError}
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-2">
+              <DialogFooter>
                 <Button
                   type="button"
                   onClick={() => setEditUser(null)}
                   variant="outline"
-                  className="rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={editSaving}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {editSaving ? "Menyimpan..." : "Simpan"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-            </div>
           </DialogContent>
         </Dialog>
       )}
