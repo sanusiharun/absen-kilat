@@ -33,3 +33,10 @@ export function formatDuration(minutes: number): string {
   if (m === 0) return `${h}j`;
   return `${h}j ${m}m`;
 }
+
+export const ROLE_LABEL: Record<string, string> = {
+  super_admin: "Super Admin",
+  hr: "HR",
+  supervisor: "Supervisor",
+  employee: "Karyawan",
+};

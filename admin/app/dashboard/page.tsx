@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AttendanceStatusDonut, AttendanceTrendChart, LocationBarChart } from "@/components/attendance-charts";
 import { api } from "@/lib/api";
+import { ROLE_LABEL } from "@/lib/format";
 import { Section, SectionError, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Icon, type IconName } from "@/components/icons";
@@ -74,7 +75,7 @@ export default function DashboardPage() {
     chartsVisible,
   );
   const locSection = useSection(
-    (signal) => api<{ locations: Loc[] }>("/admin/locations", { signal }),
+    (signal) => api<{ locations: Loc[] }>("/admin/locations/breakdown", { signal }),
     "",
     chartsVisible,
   );
@@ -275,7 +276,7 @@ export default function DashboardPage() {
                   </ShadcnTableCell>
                   <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{u.email}</ShadcnTableCell>
                   <ShadcnTableCell className="px-6 py-3">
-                    <Badge variant={u.role === "admin" ? "default" : "secondary"}>{u.role === "admin" ? "Admin" : "Karyawan"}</Badge>
+                    <Badge variant={u.role === "super_admin" || u.role === "hr" ? "default" : "secondary"}>{ROLE_LABEL[u.role] ?? u.role}</Badge>
                   </ShadcnTableCell>
                   <ShadcnTableCell className="px-6 py-3">
                     <Pill className={u.is_active ? "bg-success/10 text-success  " : "bg-destructive/10 text-destructive  "}>

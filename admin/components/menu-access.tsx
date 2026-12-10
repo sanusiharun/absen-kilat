@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Spinner } from "@/components/ui";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
+import { ROLE_LABEL } from "@/lib/format";
 
 type Item = {
   permission: string;
@@ -41,13 +42,6 @@ const ACTION_LABEL: Record<string, string> = {
   export: "Unduh",
   approve: "Setujui",
   override: "Override",
-};
-
-const ROLE_LABEL: Record<string, string> = {
-  super_admin: "Super Admin",
-  hr: "HR",
-  supervisor: "Supervisor",
-  employee: "Karyawan",
 };
 
 export default function MenuAccessModal({
