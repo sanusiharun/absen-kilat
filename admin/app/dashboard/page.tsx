@@ -1,6 +1,14 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import {
+  Card as ShadcnCard,
+  CardContent,
+  CardDescription,
+  CardHeader as ShadcnCardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
 
 import { Pagination, usePaged } from "@/components/pagination";
@@ -11,7 +19,7 @@ import { api } from "@/lib/api";
 import { Section, SectionError, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Icon, type IconName } from "@/components/icons";
-import { Avatar, Empty } from "@/components/ui";
+import { Avatar, Empty, StatCard as KruStatCard, Card, CardHeader } from "@/components/ui";
 import { Select } from "@/components/fields";
 
 type Stats = {
@@ -50,7 +58,7 @@ const TONE_ICON: Record<Tone, string> = {
   indigo: "bg-accent text-primary",
   green: "bg-success/10 text-success",
   orange: "bg-warning/10 text-warning",
-  pink: "bg-pink-100 text-pink-600",
+  pink: "bg-destructive/10 text-destructive",
   blue: "bg-info/10 text-info",
 };
 
@@ -147,10 +155,9 @@ export default function DashboardPage() {
       </div>
 
       {/* Cuti widget */}
-      <Link
-        href="/cuti"
-        className="mb-6 flex flex-col gap-4 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border transition-colors hover:bg-muted    sm:flex-row sm:items-center sm:justify-between"
-      >
+      <Link href="/cuti" className="group/leave mb-6 block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      <ShadcnCard className="transition-colors group-hover/leave:bg-muted/50">
+      <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent text-primary  ">
             <Icon name="calendar" className="h-6 w-6" />
@@ -169,30 +176,31 @@ export default function DashboardPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {leaves.slice(0, 3).map((lv) => (
-            <span
-              key={lv.id}
-              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-primary  "
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+            <Badge key={lv.id} variant="secondary">
               {lv.user_name || lv.user_email || "Tanpa nama"}
-            </span>
+            </Badge>
           ))}
           {leaves.length > 3 && (
             <span className="text-xs text-muted-foreground ">+{leaves.length - 3} lainnya</span>
           )}
-          <span className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary hover:bg-accent   ">
+          <span className={buttonVariants({ variant: "outline", size: "sm" })}>
             Kelola Cuti
-            <Icon name="chevron-down" className="h-3.5 w-3.5 -rotate-90" />
+            <Icon name="chevron-down" data-icon="inline-end" className="-rotate-90" />
           </span>
         </div>
+      </CardContent>
+      </ShadcnCard>
       </Link>
 
       {/* Charts row */}
       <div ref={chartsRef} className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Line chart */}
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border   lg:col-span-1">
-          <h2 className="mb-1 font-semibold text-foreground ">Grafik Presensi</h2>
-          <p className="mb-4 text-xs text-muted-foreground ">{days} hari terakhir</p>
+        <ShadcnCard>
+          <ShadcnCardHeader>
+            <CardTitle role="heading" aria-level={2}>Grafik Presensi</CardTitle>
+            <CardDescription>{days} hari terakhir</CardDescription>
+          </ShadcnCardHeader>
+          <CardContent>
           <Section state={trendSection} minHeight={220}>
           {({ trends }) => trends.length === 0 ? (
             <Empty height={220} />
@@ -200,11 +208,15 @@ export default function DashboardPage() {
             <AttendanceTrendChart data={trends} className="h-[220px]" />
           )}
           </Section>
-        </div>
+          </CardContent>
+        </ShadcnCard>
 
         {/* Donut */}
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <h2 className="mb-4 font-semibold text-foreground ">Presensi per Status</h2>
+        <ShadcnCard>
+          <ShadcnCardHeader>
+            <CardTitle role="heading" aria-level={2}>Presensi per Status</CardTitle>
+          </ShadcnCardHeader>
+          <CardContent>
           <Section state={statsSection} minHeight={220}>
           {(st) => st.present + st.late + st.absent === 0 ? (
             <Empty height={220} />
@@ -212,11 +224,15 @@ export default function DashboardPage() {
             <AttendanceStatusDonut present={st.present} late={st.late} absent={st.absent} />
           )}
           </Section>
-        </div>
+          </CardContent>
+        </ShadcnCard>
 
         {/* Bar chart */}
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <h2 className="mb-4 font-semibold text-foreground ">Absensi per Lokasi (Top 5)</h2>
+        <ShadcnCard>
+          <ShadcnCardHeader>
+            <CardTitle role="heading" aria-level={2}>Absensi per Lokasi (Top 5)</CardTitle>
+          </ShadcnCardHeader>
+          <CardContent>
           <Section state={locSection} minHeight={220}>
           {({ locations }) => locations.length === 0 ? (
             <Empty height={220} />
@@ -224,20 +240,18 @@ export default function DashboardPage() {
             <LocationBarChart data={[...locations].sort((a, b) => b.count - a.count).slice(0, 5)} />
           )}
           </Section>
-        </div>
+          </CardContent>
+        </ShadcnCard>
       </div>
 
       {/* Users table */}
-      <div ref={usersRef} className="rounded-2xl bg-card shadow-sm ring-1 ring-border  ">
-        <div className="flex items-center justify-between border-b border-border px-6 py-4 ">
-          <div>
-            <h2 className="font-semibold text-foreground ">Manajemen Pengguna</h2>
-            <p className="text-xs text-muted-foreground ">Daftar akun terdaftar di sistem</p>
-          </div>
-          <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary  ">
-            {userSection.data ? users.length : "—"} pengguna
-          </span>
-        </div>
+      <div ref={usersRef}>
+      <Card>
+        <CardHeader
+          title="Manajemen Pengguna"
+          subtitle="Daftar akun terdaftar di sistem"
+          right={<Badge variant="secondary">{userSection.data ? users.length : "—"} pengguna</Badge>}
+        />
         <Section state={userSection} minHeight={400}>
         {() => (
         <div className="overflow-x-auto">
@@ -296,6 +310,7 @@ export default function DashboardPage() {
         )}
         </Section>
         <Pagination {...pagedUsers.pager} />
+      </Card>
       </div>
     </AdminShell>
   );
@@ -316,18 +331,5 @@ function StatCard({
   icon: IconName;
   tone: Tone;
 }) {
-  return (
-    <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-      <div className="flex items-center justify-between">
-        <div className="min-w-0">
-          <div className="text-3xl font-bold leading-none text-foreground ">{value ?? "—"}</div>
-          <div className="mt-2 text-sm font-medium text-muted-foreground ">{label}</div>
-        </div>
-        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${TONE_ICON[tone]}`}>
-          <Icon name={icon} className="h-6 w-6" />
-        </div>
-      </div>
-      <div className="mt-3 text-xs text-muted-foreground ">{sub}</div>
-    </div>
-  );
+  return <KruStatCard label={label} value={value ?? "—"} description={sub} icon={icon} iconClassName={TONE_ICON[tone]} />;
 }

@@ -378,15 +378,10 @@ export default function PenggunaPage() {
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
                         </Button>
-                        <Button variant="outline"
+                        <Button size="sm" variant={u.is_active ? "destructive" : "outline"}
                           type="button"
                           disabled={isBusy(u.id)}
                           onClick={() => updateUser(u.id, { is_active: !u.is_active })}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                            u.is_active
-                              ? "border border-destructive/30 text-destructive hover:bg-destructive/10   "
-                              : "border border-success/30 text-success hover:bg-success/10   "
-                          }`}
                         >
                           {u.is_active ? "Nonaktifkan" : "Aktifkan"}
                         </Button>
@@ -549,13 +544,14 @@ export default function PenggunaPage() {
                     />
                   </Field>
                   <div className="flex items-end pb-1">
-                    <label className="flex cursor-pointer items-center gap-3">
+                    <Field orientation="horizontal">
                       <Checkbox
+                        id="e-active"
                         checked={editForm.is_active}
                         onCheckedChange={(checked) => setEditForm({ ...editForm, is_active: checked === true })}
                       />
-                      <span className="text-sm font-medium text-foreground ">Akun aktif</span>
-                    </label>
+                      <FieldLabel htmlFor="e-active">Akun aktif</FieldLabel>
+                    </Field>
                   </div>
                 </div>
 

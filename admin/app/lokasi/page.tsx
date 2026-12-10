@@ -23,7 +23,7 @@ import { api } from "@/lib/api";
 import { Section, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, CardHeader, ErrorBanner, Pill, SuccessBanner } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill, SuccessBanner, StatCard } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { Select } from "@/components/fields";
@@ -277,18 +277,9 @@ export default function LokasiPage() {
 
       {/* Ringkasan kecil */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="text-3xl font-bold text-foreground ">{locSection.data ? total : "—"}</div>
-          <div className="mt-1 text-xs font-medium text-muted-foreground ">Total lokasi</div>
-        </div>
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="text-3xl font-bold text-success ">{locSection.data ? activeCount : "—"}</div>
-          <div className="mt-1 text-xs font-medium text-muted-foreground ">Lokasi aktif</div>
-        </div>
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="text-3xl font-bold text-muted-foreground">{locSection.data ? total - activeCount : "—"}</div>
-          <div className="mt-1 text-xs font-medium text-muted-foreground ">Lokasi nonaktif</div>
-        </div>
+        <StatCard label="Total lokasi" value={locSection.data ? total : "—"} />
+        <StatCard label="Lokasi aktif" value={locSection.data ? activeCount : "—"} valueClassName="text-success" />
+        <StatCard label="Lokasi nonaktif" value={locSection.data ? total - activeCount : "—"} valueClassName="text-muted-foreground" />
       </div>
 
       <Card>
@@ -353,15 +344,10 @@ export default function LokasiPage() {
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
                         </Button>
-                        <Button variant="outline"
+                        <Button size="sm" variant={l.active ? "destructive" : "outline"}
                           type="button"
                           disabled={busyId === l.id}
                           onClick={() => toggleActive(l)}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                            l.active
-                              ? "border border-destructive/30 text-destructive hover:bg-destructive/10   "
-                              : "border border-success/30 text-success hover:bg-success/10   "
-                          }`}
                         >
                           {l.active ? "Nonaktifkan" : "Aktifkan"}
                         </Button>
@@ -640,13 +626,14 @@ export default function LokasiPage() {
                     onChange={(e) => setForm({ ...form, radius_m: e.target.value })}
                   />
                 </Field>
-                <label className="flex cursor-pointer items-center gap-3">
+                <Field orientation="horizontal">
                   <Checkbox
+                    id="l-active"
                     checked={form.active}
                     onCheckedChange={(checked) => setForm({ ...form, active: checked === true })}
                   />
-                  <span className="text-sm font-medium text-foreground ">Lokasi aktif</span>
-                </label>
+                  <FieldLabel htmlFor="l-active">Lokasi aktif</FieldLabel>
+                </Field>
 
                 {formError && (
                   <Alert variant="destructive">

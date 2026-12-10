@@ -1,5 +1,7 @@
 "use client";
 
+import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from "@/components/ui/field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
 import { Input as ShadcnInput } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -66,17 +68,6 @@ export default function PengaturanPage() {
     load();
   }, [load]);
 
-  function toggleDay(day: string) {
-    if (!settings) return;
-    const has = settings.workdays.includes(day);
-    setSettings({
-      ...settings,
-      workdays: has
-        ? settings.workdays.filter((d) => d !== day)
-        : [...settings.workdays, day],
-    });
-  }
-
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!settings) return;
@@ -135,28 +126,28 @@ export default function PengaturanPage() {
               Jam mulai dan selesai kerja yang dipakai untuk penilaian keterlambatan.
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="s-work-start" className="mb-1.5 block text-sm font-medium text-foreground ">
+              <Field>
+                <FieldLabel htmlFor="s-work-start">
                   Jam Mulai
-                </label>
+                </FieldLabel>
                 <TimeInput
                   id="s-work-start"
                   required
                   value={settings.work_start}
                   onValueChange={(v) => set("work_start", v)}
                 />
-              </div>
-              <div>
-                <label htmlFor="s-work-end" className="mb-1.5 block text-sm font-medium text-foreground ">
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="s-work-end">
                   Jam Selesai
-                </label>
+                </FieldLabel>
                 <TimeInput
                   id="s-work-end"
                   required
                   value={settings.work_end}
                   onValueChange={(v) => set("work_end", v)}
                 />
-              </div>
+              </Field>
             </div>
           </Card>
 
@@ -167,10 +158,10 @@ export default function PengaturanPage() {
               Berlaku untuk karyawan tanpa shift; karyawan ber-shift mengikuti jam shift.
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="s-window-mode" className="mb-1.5 block text-sm font-medium text-foreground ">
+              <Field>
+                <FieldLabel htmlFor="s-window-mode">
                   Mode Jendela
-                </label>
+                </FieldLabel>
                 <Select
                   id="s-window-mode"
                   value={settings.attendance_window_mode}
@@ -181,11 +172,11 @@ export default function PengaturanPage() {
                     { value: "block", label: "Block (tolak di luar jendela)" },
                   ]}
                 />
-              </div>
-              <div>
-                <label htmlFor="s-late-grace" className="mb-1.5 block text-sm font-medium text-foreground ">
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="s-late-grace">
                   Toleransi Telat (menit)
-                </label>
+                </FieldLabel>
                 <ShadcnInput
                   id="s-late-grace"
                   type="number"
@@ -195,7 +186,7 @@ export default function PengaturanPage() {
                   value={Number.isNaN(settings.late_grace_minutes) ? "" : settings.late_grace_minutes}
                   onChange={(e) => set("late_grace_minutes", e.target.valueAsNumber)}
                 />
-              </div>
+              </Field>
             </div>
             <ul className="mt-4 list-disc space-y-1 pl-4 text-xs text-muted-foreground ">
               <li><strong>Off</strong>: pulang sebelum Jam Selesai tidak ditandai.</li>
@@ -221,24 +212,24 @@ export default function PengaturanPage() {
               aria-describedby="s-absen-mode-description"
               className="space-y-3"
             >
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4 transition-colors has-checked:border-primary/30 has-checked:bg-accent/60   ">
-                <RadioGroupItem value="both" className="mt-0.5" />
-                <span>
-                  <span className="block text-sm font-semibold text-foreground ">Datang + Pulang</span>
-                  <span className="block text-xs text-muted-foreground ">
-                    Karyawan absen saat masuk dan saat pulang kerja.
-                  </span>
-                </span>
-              </label>
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4 transition-colors has-checked:border-primary/30 has-checked:bg-accent/60   ">
-                <RadioGroupItem value="checkin_only" className="mt-0.5" />
-                <span>
-                  <span className="block text-sm font-semibold text-foreground ">Datang Saja</span>
-                  <span className="block text-xs text-muted-foreground ">
-                    Cukup satu absensi saat datang, tanpa absen pulang.
-                  </span>
-                </span>
-              </label>
+              <FieldLabel htmlFor="s-absen-mode-both">
+                <Field orientation="horizontal">
+                  <RadioGroupItem value="both" id="s-absen-mode-both" />
+                  <FieldContent>
+                    <FieldTitle>Datang + Pulang</FieldTitle>
+                    <FieldDescription>Karyawan absen saat masuk dan saat pulang kerja.</FieldDescription>
+                  </FieldContent>
+                </Field>
+              </FieldLabel>
+              <FieldLabel htmlFor="s-absen-mode-checkin_only">
+                <Field orientation="horizontal">
+                  <RadioGroupItem value="checkin_only" id="s-absen-mode-checkin_only" />
+                  <FieldContent>
+                    <FieldTitle>Datang Saja</FieldTitle>
+                    <FieldDescription>Cukup satu absensi saat datang, tanpa absen pulang.</FieldDescription>
+                  </FieldContent>
+                </Field>
+              </FieldLabel>
             </RadioGroup>
           </Card>
 
@@ -248,25 +239,21 @@ export default function PengaturanPage() {
             <p className="mb-4 text-xs text-muted-foreground ">
               Hari dalam seminggu yang dihitung sebagai hari kerja.
             </p>
-            <div className="flex flex-wrap gap-2">
-              {DAYS.map((d) => {
-                const on = settings.workdays.includes(d.value);
-                return (
-                  <Button variant="outline"
-                    key={d.value}
-                    type="button"
-                    onClick={() => toggleDay(d.value)}
-                    className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                      on
-                        ? "bg-primary text-white shadow-sm"
-                        : "border border-border text-muted-foreground hover:bg-muted   "
-                    }`}
-                  >
-                    {d.label}
-                  </Button>
-                );
-              })}
-            </div>
+            <ToggleGroup
+              multiple
+              variant="outline"
+              spacing={2}
+              aria-label="Hari kerja"
+              value={settings.workdays}
+              onValueChange={(days) => set("workdays", days)}
+              className="flex-wrap"
+            >
+              {DAYS.map((d) => (
+                <ToggleGroupItem key={d.value} value={d.value}>
+                  {d.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </Card>
 
           {/* Kebijakan foto */}
@@ -277,6 +264,7 @@ export default function PengaturanPage() {
             </p>
             <div className="max-w-xs">
               <Select
+                aria-label="Kebijakan foto"
                 value={settings.photo_policy}
                 onValueChange={(v) => set("photo_policy", v as AppSettings["photo_policy"])}
                 options={[

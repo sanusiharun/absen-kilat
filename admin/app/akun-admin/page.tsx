@@ -1,5 +1,6 @@
 "use client";
 
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Input as ShadcnInput } from "@/components/ui/input";
 
@@ -148,10 +149,10 @@ export default function AkunAdminPage() {
         <Card>
           <CardHeader title="Ganti Kata Sandi" subtitle="Perbarui kata sandi login admin" />
           <form onSubmit={changePassword} className="space-y-4 p-6">
-            <div>
-              <label htmlFor="pw-current" className="mb-1.5 block text-sm font-medium text-foreground ">
+            <Field>
+              <FieldLabel htmlFor="pw-current">
                 Kata Sandi Saat Ini
-              </label>
+              </FieldLabel>
               <div className="relative">
                 <Icon
                   name="lock"
@@ -168,11 +169,11 @@ export default function AkunAdminPage() {
                   placeholder="••••••••"
                 />
               </div>
-            </div>
-            <div>
-              <label htmlFor="pw-new" className="mb-1.5 block text-sm font-medium text-foreground ">
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="pw-new">
                 Kata Sandi Baru
-              </label>
+              </FieldLabel>
               <div className="relative">
                 <Icon
                   name="key"
@@ -190,11 +191,11 @@ export default function AkunAdminPage() {
                   placeholder="Minimal 8 karakter"
                 />
               </div>
-            </div>
-            <div>
-              <label htmlFor="pw-confirm" className="mb-1.5 block text-sm font-medium text-foreground ">
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="pw-confirm">
                 Konfirmasi Kata Sandi Baru
-              </label>
+              </FieldLabel>
               <div className="relative">
                 <Icon
                   name="key"
@@ -211,7 +212,7 @@ export default function AkunAdminPage() {
                   placeholder="Ulangi kata sandi baru"
                 />
               </div>
-            </div>
+            </Field>
 
             {pwError && (
               <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">

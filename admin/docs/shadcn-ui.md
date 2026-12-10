@@ -60,8 +60,9 @@ and the Playwright checks listed below.
 | Chart | dashboard trend line, status donut, location bars; laporan trend line | raw ResponsiveContainer, hex colours, custom LegendRow | ChartContainer/Config/Tooltip/Legend | FIXED | FE-06 |
 | Button | 69 call sites in 20 files | per-page bg/rounded/padding overrides, `primaryBtnCls`/`secondaryBtnCls` | official variants/sizes | FIXED | FE-07 |
 | Dialog | absensi override, approval/cuti/lembur reject, lokasi form + QR, pengguna add/edit, roster assign, shift form, menu access | custom header + close button, custom padding/footer | DialogHeader/Footer, default close, DialogClose, scroll body | FIXED | FE-08 |
+| Button / Toggle Group | activate/deactivate (shift, lokasi, pengguna), pengaturan workdays | template-string colour overrides missed by FE-07; workdays as pressed Buttons | `variant` destructive/outline; ToggleGroup `multiple` outline | FIXED | FE-09 |
 | Field / Label | all dialog forms + checkpoint inline reject | `<label className=…>` + ad hoc errors | Field, FieldLabel, FieldError | FIXED | FE-08 |
-| Field / Label | page forms: absensi filters, pengaturan, qr, akun-admin, laporan, shift/pengguna non-dialog fields | `<label className=…>` + ad hoc spacing/errors | Field, FieldLabel, FieldError, FieldGroup | MIGRATE | FE-09 |
+| Field / Label | page forms: absensi filters, pengaturan, qr, akun-admin, laporan; checkbox labels (shift, lokasi, pengguna, roster user list) | `<label className=…>` wrappers, ad hoc spacing/errors | Field, FieldLabel, FieldError, FieldDescription, FieldSet/FieldLegend, horizontal Field + Checkbox | FIXED | FE-09 |
 | Card | dashboard stat/chart cards, shift, lokasi, device, qr; `Card` adapter without CardContent | `div.rounded-2xl.bg-card` | Card + CardHeader/Content | MIGRATE | FE-10 |
 | Progress | device usage bars | div bars | Progress | MIGRATE | FE-10 |
 | Alert | dialog error divs | custom tinted divs | Alert | FIXED | FE-08 |
@@ -71,7 +72,7 @@ and the Playwright checks listed below.
 | Table | all list pages | official Table | Table | COMPLIANT (spot-checked) | — |
 | Pagination | `components/pagination.tsx` | official Pagination + Button/Input | Pagination | COMPLIANT (spot-checked) | — |
 | Avatar | `ui.tsx` adapter | official Avatar + name-hash colour fallback | Avatar | DOMAIN (fallback colour) | — |
-| Checkbox / Radio Group | pengaturan, roster, shift, lokasi, pengguna, menu access | official primitives | — | NOT VERIFIED | FE-09 |
+| Checkbox / Radio Group | pengaturan absen mode, roster, shift, lokasi, pengguna | official primitives in custom `<label>` cards | Field horizontal; Radio Group "Choice Card" (FieldLabel > Field > FieldContent/FieldTitle/FieldDescription) | FIXED | FE-09 |
 | Skeleton | `Spinner` adapter | official Skeleton | Skeleton | COMPLIANT | — |
 | Input / Textarea | all forms | official primitives, some with class overrides | Input / Textarea | NOT VERIFIED (overrides audited with FE-08/09) | FE-09 |
 
@@ -123,3 +124,14 @@ native `required`) and exactly one request on double-click submit. FE-01..06
 suites re-run on this build: 26/26 and 35/35. Full 19-route matrix
 (114 shots) re-captured: no overflow, no console errors. Images:
 `dialog-*.webp`, `fe07-*-{before,after}.webp`.
+
+## Verification (FE-09)
+
+Checks at 1440 light and 390 dark (10/10 pass): pengaturan workdays
+ToggleGroup (5 pressed from fixture, toggle Sab on / Sen off) and "Datang
+Saja" choice card are reflected in the saved settings payload
+(`workdays` = tue..sat, `absen_mode` = checkin_only); clicking checkbox
+labels toggles the checkbox (shift filter, shift dialog, roster user list
+with the "(n dipilih)" legend); absensi filters keep labels and no overflow;
+laporan date picker opens from its label. Regression on the same build:
+FE-01..06 26/26 and 35/35 (three runs), FE-08 24/24. Images: `fe09-*.webp`.
