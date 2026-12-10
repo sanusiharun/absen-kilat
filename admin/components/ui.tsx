@@ -27,6 +27,8 @@ import {
   Empty as ShadcnEmpty,
   EmptyHeader,
   EmptyTitle,
+  EmptyDescription,
+  EmptyMedia,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -56,6 +58,33 @@ export function Empty({ height = 160 }: { height?: number }) {
         <EmptyTitle className="font-normal text-xs text-muted-foreground">
           Belum ada data
         </EmptyTitle>
+      </EmptyHeader>
+    </ShadcnEmpty>
+  );
+}
+
+/** Keadaan kosong (pola resmi shadcn Empty: media ikon, judul, deskripsi). */
+export function EmptyState({
+  icon,
+  title,
+  description,
+  className,
+}: {
+  icon?: Parameters<typeof Icon>[0]["name"];
+  title: ReactNode;
+  description?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <ShadcnEmpty className={className}>
+      <EmptyHeader>
+        {icon && (
+          <EmptyMedia variant="icon">
+            <Icon name={icon} />
+          </EmptyMedia>
+        )}
+        <EmptyTitle>{title}</EmptyTitle>
+        {description && <EmptyDescription>{description}</EmptyDescription>}
       </EmptyHeader>
     </ShadcnEmpty>
   );

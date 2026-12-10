@@ -15,7 +15,7 @@ import { useRouter } from "next/navigation";
 import { api, clearToken, getToken, mediaURL } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, ErrorBanner, Pill, Spinner, SuccessBanner } from "@/components/ui";
+import { Card, ErrorBanner, Pill, Spinner, SuccessBanner , EmptyState } from "@/components/ui";
 import { Pagination } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { formatDateTime } from "@/lib/format";
@@ -219,19 +219,15 @@ export default function ApprovalPage() {
             {loading ? (
               <Spinner label="Memuat approval..." />
             ) : rows.length === 0 ? (
-              <div className="flex flex-col items-center px-6 py-14 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground  ">
-                  <Icon name="check-list" className="h-7 w-7" />
-                </div>
-                <p className="mt-4 text-sm font-semibold text-foreground ">
-                  Tidak ada {TABS.find((t) => t.key === tab)?.label.toLowerCase()} approval
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground ">
-                  {tab === "pending"
+              <EmptyState
+                icon="check-list"
+                title={<>Tidak ada {TABS.find((t) => t.key === tab)?.label.toLowerCase()} approval</>}
+                description={
+                  tab === "pending"
                     ? "Semua absensi sudah ditinjau. Keren!"
-                    : "Belum ada riwayat approval pada status ini."}
-                </p>
-              </div>
+                    : "Belum ada riwayat approval pada status ini."
+                }
+              />
             ) : (
               <ShadcnTable className="w-full text-sm">
                 <ShadcnTableHeader>

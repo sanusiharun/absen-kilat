@@ -23,7 +23,7 @@ import { api } from "@/lib/api";
 import { Section, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, CardHeader, ErrorBanner, Pill, SuccessBanner, StatCard } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill, SuccessBanner, StatCard , EmptyState } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { Select } from "@/components/fields";
@@ -422,15 +422,7 @@ export default function LokasiPage() {
           <div className="overflow-x-auto">
             <Section state={qrSection}>
             {() => qrTokens.length === 0 ? (
-              <div className="flex flex-col items-center px-6 py-10 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground  ">
-                  <Icon name="qrcode" className="h-6 w-6" />
-                </div>
-                <p className="mt-3 text-sm font-semibold text-foreground ">Belum ada token QR</p>
-                <p className="mt-1 text-xs text-muted-foreground ">
-                  Klik &quot;Buat QR&quot; pada salah satu lokasi aktif di atas.
-                </p>
-              </div>
+              <EmptyState icon="qrcode" title="Belum ada token QR" description={<>Klik &quot;Buat QR&quot; pada salah satu lokasi aktif di atas.</>} />
             ) : (
               <ShadcnTable className="w-full text-sm">
                 <ShadcnTableHeader>

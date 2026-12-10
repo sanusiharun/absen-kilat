@@ -67,7 +67,8 @@ and the Playwright checks listed below.
 | Progress | device proportion, laporan per-day attendance | div bars | Progress (with aria value + label) | FIXED | FE-10 |
 | Alert | dialog error divs | custom tinted divs | Alert | FIXED | FE-08 |
 | Alert | `ErrorBanner`/`SuccessBanner` (all pages), approval success div | Alert with colour/padding overrides; raw div | Alert default/destructive + icon + AlertAction | FIXED | FE-10 |
-| Empty | approval, cuti, lembur, tim, roster empty states | custom icon + text | Empty | MIGRATE | FE-11 |
+| Empty | approval, checkpoint queue, cuti, lembur, tim, proyek (×3), lokasi QR | custom icon tile + paragraphs | Empty (EmptyMedia icon, EmptyTitle, EmptyDescription) via `EmptyState` | FIXED | FE-11 |
+| Empty (table rows) | absensi, pengguna, lokasi, shift, roster, device, laporan, dashboard, range reports | `TableCell colSpan` + centred text | data-table "No results" row | COMPLIANT (official data-table pattern) | — |
 | Badge | `Pill` (30 call sites) | Badge secondary + colour classes for status semantics | Badge | NOT VERIFIED (status colours may stay DOMAIN) | FE-11 |
 | Table | all list pages | official Table | Table | COMPLIANT (spot-checked) | — |
 | Pagination | `components/pagination.tsx` | official Pagination + Button/Input | Pagination | COMPLIANT (spot-checked) | — |
@@ -144,3 +145,11 @@ with `aria-valuenow` equal to the computed value (device top = 100, laporan
 (`role=status`); a 500 from `/admin/shifts` shows the destructive Alert.
 Success uses the default Alert with a `text-success` icon (no official
 success variant). Images: `fe10-*.webp`.
+
+## Verification (FE-11)
+
+With every list endpoint answering empty (1440 light / 390 dark, 16/16):
+each page renders `[data-slot=empty]` with the expected title (approval,
+cuti, lembur, tim, proyek, lokasi QR with icon media, checkpoint tab).
+Regression on the same build: 26/26, 35/35, FE-08 24/24, FE-09 10/10,
+FE-10 10/10. Images: `fe11-*.webp`.
