@@ -1,5 +1,7 @@
 "use client";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -11,7 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
 
@@ -364,99 +366,90 @@ export default function RosterPage() {
 
       {canCreate && modalOpen && (
         <Dialog open onOpenChange={(open) => { if (!open) setModalOpen(false); }}>
-          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-0 shadow-xl sm:max-w-lg">
-            <div className="max-h-[90vh] overflow-y-auto p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <DialogTitle className="text-lg font-bold text-foreground">Tugaskan Shift</DialogTitle>
-              <Button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                variant="ghost"
-                size="icon"
-                aria-label="Tutup dialog"
-              >
-                <Icon name="x" className="h-4 w-4" />
-              </Button>
-            </div>
+          <DialogContent finalFocus={dialogFocus.finalFocus} className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Tugaskan Shift</DialogTitle>
+            </DialogHeader>
 
-            <form onSubmit={submit} noValidate className="space-y-4">
-              {optionsLoading && <Spinner label="Memuat pilihan penugasan..." />}
-              {optionsError && (
-                <>
-                  <ErrorBanner message={optionsError} />
-                  <Button type="button" onClick={loadOptions} variant="link" size="sm" >
-                    Muat ulang pilihan
-                  </Button>
-                </>
-              )}
-              {noShiftNotice}
-              <div>
-                <label htmlFor="r-shift" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Shift
-                </label>
-                <Select
-                  id="r-shift"
-                  value={form.shift_id}
-                  onValueChange={(v) => setForm({ ...form, shift_id: v })}
-                  options={[{ value: "", label: "— Pilih shift —" }, ...shifts.map((s) => ({ value: s.id, label: `${s.code} — ${s.name}` }))]}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="r-start" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Tanggal Mulai
-                  </label>
-                  <DatePicker
-                    id="r-start"
-                    value={form.start_date}
-                    onValueChange={(v) => setForm({ ...form, start_date: v })}
-                    max={form.end_date || undefined}
+            <form onSubmit={submit} noValidate className="contents">
+              <div className="-mx-4 grid max-h-[60vh] gap-4 overflow-y-auto px-4">
+                {optionsLoading && <Spinner label="Memuat pilihan penugasan..." />}
+                {optionsError && (
+                  <>
+                    <ErrorBanner message={optionsError} />
+                    <Button type="button" onClick={loadOptions} variant="link" size="sm" >
+                      Muat ulang pilihan
+                    </Button>
+                  </>
+                )}
+                {noShiftNotice}
+                <Field>
+                  <FieldLabel htmlFor="r-shift">
+                    Shift
+                  </FieldLabel>
+                  <Select
+                    id="r-shift"
+                    value={form.shift_id}
+                    onValueChange={(v) => setForm({ ...form, shift_id: v })}
+                    options={[{ value: "", label: "— Pilih shift —" }, ...shifts.map((s) => ({ value: s.id, label: `${s.code} — ${s.name}` }))]}
                   />
+                </Field>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <Field>
+                    <FieldLabel htmlFor="r-start">
+                      Tanggal Mulai
+                    </FieldLabel>
+                    <DatePicker
+                      id="r-start"
+                      value={form.start_date}
+                      onValueChange={(v) => setForm({ ...form, start_date: v })}
+                      max={form.end_date || undefined}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="r-end">
+                      Tanggal Selesai
+                    </FieldLabel>
+                    <DatePicker
+                      id="r-end"
+                      value={form.end_date}
+                      onValueChange={(v) => setForm({ ...form, end_date: v })}
+                      min={form.start_date || undefined}
+                    />
+                  </Field>
                 </div>
+
                 <div>
-                  <label htmlFor="r-end" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Tanggal Selesai
-                  </label>
-                  <DatePicker
-                    id="r-end"
-                    value={form.end_date}
-                    onValueChange={(v) => setForm({ ...form, end_date: v })}
-                    min={form.start_date || undefined}
-                  />
+                  <span className="mb-1.5 block text-sm font-medium text-foreground ">
+                    Pegawai ({form.user_ids.length} dipilih)
+                  </span>
+                  <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-border p-2 ">
+                    {!optionsLoading && !optionsError && users.length === 0 && (
+                      <p className="px-2 py-1 text-xs text-muted-foreground ">Tidak ada pegawai aktif.</p>
+                    )}
+                    {users.map((u) => (
+                      <label
+                        key={u.id}
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted  "
+                      >
+                        <Checkbox
+                          checked={form.user_ids.includes(u.id)}
+                          onCheckedChange={() => toggleUser(u.id)}
+                        />
+                        {u.name}
+                      </label>
+                    ))}
+                  </div>
                 </div>
+
+                {formError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{formError}</AlertDescription>
+                  </Alert>
+                )}
               </div>
-
-              <div>
-                <span className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Pegawai ({form.user_ids.length} dipilih)
-                </span>
-                <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-border p-2 ">
-                  {!optionsLoading && !optionsError && users.length === 0 && (
-                    <p className="px-2 py-1 text-xs text-muted-foreground ">Tidak ada pegawai aktif.</p>
-                  )}
-                  {users.map((u) => (
-                    <label
-                      key={u.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted  "
-                    >
-                      <Checkbox
-                        checked={form.user_ids.includes(u.id)}
-                        onCheckedChange={() => toggleUser(u.id)}
-                      />
-                      {u.name}
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {formError && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
-                  {formError}
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-2">
+              <DialogFooter>
                 <Button
                   type="button"
                   onClick={() => setModalOpen(false)}
@@ -470,9 +463,8 @@ export default function RosterPage() {
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-            </div>
           </DialogContent>
         </Dialog>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Field, FieldError } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
 
@@ -147,8 +148,10 @@ export default function CheckpointQueue() {
                 </div>
                 {rejectId === c.id && (
                   <form onSubmit={submitReject} className="mt-3 space-y-2">
+                    <Field data-invalid={!!rejectError || undefined}>
                     <ShadcnTextarea
                       aria-label="Alasan penolakan"
+                      aria-invalid={!!rejectError || undefined}
                       placeholder="Alasan penolakan (wajib)"
                       rows={3}
                       required
@@ -156,7 +159,8 @@ export default function CheckpointQueue() {
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
                     />
-                    {rejectError && <p className="font-medium text-destructive ">{rejectError}</p>}
+                    {rejectError && <FieldError>{rejectError}</FieldError>}
+                    </Field>
                     <div className="flex justify-end gap-2">
                       <Button size="sm" variant="outline"
                         type="button"

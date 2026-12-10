@@ -1,5 +1,7 @@
 "use client";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -11,7 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input as ShadcnInput } from "@/components/ui/input";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
@@ -513,23 +515,14 @@ export default function LokasiPage() {
       {/* Modal preview QR */}
       {freshQr && (
         <Dialog open onOpenChange={(open) => { if (!open) setFreshQr(null); }}>
-          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-6 shadow-xl sm:max-w-sm">
-            <div className="mb-4 flex items-center justify-between">
-              <DialogTitle className="text-lg font-bold text-foreground">QR Absensi</DialogTitle>
-              <Button
-                type="button"
-                onClick={() => setFreshQr(null)}
-                variant="ghost"
-                size="icon"
-                aria-label="Tutup panel QR"
-              >
-                <Icon name="x" className="h-4 w-4" />
-              </Button>
-            </div>
-            <DialogDescription className="mb-4 text-sm">
-              QR untuk <span className="font-semibold text-foreground">{freshQr.locationName}</span>.
-              Karyawan memindai QR ini lalu mengisi form absensi publik.
-            </DialogDescription>
+          <DialogContent finalFocus={dialogFocus.finalFocus} className="sm:max-w-sm">
+            <DialogHeader>
+              <DialogTitle>QR Absensi</DialogTitle>
+              <DialogDescription>
+                QR untuk <span className="font-semibold text-foreground">{freshQr.locationName}</span>.
+                Karyawan memindai QR ini lalu mengisi form absensi publik.
+              </DialogDescription>
+            </DialogHeader>
             <div className="flex justify-center rounded-2xl border border-border bg-card p-4 ">
               {freshQr.dataUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -540,36 +533,28 @@ export default function LokasiPage() {
                 </div>
               )}
             </div>
-            <div className="mt-4">
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
-                URL Publik
-              </div>
+            <Field>
+              <FieldLabel htmlFor="qr-public-url">URL Publik</FieldLabel>
               <div className="flex items-center gap-2">
                 <ShadcnInput
+                  id="qr-public-url"
                   readOnly
                   value={freshQr.url}
                   onFocus={(e) => e.target.select()}
-                  className="w-full rounded-lg border border-border bg-muted px-3 py-2 font-mono text-xs text-muted-foreground focus:outline-none   "
+                  className="font-mono text-xs"
                 />
-                <Button size="sm"
+                <Button
                   type="button"
                   onClick={() => copyQrUrl(freshQr.url)}
-                  className="shrink-0"
                 >
-                  <Icon name={copied ? "check" : "copy"} className="h-3.5 w-3.5" />
+                  <Icon name={copied ? "check" : "copy"} data-icon="inline-start" />
                   {copied ? "Tersalin" : "Salin"}
                 </Button>
               </div>
-            </div>
-            <div className="mt-5 flex justify-end">
-              <Button
-                type="button"
-                onClick={() => setFreshQr(null)}
-                variant="outline"
-              >
-                Tutup
-              </Button>
-            </div>
+            </Field>
+            <DialogFooter>
+              <DialogClose render={<Button type="button" variant="outline" />}>Tutup</DialogClose>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       )}
@@ -577,110 +562,99 @@ export default function LokasiPage() {
       {/* Modal tambah/edit lokasi */}
       {modal !== null && (
         <Dialog open onOpenChange={(open) => { if (!open) setModal(null); }}>
-          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-0 shadow-xl sm:max-w-md">
-            <div className="max-h-[90vh] overflow-y-auto p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <DialogTitle className="text-lg font-bold text-foreground">
-                {modal === "add" ? "Tambah Lokasi" : "Edit Lokasi"}
-              </DialogTitle>
-              <Button
-                type="button"
-                onClick={() => setModal(null)}
-                variant="ghost"
-                size="icon"
-                aria-label="Tutup dialog"
-              >
-                <Icon name="x" className="h-4 w-4" />
-              </Button>
-            </div>
+          <DialogContent finalFocus={dialogFocus.finalFocus} className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>{modal === "add" ? "Tambah Lokasi" : "Edit Lokasi"}</DialogTitle>
+            </DialogHeader>
 
-            <form onSubmit={submit} className="space-y-4">
-              <div>
-                <label htmlFor="l-name" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Nama Lokasi
-                </label>
-                <ShadcnInput
-                  id="l-name"
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="cth: Kantor Pusat"
-                />
-              </div>
-              <div>
-                <label htmlFor="l-type" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Tipe
-                </label>
-                <Select
-                  id="l-type"
-                  value={form.type}
-                  onValueChange={(v) => setForm({ ...form, type: v as LocForm["type"] })}
-                  options={[
-                    { value: "office", label: "Kantor" },
-                    { value: "client", label: "Klien" },
-                    { value: "field", label: "Lapangan" },
-                  ]}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="l-lat" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Latitude
-                  </label>
+            <form onSubmit={submit} className="contents">
+              <div className="-mx-4 grid max-h-[60vh] gap-4 overflow-y-auto px-4">
+                <Field>
+                  <FieldLabel htmlFor="l-name">
+                    Nama Lokasi
+                  </FieldLabel>
                   <ShadcnInput
-                    id="l-lat"
+                    id="l-name"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="cth: Kantor Pusat"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="l-type">
+                    Tipe
+                  </FieldLabel>
+                  <Select
+                    id="l-type"
+                    value={form.type}
+                    onValueChange={(v) => setForm({ ...form, type: v as LocForm["type"] })}
+                    options={[
+                      { value: "office", label: "Kantor" },
+                      { value: "client", label: "Klien" },
+                      { value: "field", label: "Lapangan" },
+                    ]}
+                  />
+                </Field>
+                <div className="grid grid-cols-2 gap-4">
+                  <Field>
+                    <FieldLabel htmlFor="l-lat">
+                      Latitude
+                    </FieldLabel>
+                    <ShadcnInput
+                      id="l-lat"
+                      required
+                      type="number"
+                      step="any"
+                      value={form.lat}
+                      onChange={(e) => setForm({ ...form, lat: e.target.value })}
+                      placeholder="-6.2088"
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="l-lng">
+                      Longitude
+                    </FieldLabel>
+                    <ShadcnInput
+                      id="l-lng"
+                      required
+                      type="number"
+                      step="any"
+                      value={form.lng}
+                      onChange={(e) => setForm({ ...form, lng: e.target.value })}
+                      placeholder="106.8456"
+                    />
+                  </Field>
+                </div>
+                <GpsButton onPosition={(lat, lng) => setForm((f) => ({ ...f, lat, lng }))} />
+                <Field>
+                  <FieldLabel htmlFor="l-radius">
+                    Radius (meter)
+                  </FieldLabel>
+                  <ShadcnInput
+                    id="l-radius"
                     required
                     type="number"
-                    step="any"
-                    value={form.lat}
-                    onChange={(e) => setForm({ ...form, lat: e.target.value })}
-                    placeholder="-6.2088"
+                    min={1}
+                    value={form.radius_m}
+                    onChange={(e) => setForm({ ...form, radius_m: e.target.value })}
                   />
-                </div>
-                <div>
-                  <label htmlFor="l-lng" className="mb-1.5 block text-sm font-medium text-foreground ">
-                    Longitude
-                  </label>
-                  <ShadcnInput
-                    id="l-lng"
-                    required
-                    type="number"
-                    step="any"
-                    value={form.lng}
-                    onChange={(e) => setForm({ ...form, lng: e.target.value })}
-                    placeholder="106.8456"
+                </Field>
+                <label className="flex cursor-pointer items-center gap-3">
+                  <Checkbox
+                    checked={form.active}
+                    onCheckedChange={(checked) => setForm({ ...form, active: checked === true })}
                   />
-                </div>
-              </div>
-              <GpsButton onPosition={(lat, lng) => setForm((f) => ({ ...f, lat, lng }))} />
-              <div>
-                <label htmlFor="l-radius" className="mb-1.5 block text-sm font-medium text-foreground ">
-                  Radius (meter)
+                  <span className="text-sm font-medium text-foreground ">Lokasi aktif</span>
                 </label>
-                <ShadcnInput
-                  id="l-radius"
-                  required
-                  type="number"
-                  min={1}
-                  value={form.radius_m}
-                  onChange={(e) => setForm({ ...form, radius_m: e.target.value })}
-                />
+
+                {formError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{formError}</AlertDescription>
+                  </Alert>
+                )}
               </div>
-              <label className="flex cursor-pointer items-center gap-3">
-                <Checkbox
-                  checked={form.active}
-                  onCheckedChange={(checked) => setForm({ ...form, active: checked === true })}
-                />
-                <span className="text-sm font-medium text-foreground ">Lokasi aktif</span>
-              </label>
-
-              {formError && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive   ">
-                  {formError}
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-2">
+              <DialogFooter>
                 <Button
                   type="button"
                   onClick={() => setModal(null)}
@@ -694,9 +668,8 @@ export default function LokasiPage() {
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-            </div>
           </DialogContent>
         </Dialog>
       )}

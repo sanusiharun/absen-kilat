@@ -3,8 +3,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea as ShadcnTextarea } from "@/components/ui/textarea";
 
 /* Halaman Cuti (modul leave): daftar pengajuan cuti dengan tab status,
@@ -85,6 +85,7 @@ export default function CutiPage() {
   const [error, setError] = useState("");
   const [acting, setActing] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
+  const [rejectError, setRejectError] = useState("");
   const dialogFocus = useDialogReturnFocus();
   const [rejectReason, setRejectReason] = useState("");
 
@@ -127,16 +128,17 @@ export default function CutiPage() {
     dialogFocus.rememberTrigger(event);
     setRejectId(id);
     setRejectReason("");
+    setRejectError("");
   };
 
   const submitReject = async () => {
     if (!rejectId) return;
     if (!rejectReason.trim()) {
-      setError("Alasan penolakan wajib diisi");
+      setRejectError("Alasan penolakan wajib diisi");
       return;
     }
     setActing(rejectId);
-    setError("");
+    setRejectError("");
     try {
       await api(`/admin/leave/${rejectId}/reject`, {
         method: "POST",
@@ -146,7 +148,7 @@ export default function CutiPage() {
       setRejectReason("");
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal menolak");
+      setRejectError(e instanceof Error ? e.message : "Gagal menolak");
     } finally {
       setActing(null);
     }
@@ -294,39 +296,39 @@ export default function CutiPage() {
       {/* Modal tolak */}
       {rejectId ? (
         <Dialog open onOpenChange={(open) => { if (!open) setRejectId(null); }}>
-          <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="gap-0 rounded-2xl p-6 shadow-xl sm:max-w-md">
-            <DialogTitle className="text-base font-bold text-foreground">Tolak Pengajuan Cuti</DialogTitle>
-            <DialogDescription className="mt-1 text-sm">
-              Berikan alasan penolakan (wajib).
-            </DialogDescription>
-            <div className="mt-3 space-y-2">
-              <Label htmlFor="leave-reject-reason">Alasan penolakan (wajib)</Label>
-              <ShadcnTextarea
-                id="leave-reject-reason"
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-                rows={3}
-                className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-primary/30   "
-                placeholder="Mis. Kuota tidak cukup / tanggal bentrok dengan proyek"
-              />
-            </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <Button
-                type="button"
-                onClick={() => setRejectId(null)}
-                variant="outline"
-              >
-                Batal
-              </Button>
-              <Button
-                type="button"
-                onClick={submitReject}
-                disabled={acting === rejectId}
-                variant="destructive"
-              >
-                Tolak
-              </Button>
-            </div>
+          <DialogContent finalFocus={dialogFocus.finalFocus} className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Tolak Pengajuan Cuti</DialogTitle>
+              <DialogDescription>Berikan alasan penolakan (wajib).</DialogDescription>
+            </DialogHeader>
+            <form
+              className="contents"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitReject();
+              }}
+            >
+              <FieldGroup>
+                <Field data-invalid={!!rejectError || undefined}>
+                  <FieldLabel htmlFor="leave-reject-reason">Alasan penolakan (wajib)</FieldLabel>
+                  <ShadcnTextarea
+                    id="leave-reject-reason"
+                    value={rejectReason}
+                    onChange={(e) => setRejectReason(e.target.value)}
+                    rows={3}
+                    aria-invalid={!!rejectError || undefined}
+                    placeholder="Mis. Kuota tidak cukup / tanggal bentrok dengan proyek"
+                  />
+                  {rejectError && <FieldError>{rejectError}</FieldError>}
+                </Field>
+              </FieldGroup>
+              <DialogFooter>
+                <DialogClose render={<Button type="button" variant="outline" />}>Batal</DialogClose>
+                <Button type="submit" disabled={acting === rejectId} variant="destructive">
+                  Tolak
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
       ) : null}

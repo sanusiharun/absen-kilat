@@ -3,7 +3,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 
 /* Halaman Lembur (modul overtime): daftar klaim lembur dengan tab status,
@@ -231,14 +231,15 @@ export default function LemburPage() {
           setRejectError("");
         }}
       >
-        <DialogContent finalFocus={dialogFocus.finalFocus} showCloseButton={false} className="sm:max-w-md">
+        <DialogContent finalFocus={dialogFocus.finalFocus} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Tolak Klaim Lembur</DialogTitle>
             <DialogDescription>Alasan penolakan wajib dicatat.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={submitRejection} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="overtime-rejection-reason">Alasan penolakan</Label>
+          <form onSubmit={submitRejection} className="contents">
+            <FieldGroup>
+            <Field data-invalid={!!rejectError || undefined}>
+              <FieldLabel htmlFor="overtime-rejection-reason">Alasan penolakan</FieldLabel>
               <Textarea
                 id="overtime-rejection-reason"
                 rows={4}
@@ -247,8 +248,9 @@ export default function LemburPage() {
                 aria-invalid={Boolean(rejectError) || undefined}
                 placeholder="Tulis alasan penolakan"
               />
-            </div>
-            {rejectError && <ErrorBanner message={rejectError} />}
+              {rejectError && <FieldError>{rejectError}</FieldError>}
+            </Field>
+            </FieldGroup>
             <DialogFooter>
               <Button
                 type="button"
