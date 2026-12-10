@@ -15,7 +15,7 @@ import { useRouter } from "next/navigation";
 import { api, clearToken, getToken, mediaURL } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Card, ErrorBanner, Pill, Spinner, SuccessBanner } from "@/components/ui";
 import { Pagination } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { formatDateTime } from "@/lib/format";
@@ -196,11 +196,7 @@ export default function ApprovalPage() {
         </TabsContent>
         <TabsContent value="absensi">
         <ErrorBanner message={error} />
-        {success && (
-          <div className="mb-6 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm font-medium text-success   ">
-            {success}
-          </div>
-        )}
+        <SuccessBanner message={success} />
 
         <Card>
           {/* Filter tab */}

@@ -63,10 +63,10 @@ and the Playwright checks listed below.
 | Button / Toggle Group | activate/deactivate (shift, lokasi, pengguna), pengaturan workdays | template-string colour overrides missed by FE-07; workdays as pressed Buttons | `variant` destructive/outline; ToggleGroup `multiple` outline | FIXED | FE-09 |
 | Field / Label | all dialog forms + checkpoint inline reject | `<label className=…>` + ad hoc errors | Field, FieldLabel, FieldError | FIXED | FE-08 |
 | Field / Label | page forms: absensi filters, pengaturan, qr, akun-admin, laporan; checkbox labels (shift, lokasi, pengguna, roster user list) | `<label className=…>` wrappers, ad hoc spacing/errors | Field, FieldLabel, FieldError, FieldDescription, FieldSet/FieldLegend, horizontal Field + Checkbox | FIXED | FE-09 |
-| Card | dashboard stat/chart cards, shift, lokasi, device, qr; `Card` adapter without CardContent | `div.rounded-2xl.bg-card` | Card + CardHeader/Content | MIGRATE | FE-10 |
-| Progress | device usage bars | div bars | Progress | MIGRATE | FE-10 |
+| Card | all pages via `Card`/`CardHeader`/`StatCard` adapters | official Card; StatCard = "Section Cards" (CardHeader/Description/Title/Action) | Card | COMPLIANT (re-audited; adapter only removes default gap/padding so pages set their own) | — |
+| Progress | device proportion, laporan per-day attendance | div bars | Progress (with aria value + label) | FIXED | FE-10 |
 | Alert | dialog error divs | custom tinted divs | Alert | FIXED | FE-08 |
-| Alert | approval/page success divs, `ErrorBanner`/`SuccessBanner` | custom tinted divs | Alert | MIGRATE | FE-11 |
+| Alert | `ErrorBanner`/`SuccessBanner` (all pages), approval success div | Alert with colour/padding overrides; raw div | Alert default/destructive + icon + AlertAction | FIXED | FE-10 |
 | Empty | approval, cuti, lembur, tim, roster empty states | custom icon + text | Empty | MIGRATE | FE-11 |
 | Badge | `Pill` (30 call sites) | Badge secondary + colour classes for status semantics | Badge | NOT VERIFIED (status colours may stay DOMAIN) | FE-11 |
 | Table | all list pages | official Table | Table | COMPLIANT (spot-checked) | — |
@@ -135,3 +135,12 @@ labels toggles the checkbox (shift filter, shift dialog, roster user list
 with the "(n dipilih)" legend); absensi filters keep labels and no overflow;
 laporan date picker opens from its label. Regression on the same build:
 FE-01..06 26/26 and 35/35 (three runs), FE-08 24/24. Images: `fe09-*.webp`.
+
+## Verification (FE-10)
+
+1440 light / 390 dark (10/10): device and laporan bars are `role=progressbar`
+with `aria-valuenow` equal to the computed value (device top = 100, laporan
+= round(present/total*100)); approve shows the success Alert
+(`role=status`); a 500 from `/admin/shifts` shows the destructive Alert.
+Success uses the default Alert with a `text-success` icon (no official
+success variant). Images: `fe10-*.webp`.
