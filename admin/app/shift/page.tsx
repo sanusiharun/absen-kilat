@@ -1,7 +1,7 @@
 "use client";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -370,13 +370,14 @@ export default function ShiftPage() {
           subtitle="Tambah, ubah, atau nonaktifkan shift kerja"
           right={
             <div className="flex flex-wrap items-center gap-3">
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground ">
+              <Field orientation="horizontal" className="w-auto">
                 <Checkbox
+                  id="shift-show-all"
                   checked={showAll}
                   onCheckedChange={(checked) => setShowAll(checked === true)}
                 />
-                Tampilkan nonaktif
-              </label>
+                <FieldLabel htmlFor="shift-show-all">Tampilkan nonaktif</FieldLabel>
+              </Field>
               <Button size="sm"
                 type="button"
                 onClick={openAdd}
@@ -455,15 +456,10 @@ export default function ShiftPage() {
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
                         </Button>
-                        <Button variant="outline"
+                        <Button size="sm" variant={s.active ? "destructive" : "outline"}
                           type="button"
                           disabled={busyId === s.id}
                           onClick={() => toggleActive(s)}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                            s.active
-                              ? "border border-destructive/30 text-destructive hover:bg-destructive/10   "
-                              : "border border-success/30 text-success hover:bg-success/10   "
-                          }`}
                         >
                           {busyId === s.id ? "Memproses..." : s.active ? "Nonaktifkan" : "Aktifkan"}
                         </Button>
@@ -514,15 +510,15 @@ export default function ShiftPage() {
                       maxLength={20}
                     />
                     {fieldErrors.code ? (
-                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.code}</p>
+                      <FieldError>{fieldErrors.code}</FieldError>
                     ) : (
-                      <p className="mt-1 text-[11px] text-muted-foreground ">A–Z, 0–9, tanda hubung</p>
+                      <FieldDescription>A–Z, 0–9, tanda hubung</FieldDescription>
                     )}
                   </Field>
-                  <div className="sm:col-span-2">
-                    <label htmlFor="s-name" className="mb-1.5 block text-sm font-medium text-foreground ">
+                  <Field className="sm:col-span-2">
+                    <FieldLabel htmlFor="s-name">
                       Nama Shift
-                    </label>
+                    </FieldLabel>
                     <ShadcnInput
                       id="s-name"
                       required
@@ -532,19 +528,16 @@ export default function ShiftPage() {
                       maxLength={80}
                     />
                     {fieldErrors.name && (
-                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.name}</p>
+                      <FieldError>{fieldErrors.name}</FieldError>
                     )}
-                  </div>
+                  </Field>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label
-                      htmlFor="s-start"
-                      className="mb-1.5 block text-sm font-medium text-foreground "
-                    >
+                  <Field>
+                    <FieldLabel htmlFor="s-start">
                       Jam Mulai
-                    </label>
+                    </FieldLabel>
                     <TimeInput
                     id="s-start"
                     required
@@ -552,9 +545,9 @@ export default function ShiftPage() {
                     onValueChange={(v) => setForm({ ...form, start_time: v })}
                   />
                     {fieldErrors.start_time && (
-                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.start_time}</p>
+                      <FieldError>{fieldErrors.start_time}</FieldError>
                     )}
-                  </div>
+                  </Field>
                   <Field>
                     <FieldLabel htmlFor="s-end">
                       Jam Selesai
@@ -566,7 +559,7 @@ export default function ShiftPage() {
                     onValueChange={(v) => setForm({ ...form, end_time: v })}
                   />
                     {fieldErrors.end_time && (
-                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.end_time}</p>
+                      <FieldError>{fieldErrors.end_time}</FieldError>
                     )}
                   </Field>
                 </div>
@@ -578,13 +571,10 @@ export default function ShiftPage() {
                 )}
 
                 <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label
-                      htmlFor="s-grace"
-                      className="mb-1.5 block text-sm font-medium text-foreground "
-                    >
+                  <Field>
+                    <FieldLabel htmlFor="s-grace">
                       Grace (menit)
-                    </label>
+                    </FieldLabel>
                     <ShadcnInput
                       id="s-grace"
                       required
@@ -595,16 +585,13 @@ export default function ShiftPage() {
                       onChange={(e) => setForm({ ...form, grace_minutes: e.target.value })}
                     />
                     {fieldErrors.grace_minutes && (
-                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.grace_minutes}</p>
+                      <FieldError>{fieldErrors.grace_minutes}</FieldError>
                     )}
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="s-break"
-                      className="mb-1.5 block text-sm font-medium text-foreground "
-                    >
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="s-break">
                       Istirahat (menit)
-                    </label>
+                    </FieldLabel>
                     <ShadcnInput
                       id="s-break"
                       required
@@ -615,9 +602,9 @@ export default function ShiftPage() {
                       onChange={(e) => setForm({ ...form, break_minutes: e.target.value })}
                     />
                     {fieldErrors.break_minutes && (
-                      <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.break_minutes}</p>
+                      <FieldError>{fieldErrors.break_minutes}</FieldError>
                     )}
-                  </div>
+                  </Field>
                 </div>
 
                 <Field>
@@ -631,21 +618,22 @@ export default function ShiftPage() {
                     options={locationOptions}
                   />
                   {fieldErrors.location_id ? (
-                    <p className="mt-1 text-xs font-medium text-destructive ">{fieldErrors.location_id}</p>
+                    <FieldError>{fieldErrors.location_id}</FieldError>
                   ) : (
-                    <p className="mt-1 text-[11px] text-muted-foreground ">
+                    <FieldDescription>
                       Hanya lokasi aktif yang bisa dipilih.
-                    </p>
+                    </FieldDescription>
                   )}
                 </Field>
 
-                <label className="flex cursor-pointer items-center gap-3">
+                <Field orientation="horizontal">
                   <Checkbox
+                    id="s-active"
                     checked={form.active}
                     onCheckedChange={(checked) => setForm({ ...form, active: checked === true })}
                   />
-                  <span className="text-sm font-medium text-foreground ">Shift aktif</span>
-                </label>
+                  <FieldLabel htmlFor="s-active">Shift aktif</FieldLabel>
+                </Field>
 
                 {formError && (
                   <Alert variant="destructive">

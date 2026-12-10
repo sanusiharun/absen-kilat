@@ -1,5 +1,6 @@
 "use client";
 
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as ShadcnTableCell, TableHead as ShadcnTableHead, TableHeader as ShadcnTableHeader, TableRow as ShadcnTableRow } from "@/components/ui/table";
 
@@ -142,10 +143,10 @@ export default function LaporanPage() {
       <Card className="mb-6 p-5">
         <form onSubmit={applyRange} noValidate className="flex flex-wrap items-end gap-3">
           {(["from", "to"] as const).map((key) => (
-            <div key={key}>
-              <label htmlFor={`r-${key}`} className="mb-1 block text-xs font-semibold text-muted-foreground ">
+            <Field key={key} className="w-auto">
+              <FieldLabel htmlFor={`r-${key}`}>
                 {key === "from" ? "Tanggal mulai" : "Tanggal akhir"}
-              </label>
+              </FieldLabel>
               <DatePicker
                 id={`r-${key}`}
                 value={draft[key]}
@@ -155,7 +156,7 @@ export default function LaporanPage() {
                 }}
                 className="sm:w-40"
               />
-            </div>
+            </Field>
           ))}
           <Button type="submit" disabled={loading}>
             Cari

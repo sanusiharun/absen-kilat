@@ -242,22 +242,22 @@ export default function AbsensiPage() {
           onSubmit={applyFilters}
           className="grid grid-cols-1 items-end gap-3 border-b border-border px-6 py-4 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap "
         >
-          <div>
-            <label htmlFor="f-from" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
+          <Field className="sm:w-auto">
+            <FieldLabel htmlFor="f-from">
               Dari
-            </label>
+            </FieldLabel>
             <DatePicker id="f-from" value={draft.from} onValueChange={(v) => setDraft({ ...draft, from: v })} max={draft.to || undefined} invalid={rangeError} clearable className="sm:w-40" />
-          </div>
-          <div>
-            <label htmlFor="f-to" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
+          </Field>
+          <Field className="sm:w-auto">
+            <FieldLabel htmlFor="f-to">
               Sampai
-            </label>
+            </FieldLabel>
             <DatePicker id="f-to" value={draft.to} onValueChange={(v) => setDraft({ ...draft, to: v })} min={draft.from || undefined} invalid={rangeError} clearable className="sm:w-40" />
-          </div>
-          <div>
-            <label htmlFor="f-status" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
+          </Field>
+          <Field className="sm:w-auto">
+            <FieldLabel htmlFor="f-status">
               Status
-            </label>
+            </FieldLabel>
             <Select
               id="f-status"
               value={draft.status}
@@ -269,11 +269,11 @@ export default function AbsensiPage() {
                 { value: "late", label: "Terlambat" },
               ]}
             />
-          </div>
-          <div>
-            <label htmlFor="f-type" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
+          </Field>
+          <Field className="sm:w-auto">
+            <FieldLabel htmlFor="f-type">
               Tipe
-            </label>
+            </FieldLabel>
             <Select
               id="f-type"
               value={draft.type}
@@ -285,11 +285,11 @@ export default function AbsensiPage() {
                 { value: "check_out", label: "Keluar" },
               ]}
             />
-          </div>
-          <div>
-            <label htmlFor="f-approval" className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground ">
+          </Field>
+          <Field className="sm:w-auto">
+            <FieldLabel htmlFor="f-approval">
               Approval
-            </label>
+            </FieldLabel>
             <Select
               id="f-approval"
               value={draft.approval}
@@ -302,7 +302,7 @@ export default function AbsensiPage() {
                 { value: "rejected", label: "Ditolak" },
               ]}
             />
-          </div>
+          </Field>
           <div className="relative min-[400px]:col-span-2 sm:min-w-[200px] sm:max-w-xs sm:flex-1">
             <Icon
               name="search"

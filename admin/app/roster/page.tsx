@@ -1,7 +1,7 @@
 "use client";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -420,28 +420,26 @@ export default function RosterPage() {
                   </Field>
                 </div>
 
-                <div>
-                  <span className="mb-1.5 block text-sm font-medium text-foreground ">
+                <FieldSet>
+                  <FieldLegend variant="label">
                     Pegawai ({form.user_ids.length} dipilih)
-                  </span>
+                  </FieldLegend>
                   <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-border p-2 ">
                     {!optionsLoading && !optionsError && users.length === 0 && (
                       <p className="px-2 py-1 text-xs text-muted-foreground ">Tidak ada pegawai aktif.</p>
                     )}
                     {users.map((u) => (
-                      <label
-                        key={u.id}
-                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted  "
-                      >
+                      <Field key={u.id} orientation="horizontal" className="rounded-md px-2 py-1.5 hover:bg-muted">
                         <Checkbox
+                          id={`roster-user-${u.id}`}
                           checked={form.user_ids.includes(u.id)}
                           onCheckedChange={() => toggleUser(u.id)}
                         />
-                        {u.name}
-                      </label>
+                        <FieldLabel htmlFor={`roster-user-${u.id}`} className="font-normal">{u.name}</FieldLabel>
+                      </Field>
                     ))}
                   </div>
-                </div>
+                </FieldSet>
 
                 {formError && (
                   <Alert variant="destructive">

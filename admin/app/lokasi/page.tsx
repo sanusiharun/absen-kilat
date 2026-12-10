@@ -353,15 +353,10 @@ export default function LokasiPage() {
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
                         </Button>
-                        <Button variant="outline"
+                        <Button size="sm" variant={l.active ? "destructive" : "outline"}
                           type="button"
                           disabled={busyId === l.id}
                           onClick={() => toggleActive(l)}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                            l.active
-                              ? "border border-destructive/30 text-destructive hover:bg-destructive/10   "
-                              : "border border-success/30 text-success hover:bg-success/10   "
-                          }`}
                         >
                           {l.active ? "Nonaktifkan" : "Aktifkan"}
                         </Button>
@@ -640,13 +635,14 @@ export default function LokasiPage() {
                     onChange={(e) => setForm({ ...form, radius_m: e.target.value })}
                   />
                 </Field>
-                <label className="flex cursor-pointer items-center gap-3">
+                <Field orientation="horizontal">
                   <Checkbox
+                    id="l-active"
                     checked={form.active}
                     onCheckedChange={(checked) => setForm({ ...form, active: checked === true })}
                   />
-                  <span className="text-sm font-medium text-foreground ">Lokasi aktif</span>
-                </label>
+                  <FieldLabel htmlFor="l-active">Lokasi aktif</FieldLabel>
+                </Field>
 
                 {formError && (
                   <Alert variant="destructive">

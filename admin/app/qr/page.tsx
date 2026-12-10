@@ -1,5 +1,6 @@
 "use client";
 
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Input as ShadcnInput } from "@/components/ui/input";
 
@@ -129,10 +130,10 @@ function QrForm() {
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4">
-              <div>
-                <label htmlFor="qr-identifier" className="mb-1.5 block text-sm font-medium text-foreground">
+              <Field>
+                <FieldLabel htmlFor="qr-identifier">
                   Email atau Kode Karyawan <span className="text-destructive">*</span>
-                </label>
+                </FieldLabel>
                 <ShadcnInput
                   id="qr-identifier"
                   type="text"
@@ -142,12 +143,12 @@ function QrForm() {
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="cth: budi@perusahaan.com atau EMP-001"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label htmlFor="qr-name" className="mb-1.5 block text-sm font-medium text-foreground">
+              <Field>
+                <FieldLabel htmlFor="qr-name">
                   Nama <span className="text-muted-foreground">(opsional)</span>
-                </label>
+                </FieldLabel>
                 <ShadcnInput
                   id="qr-name"
                   type="text"
@@ -155,12 +156,12 @@ function QrForm() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Nama lengkap Anda"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label htmlFor="qr-photo" className="mb-1.5 block text-sm font-medium text-foreground">
+              <Field>
+                <FieldLabel htmlFor="qr-photo">
                   Foto <span className="text-muted-foreground">(opsional)</span>
-                </label>
+                </FieldLabel>
                 <ShadcnInput
                   id="qr-photo"
                   type="file"
@@ -168,7 +169,7 @@ function QrForm() {
                   onChange={(e) => setPhoto(e.target.files?.[0] || null)}
                   className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-accent file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary hover:file:bg-accent"
                 />
-              </div>
+              </Field>
 
               <Button size="lg"
                 type="submit"
