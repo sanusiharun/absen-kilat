@@ -7,6 +7,7 @@
  * Deny selalu menang. "Akses efektif" dihitung di klien HANYA untuk tampilan —
  * backend tetap yang menentukan (GET/PATCH /admin/users/{id}/permissions).
  */
+import { Badge } from "@/components/ui/badge";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button, Spinner } from "@/components/ui";
@@ -241,15 +242,7 @@ export default function MenuAccessModal({
                                 {ACTION_LABEL[it.action] ?? it.action}
                               </span>
                               {ov !== "" && (
-                                <span
-                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                                    ov === "deny"
-                                      ? "bg-destructive/10 text-destructive  "
-                                      : "bg-accent text-primary  "
-                                  }`}
-                                >
-                                  override {ov}
-                                </span>
+                                <Badge variant={ov === "deny" ? "destructive" : "secondary"}>override {ov}</Badge>
                               )}
                               {ov === "" && (
                                 <span className="text-[11px] text-muted-foreground ">
