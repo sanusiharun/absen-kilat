@@ -327,7 +327,7 @@ export default function AbsensiPage() {
             >
               Cari
             </Button>
-            <Button type="button" onClick={resetFilters} disabled={loading} className={`flex-1 sm:flex-none ${secondaryBtnCls}`}>
+            <Button variant="outline" type="button" onClick={resetFilters} disabled={loading} className={`flex-1 sm:flex-none ${secondaryBtnCls}`}>
               Reset
             </Button>
           </div>
@@ -408,7 +408,7 @@ export default function AbsensiPage() {
                       <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{a.device || "—"}</ShadcnTableCell>
                       <ShadcnTableCell className="px-6 py-3 font-mono text-xs text-muted-foreground ">{a.ip_address || "—"}</ShadcnTableCell>
                       <ShadcnTableCell className="px-6 py-3 text-right">
-                        <Button
+                        <Button variant="outline"
                           type="button"
                           onClick={(event) => openOverride(a, event)}
                           className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
@@ -541,7 +541,7 @@ export default function AbsensiPage() {
               )}
 
               <div className="flex justify-end gap-2 pt-2">
-                <Button
+                <Button variant="outline"
                   type="button"
                   onClick={() => setOverrideRow(null)}
                   className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted   "

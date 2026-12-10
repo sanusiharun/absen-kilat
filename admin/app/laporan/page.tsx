@@ -176,7 +176,7 @@ export default function LaporanPage() {
           </Button>
           <div className="flex gap-2">
             {[7, 14, 30].map((n) => (
-              <Button
+              <Button variant="outline"
                 key={n}
                 type="button"
                 disabled={loading}

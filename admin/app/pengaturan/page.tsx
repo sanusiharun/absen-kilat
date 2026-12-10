@@ -253,7 +253,7 @@ export default function PengaturanPage() {
               {DAYS.map((d) => {
                 const on = settings.workdays.includes(d.value);
                 return (
-                  <Button
+                  <Button variant="outline"
                     key={d.value}
                     type="button"
                     onClick={() => toggleDay(d.value)}

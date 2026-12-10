@@ -446,7 +446,7 @@ export default function ShiftPage() {
                     </ShadcnTableCell>
                     <ShadcnTableCell className="px-6 py-3">
                       <div className="flex items-center justify-end gap-2">
-                        <Button
+                        <Button variant="outline"
                           type="button"
                           disabled={busyId === s.id}
                           onClick={(event) => openEdit(s, event)}
@@ -455,7 +455,7 @@ export default function ShiftPage() {
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
                         </Button>
-                        <Button
+                        <Button variant="outline"
                           type="button"
                           disabled={busyId === s.id}
                           onClick={() => toggleActive(s)}
