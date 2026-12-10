@@ -6,25 +6,12 @@ import { Table as ShadcnTable, TableBody as ShadcnTableBody, TableCell as Shadcn
 import { Pagination, usePaged } from "@/components/pagination";
 import Link from "next/link";
 import { useState } from "react";
-import {
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-} from "recharts";
+import { AttendanceStatusDonut, AttendanceTrendChart, LocationBarChart } from "@/components/attendance-charts";
 import { api } from "@/lib/api";
 import { Section, SectionError, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Icon, type IconName } from "@/components/icons";
-import { Avatar, Empty, LegendRow } from "@/components/ui";
+import { Avatar, Empty } from "@/components/ui";
 import { Select } from "@/components/fields";
 
 type Stats = {
@@ -57,11 +44,6 @@ type LeavePending = {
   end_date: string;
   status: string;
 };
-
-const PRIMARY = "#6366f1";
-const BLUE = "#3b82f6";
-const ORANGE = "#f59e0b";
-const PINK = "#ec4899";
 
 type Tone = "indigo" | "green" | "orange" | "pink" | "blue";
 const TONE_ICON: Record<Tone, string> = {
@@ -97,15 +79,6 @@ export default function DashboardPage() {
   const leaves = leaveSection.data?.leaves ?? [];
   const users = userSection.data?.users ?? [];
   const pagedUsers = usePaged(users);
-
-  const donut = stats
-    ? [
-        { name: "Hadir", value: stats.present, color: BLUE },
-        { name: "Terlambat", value: stats.late, color: ORANGE },
-        { name: "Tidak Hadir", value: stats.absent, color: PINK },
-      ]
-    : [];
-  const donutTotal = donut.reduce((a, b) => a + b.value, 0);
 
   return (
     <AdminShell
@@ -224,43 +197,7 @@ export default function DashboardPage() {
           {({ trends }) => trends.length === 0 ? (
             <Empty height={220} />
           ) : (
-            <>
-              <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={trends} margin={{ top: 4, right: 8, left: -22, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#eef2f7" vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fontSize: 10, fill: "#94a3b8" }}
-                    tickFormatter={(d: string) => d.slice(5)}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 10, fill: "#94a3b8" }}
-                    allowDecimals={false}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      fontSize: 12,
-                      borderRadius: 8,
-                      border: "1px solid #e2e8f0",
-                    }}
-                  />
-                  <Line type="monotone" dataKey="present" name="Hadir" stroke={BLUE} strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="late" name="Terlambat" stroke={ORANGE} strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="absent" name="Tidak Hadir" stroke={PINK} strokeWidth={2} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-              <LegendRow
-                items={[
-                  { label: "Hadir", color: BLUE },
-                  { label: "Terlambat", color: ORANGE },
-                  { label: "Tidak Hadir", color: PINK },
-                ]}
-              />
-            </>
+            <AttendanceTrendChart data={trends} className="h-[220px]" />
           )}
           </Section>
         </div>
@@ -269,40 +206,10 @@ export default function DashboardPage() {
         <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
           <h2 className="mb-4 font-semibold text-foreground ">Presensi per Status</h2>
           <Section state={statsSection} minHeight={220}>
-          {() => donutTotal === 0 ? (
+          {(st) => st.present + st.late + st.absent === 0 ? (
             <Empty height={220} />
           ) : (
-            <>
-              <div className="relative h-[180px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={donut}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={55}
-                      outerRadius={82}
-                      paddingAngle={3}
-                      strokeWidth={0}
-                    >
-                      {donut.map((d) => (
-                        <Cell key={d.name} fill={d.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e2e8f0" }} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <div className="text-2xl font-bold text-foreground ">{donutTotal}</div>
-                  <div className="text-xs text-muted-foreground ">Total Presensi</div>
-                </div>
-              </div>
-              <LegendRow
-                items={donut.map((d) => ({ label: d.name, color: d.color, value: d.value }))}
-              />
-            </>
+            <AttendanceStatusDonut present={st.present} late={st.late} absent={st.absent} />
           )}
           </Section>
         </div>
@@ -314,27 +221,7 @@ export default function DashboardPage() {
           {({ locations }) => locations.length === 0 ? (
             <Empty height={220} />
           ) : (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={[...locations].sort((a, b) => b.count - a.count).slice(0, 5)} layout="vertical" margin={{ top: 0, right: 12, left: 8, bottom: 0 }}>
-                <XAxis
-                  type="number"
-                  tick={{ fontSize: 10, fill: "#94a3b8" }}
-                  allowDecimals={false}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="location"
-                  width={120}
-                  tick={{ fontSize: 11, fill: "#475569" }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e2e8f0" }} />
-                <Bar dataKey="count" name="Absen" fill={PRIMARY} radius={[0, 6, 6, 0]} barSize={18} />
-              </BarChart>
-            </ResponsiveContainer>
+            <LocationBarChart data={[...locations].sort((a, b) => b.count - a.count).slice(0, 5)} />
           )}
           </Section>
         </div>

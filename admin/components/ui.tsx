@@ -101,22 +101,6 @@ export function Pill({ className = "", children }: { className?: string; childre
   );
 }
 
-export function LegendRow({ items }: { items: { label: string; color: string; value?: number }[] }) {
-  return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
-      {items.map((it) => (
-        <span key={it.label} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: it.color }} />
-          {it.label}
-          {it.value !== undefined && (
-            <span className="font-semibold text-foreground">{it.value}</span>
-          )}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 function BannerAction({ onClose }: { onClose?: () => void }) {
   if (!onClose) return null;
   return (
