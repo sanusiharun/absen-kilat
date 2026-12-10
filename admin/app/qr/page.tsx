@@ -168,7 +168,6 @@ function QrForm() {
                   type="file"
                   accept="image/*"
                   onChange={(e) => setPhoto(e.target.files?.[0] || null)}
-                 
                 />
               </Field>
 

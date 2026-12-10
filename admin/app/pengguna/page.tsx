@@ -288,6 +288,7 @@ export default function PenggunaPage() {
             />
           </div>
           <Select
+            aria-label="Filter status"
             value={status}
             onValueChange={(v) => setStatus(v)}
             className="w-40"

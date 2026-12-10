@@ -409,6 +409,7 @@ export default function AbsensiPage() {
                         <Button size="sm" variant="outline"
                           type="button"
                           onClick={(event) => openOverride(a, event)}
+                          aria-label={`Override absensi ${a.user_name || a.user_email}`}
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                         </Button>
