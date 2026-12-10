@@ -294,10 +294,9 @@ export default function LokasiPage() {
           title="Daftar Lokasi"
           subtitle="Tambah, ubah, atau nonaktifkan titik lokasi"
           right={
-            <Button
+            <Button size="sm"
               type="button"
               onClick={openAdd}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
             >
               <Icon name="plus" className="h-4 w-4" />
               Tambah Lokasi
@@ -344,11 +343,10 @@ export default function LokasiPage() {
                     </ShadcnTableCell>
                     <ShadcnTableCell className="px-6 py-3">
                       <div className="flex items-center justify-end gap-2">
-                        <Button variant="outline"
+                        <Button size="sm" variant="outline"
                           type="button"
                           disabled={busyId === l.id}
                           onClick={(event) => openEdit(l, event)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50   "
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
@@ -411,13 +409,12 @@ export default function LokasiPage() {
             ) : (
               <div className="flex flex-wrap gap-2">
                 {pagedActive.rows.map((l) => (
-                    <Button variant="outline"
+                    <Button size="sm" variant="outline"
                       key={l.id}
                       type="button"
                       disabled={qrBusy === l.id || qrSection.loading || locsWithQr.has(l.id)}
                       title={locsWithQr.has(l.id) ? "Revoke QR aktif dulu untuk membuat yang baru" : undefined}
                       onClick={(event) => void generateQr(l, event)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-accent px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-accent disabled:opacity-50    "
                     >
                       <Icon name="qrcode" className="h-4 w-4" />
                       {qrBusy === l.id
@@ -482,23 +479,21 @@ export default function LokasiPage() {
                       <ShadcnTableCell className="px-6 py-3">
                         <div className="flex items-center justify-end gap-2">
                           {t.url && (
-                            <Button variant="outline"
+                            <Button size="sm" variant="outline"
                               type="button"
                               onClick={() => showQr(t.url!, t.location_name || "Lokasi")}
-                              className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
                             >
                               <Icon name="qrcode" className="h-3.5 w-3.5" />
                               Lihat QR
                             </Button>
                           )}
-                          <Button variant="outline"
+                          <Button size="sm" variant="destructive"
                             type="button"
                             disabled={qrBusy === t.id}
                             onClick={(event) => {
                               dialogFocus.rememberTrigger(event);
                               setPendingRevoke(t);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50   "
                           >
                             {qrBusy === t.id ? "Memproses..." : "Revoke"}
                           </Button>
@@ -527,7 +522,6 @@ export default function LokasiPage() {
                 variant="ghost"
                 size="icon"
                 aria-label="Tutup panel QR"
-                className="text-muted-foreground"
               >
                 <Icon name="x" className="h-4 w-4" />
               </Button>
@@ -557,10 +551,10 @@ export default function LokasiPage() {
                   onFocus={(e) => e.target.select()}
                   className="w-full rounded-lg border border-border bg-muted px-3 py-2 font-mono text-xs text-muted-foreground focus:outline-none   "
                 />
-                <Button
+                <Button size="sm"
                   type="button"
                   onClick={() => copyQrUrl(freshQr.url)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
+                  className="shrink-0"
                 >
                   <Icon name={copied ? "check" : "copy"} className="h-3.5 w-3.5" />
                   {copied ? "Tersalin" : "Salin"}
@@ -572,7 +566,6 @@ export default function LokasiPage() {
                 type="button"
                 onClick={() => setFreshQr(null)}
                 variant="outline"
-                className="rounded-lg px-4 py-2 text-sm font-medium"
               >
                 Tutup
               </Button>
@@ -596,7 +589,6 @@ export default function LokasiPage() {
                 variant="ghost"
                 size="icon"
                 aria-label="Tutup dialog"
-                className="text-muted-foreground"
               >
                 <Icon name="x" className="h-4 w-4" />
               </Button>
@@ -693,14 +685,12 @@ export default function LokasiPage() {
                   type="button"
                   onClick={() => setModal(null)}
                   variant="outline"
-                  className="rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>

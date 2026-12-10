@@ -162,7 +162,6 @@ export default function CutiPage() {
         <Button variant="outline"
           type="button"
           onClick={load}
-          className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted    "
         >
           <Icon name="plus" className="h-4 w-4" />
           Muat ulang
@@ -267,16 +266,14 @@ export default function CutiPage() {
                       type="button"
                       disabled={acting === l.id}
                       onClick={() => approve(l.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-success px-4 py-2 text-sm font-semibold text-success-foreground shadow-sm transition-colors hover:bg-success/90 disabled:opacity-60"
                     >
                       <Icon name="check" className="h-4 w-4" />
                       Setujui
                     </Button>
-                    <Button
+                    <Button variant="destructive"
                       type="button"
                       disabled={acting === l.id}
                       onClick={(event) => openReject(l.id, event)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground shadow-sm transition-colors hover:bg-destructive/90 disabled:opacity-60"
                     >
                       <Icon name="x" className="h-4 w-4" />
                       Tolak
@@ -318,7 +315,6 @@ export default function CutiPage() {
                 type="button"
                 onClick={() => setRejectId(null)}
                 variant="outline"
-                className="rounded-lg px-4 py-2 text-sm font-medium"
               >
                 Batal
               </Button>
@@ -327,7 +323,6 @@ export default function CutiPage() {
                 onClick={submitReject}
                 disabled={acting === rejectId}
                 variant="destructive"
-                className="rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-60"
               >
                 Tolak
               </Button>

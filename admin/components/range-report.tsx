@@ -135,7 +135,6 @@ export default function RangeReport({
             onClick={() => exportReport(format)}
             disabled={report.loading || !!report.error || exporting !== null}
             size="lg"
-            className="font-semibold"
           >
             {exporting === format ? "Mengunduh…" : `Ekspor ${EXPORT_FORMATS[format].label}`}
           </Button>
@@ -163,7 +162,7 @@ export default function RangeReport({
               />
             </div>
           ))}
-          <Button type="submit" disabled={report.loading} size="lg" className="font-semibold">
+          <Button type="submit" disabled={report.loading} size="lg" >
             Cari
           </Button>
           {formError && (

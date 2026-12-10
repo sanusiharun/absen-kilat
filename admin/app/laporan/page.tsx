@@ -34,9 +34,6 @@ type UserReport = {
   last_check_in?: string;
 };
 
-const primaryBtnCls =
-  "rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/30 disabled:cursor-not-allowed disabled:opacity-60";
-
 export default function LaporanPage() {
   const [range, setRange] = useState<ReportRange>({ days: 14 });
   // Isi form tanggal; baru diterapkan lewat Cari/Enter.
@@ -130,7 +127,6 @@ export default function LaporanPage() {
                 type="button"
                 onClick={() => exportReport(format)}
                 disabled={!canDownload || exporting !== null}
-                className={primaryBtnCls}
               >
                 {exporting === format ? "Mengunduh" : "Ekspor"} {EXPORT_FORMATS[format].label}
                 {exporting === format && "…"}
@@ -161,7 +157,7 @@ export default function LaporanPage() {
               />
             </div>
           ))}
-          <Button type="submit" disabled={loading} className={primaryBtnCls}>
+          <Button type="submit" disabled={loading}>
             Cari
           </Button>
           <ToggleGroup

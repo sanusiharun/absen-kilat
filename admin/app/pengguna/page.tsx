@@ -256,14 +256,13 @@ export default function PenggunaPage() {
           title="Daftar Pengguna"
           subtitle="Cari, ubah role, atau nonaktifkan akun"
           right={
-            <Button
+            <Button size="sm"
               type="button"
               onClick={(event) => {
                 dialogFocus.rememberTrigger(event);
                 setFormError("");
                 setShowModal(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
             >
               <Icon name="plus" className="h-4 w-4" />
               Tambah Pengguna
@@ -357,27 +356,22 @@ export default function PenggunaPage() {
                     <ShadcnTableCell className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-2">
                         {canViewReports && (
-                          <Link
-                            href={`/laporan/pegawai/${u.id}`}
-                            className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
-                          >
+                          <Button size="sm" variant="outline" nativeButton={false} render={<Link href={`/laporan/pegawai/${u.id}`} />}>
                             Ringkasan
-                          </Link>
+                          </Button>
                         )}
-                        <Button variant="outline"
+                        <Button size="sm" variant="outline"
                           type="button"
                           onClick={(event) => { dialogFocus.rememberTrigger(event); setAccessUser(u); }}
                           title="Atur menu yang boleh dibuka user ini"
-                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
                         >
                           <Icon name="shield" className="h-3.5 w-3.5" />
                           Akses
                         </Button>
-                        <Button variant="outline"
+                        <Button size="sm" variant="outline"
                           type="button"
                           disabled={isBusy(u.id)}
                           onClick={(event) => openEdit(u, event)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50   "
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
@@ -425,7 +419,6 @@ export default function PenggunaPage() {
                 variant="ghost"
                 size="icon"
                 aria-label="Tutup dialog"
-                className="text-muted-foreground"
               >
                 <Icon name="x" className="h-4 w-4" />
               </Button>
@@ -497,14 +490,12 @@ export default function PenggunaPage() {
                   type="button"
                   onClick={() => setShowModal(false)}
                   variant="outline"
-                  className="rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>
@@ -527,7 +518,6 @@ export default function PenggunaPage() {
                 variant="ghost"
                 size="icon"
                 aria-label="Tutup dialog"
-                className="text-muted-foreground"
               >
                 <Icon name="x" className="h-4 w-4" />
               </Button>
@@ -703,14 +693,12 @@ export default function PenggunaPage() {
                   type="button"
                   onClick={() => setEditUser(null)}
                   variant="outline"
-                  className="rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={editSaving}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {editSaving ? "Menyimpan..." : "Simpan"}
                 </Button>

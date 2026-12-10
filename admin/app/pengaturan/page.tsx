@@ -289,10 +289,9 @@ export default function PengaturanPage() {
           </Card>
 
           <div className="flex justify-end gap-2">
-            <Button
+            <Button size="lg"
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? "Menyimpan..." : "Simpan Pengaturan"}
             </Button>

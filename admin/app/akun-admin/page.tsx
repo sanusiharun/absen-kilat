@@ -132,10 +132,10 @@ export default function AkunAdminPage() {
                 </div>
               </dl>
 
-              <Button variant="outline"
+              <Button size="lg" variant="destructive"
                 type="button"
                 onClick={logout}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-destructive/30 bg-card px-4 py-2.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10    "
+                className="mt-6 w-full"
               >
                 <Icon name="logout" className="h-4 w-4" />
                 Keluar dari Dashboard
@@ -224,10 +224,10 @@ export default function AkunAdminPage() {
               </div>
             )}
 
-            <Button
+            <Button size="lg"
               type="submit"
               disabled={saving}
-              className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full"
             >
               {saving ? "Menyimpan..." : "Simpan Kata Sandi"}
             </Button>

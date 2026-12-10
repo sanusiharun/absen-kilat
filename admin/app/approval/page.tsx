@@ -295,20 +295,18 @@ export default function ApprovalPage() {
                           <div className="flex items-center justify-end gap-2">
                             {tab === "pending" ? (
                               <>
-                                <Button
+                                <Button size="sm"
                                   type="button"
                                   disabled={busyId === a.id}
                                   onClick={() => doApprove(a)}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-success px-3 py-1.5 text-xs font-semibold text-success-foreground shadow-sm transition-colors hover:bg-success/90 disabled:opacity-50"
                                 >
                                   <Icon name="check" className="h-3.5 w-3.5" />
                                   Setujui
                                 </Button>
-                                <Button variant="outline"
+                                <Button size="sm" variant="destructive"
                                   type="button"
                                   disabled={busyId === a.id}
                                   onClick={(event) => openReject(a, event)}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50   "
                                 >
                                   <Icon name="x" className="h-3.5 w-3.5" />
                                   Tolak
@@ -346,7 +344,6 @@ export default function ApprovalPage() {
                 variant="ghost"
                 size="icon"
                 aria-label="Tutup dialog"
-                className="text-muted-foreground"
               >
                 <Icon name="x" className="h-4 w-4" />
               </Button>
@@ -386,7 +383,6 @@ export default function ApprovalPage() {
                   type="button"
                   onClick={() => setRejectRow(null)}
                   variant="outline"
-                  className="rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Batal
                 </Button>
@@ -394,7 +390,6 @@ export default function ApprovalPage() {
                   type="submit"
                   disabled={acting}
                   variant="destructive"
-                  className="rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {acting ? "Menyimpan..." : "Tolak Absensi"}
                 </Button>

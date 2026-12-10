@@ -206,7 +206,7 @@ export default function ProyekPage() {
               <Button
                 disabled={saving || !code.trim() || !name.trim()}
                 onClick={() => void submitProject()}
-                className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
+                className="w-full"
               >
                 Simpan proyek
               </Button>
@@ -254,7 +254,7 @@ export default function ProyekPage() {
               <Button
                 disabled={saving || !partnerName.trim()}
                 onClick={() => void submitPartner()}
-                className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
+                className="w-full"
               >
                 Simpan mitra
               </Button>
@@ -330,7 +330,7 @@ export default function ProyekPage() {
               <Button
                 disabled={saving || !aUser || !aProject || !aStart}
                 onClick={() => void submitAssignment()}
-                className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
+                className="w-full"
               >
                 Simpan penugasan
               </Button>

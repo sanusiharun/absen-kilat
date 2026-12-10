@@ -60,9 +60,6 @@ const SOURCE_META: Record<string, { label: string; cls: string }> = {
   app: { label: "Aplikasi", cls: "bg-muted text-muted-foreground  " },
 };
 
-const secondaryBtnCls =
-  "rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50   ";
-
 // ISO -> nilai untuk input datetime-local (zona lokal)
 function toLocalInput(iso: string): string {
   const d = new Date(iso);
@@ -232,7 +229,6 @@ export default function AbsensiPage() {
                 setReminderOpen(true);
               }}
               disabled={reminding}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {reminding ? "Mengirim..." : "Ingatkan yang belum absen"}
             </Button>
@@ -323,11 +319,11 @@ export default function AbsensiPage() {
             <Button
               type="submit"
               disabled={loading || rangeError}
-              className="flex-1 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+              className="flex-1 sm:flex-none"
             >
               Cari
             </Button>
-            <Button variant="outline" type="button" onClick={resetFilters} disabled={loading} className={`flex-1 sm:flex-none ${secondaryBtnCls}`}>
+            <Button variant="outline" type="button" onClick={resetFilters} disabled={loading} className="flex-1 sm:flex-none">
               Reset
             </Button>
           </div>
@@ -408,10 +404,9 @@ export default function AbsensiPage() {
                       <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{a.device || "—"}</ShadcnTableCell>
                       <ShadcnTableCell className="px-6 py-3 font-mono text-xs text-muted-foreground ">{a.ip_address || "—"}</ShadcnTableCell>
                       <ShadcnTableCell className="px-6 py-3 text-right">
-                        <Button variant="outline"
+                        <Button size="sm" variant="outline"
                           type="button"
                           onClick={(event) => openOverride(a, event)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted   "
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                         </Button>
@@ -447,7 +442,6 @@ export default function AbsensiPage() {
                 size="icon"
                 aria-label="Tutup dialog"
                 onClick={() => setOverrideRow(null)}
-                className="text-muted-foreground"
               >
                 <Icon name="x" className="h-4 w-4" />
               </Button>
@@ -555,14 +549,12 @@ export default function AbsensiPage() {
                 <Button variant="outline"
                   type="button"
                   onClick={() => setOverrideRow(null)}
-                  className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted   "
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={ovSaving}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {ovSaving ? "Menyimpan..." : "Simpan Override"}
                 </Button>

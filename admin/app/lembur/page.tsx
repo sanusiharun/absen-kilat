@@ -194,20 +194,18 @@ export default function LemburPage() {
                   <div className="flex gap-2 sm:w-36 sm:justify-end">
                     {o.status === "pending" ? (
                       <>
-                        <Button
+                        <Button size="sm"
                           disabled={busy === o.id}
                           onClick={() => void decide(o.id, "approve")}
-                          className="rounded-lg bg-success px-3 py-1.5 text-xs font-semibold text-success-foreground hover:bg-success/90 disabled:opacity-50"
                         >
                           Setujui
                         </Button>
-                        <Button
+                        <Button size="sm" variant="destructive"
                           disabled={busy === o.id}
                           onClick={(event) => {
                             dialogFocus.rememberTrigger(event);
                             void decide(o.id, "reject");
                           }}
-                          className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
                         >
                           Tolak
                         </Button>

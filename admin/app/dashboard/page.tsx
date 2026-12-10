@@ -101,10 +101,10 @@ export default function DashboardPage() {
           />
 
           {/* Notifications */}
-          <Button variant="outline"
+          <Button size="icon-lg" variant="outline"
             type="button"
             title="Notifikasi"
-            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted    "
+            className="relative"
           >
             <Icon name="bell" className="h-[18px] w-[18px]" />
             <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-pink-500" />

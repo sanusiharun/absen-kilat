@@ -375,10 +375,9 @@ export default function ShiftPage() {
                 />
                 Tampilkan nonaktif
               </label>
-              <Button
+              <Button size="sm"
                 type="button"
                 onClick={openAdd}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
               >
                 <Icon name="plus" className="h-4 w-4" />
                 Tambah Shift
@@ -446,11 +445,10 @@ export default function ShiftPage() {
                     </ShadcnTableCell>
                     <ShadcnTableCell className="px-6 py-3">
                       <div className="flex items-center justify-end gap-2">
-                        <Button variant="outline"
+                        <Button size="sm" variant="outline"
                           type="button"
                           disabled={busyId === s.id}
                           onClick={(event) => openEdit(s, event)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50   "
                         >
                           <Icon name="edit" className="h-3.5 w-3.5" />
                           Edit
@@ -505,7 +503,6 @@ export default function ShiftPage() {
                 variant="ghost"
                 size="icon"
                 aria-label="Tutup dialog"
-                className="text-muted-foreground"
               >
                 <Icon name="x" className="h-4 w-4" />
               </Button>
@@ -670,14 +667,12 @@ export default function ShiftPage() {
                   type="button"
                   onClick={() => setModal(null)}
                   variant="outline"
-                  className="rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>

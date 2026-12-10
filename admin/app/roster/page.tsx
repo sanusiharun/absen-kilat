@@ -288,10 +288,9 @@ export default function RosterPage() {
                   />
                 )}
                 {canCreate && (
-                  <Button
+                  <Button size="sm"
                     type="button"
                     onClick={openAssign}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary/90"
                   >
                     <Icon name="plus" className="h-4 w-4" />
                     Tugaskan Shift
@@ -332,14 +331,13 @@ export default function RosterPage() {
                         <ShadcnTableCell className="px-6 py-3 text-muted-foreground ">{r.end_date}</ShadcnTableCell>
                         {canDelete && (
                           <ShadcnTableCell className="px-6 py-3 text-right">
-                            <Button variant="outline"
+                            <Button size="sm" variant="destructive"
                               type="button"
                               disabled={busyId === r.id}
                               onClick={(event) => {
                                 dialogFocus.rememberTrigger(event);
                                 setPendingUnassign(r);
                               }}
-                              className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50   "
                             >
                               {busyId === r.id ? "Memproses..." : "Hapus"}
                             </Button>
@@ -376,7 +374,6 @@ export default function RosterPage() {
                 variant="ghost"
                 size="icon"
                 aria-label="Tutup dialog"
-                className="text-muted-foreground"
               >
                 <Icon name="x" className="h-4 w-4" />
               </Button>
@@ -387,7 +384,7 @@ export default function RosterPage() {
               {optionsError && (
                 <>
                   <ErrorBanner message={optionsError} />
-                  <Button type="button" onClick={loadOptions} variant="link" size="sm" className="text-sm font-semibold text-primary">
+                  <Button type="button" onClick={loadOptions} variant="link" size="sm" >
                     Muat ulang pilihan
                   </Button>
                 </>
@@ -464,14 +461,12 @@ export default function RosterPage() {
                   type="button"
                   onClick={() => setModalOpen(false)}
                   variant="outline"
-                  className="rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={saving || optionsLoading || !!optionsError}
-                  className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </Button>
