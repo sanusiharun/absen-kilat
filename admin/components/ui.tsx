@@ -16,6 +16,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import {
   Card as ShadcnCard,
+  CardAction,
+  CardContent,
   CardDescription,
   CardHeader as ShadcnCardHeader,
   CardTitle,
@@ -62,7 +64,8 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
   return (
     <ShadcnCard
       className={cn(
-        "rounded-2xl border-0 bg-card py-0 text-card-foreground shadow-sm ring-1 ring-border/70",
+        // Halaman menyusun header/padding sendiri; tampilan kartu tetap resmi.
+        "gap-0 py-0",
         className,
       )}
     >
@@ -90,6 +93,40 @@ export function CardHeader({
       </div>
       {right && <div className="shrink-0">{right}</div>}
     </ShadcnCardHeader>
+  );
+}
+
+/** Kartu ringkasan angka (pola "Section Cards" resmi shadcn). */
+export function StatCard({
+  label,
+  value,
+  description,
+  icon,
+  iconClassName = "bg-muted text-muted-foreground",
+  valueClassName,
+}: {
+  label: string;
+  value: ReactNode;
+  description?: ReactNode;
+  icon?: Parameters<typeof Icon>[0]["name"];
+  iconClassName?: string;
+  valueClassName?: string;
+}) {
+  return (
+    <ShadcnCard>
+      <ShadcnCardHeader>
+        <CardDescription>{label}</CardDescription>
+        <CardTitle className={cn("text-3xl font-semibold tabular-nums", valueClassName)}>{value}</CardTitle>
+        {icon && (
+          <CardAction>
+            <div className={cn("flex size-10 items-center justify-center rounded-lg", iconClassName)}>
+              <Icon name={icon} className="size-5" />
+            </div>
+          </CardAction>
+        )}
+      </ShadcnCardHeader>
+      {description && <CardContent className="text-xs text-muted-foreground">{description}</CardContent>}
+    </ShadcnCard>
   );
 }
 

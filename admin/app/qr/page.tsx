@@ -1,5 +1,6 @@
 "use client";
 
+import { Card as ShadcnCard } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { Input as ShadcnInput } from "@/components/ui/input";
@@ -115,7 +116,7 @@ function QrForm() {
           <span className="text-lg font-bold text-foreground">AbsenKilat</span>
         </div>
 
-        <div className="rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border sm:p-8">
+        <ShadcnCard className="p-6 sm:p-8">
           <div className="mb-1 flex items-center gap-2 text-primary">
             <Icon name="qrcode" className="h-5 w-5" />
             <h1 className="text-lg font-bold text-foreground">Absensi QR</h1>
@@ -193,7 +194,7 @@ function QrForm() {
               {message}
             </div>
           )}
-        </div>
+        </ShadcnCard>
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
           © {new Date().getFullYear()} AbsenKilat · Absensi QR publik

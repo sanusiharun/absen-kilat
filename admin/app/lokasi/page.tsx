@@ -23,7 +23,7 @@ import { api } from "@/lib/api";
 import { Section, useSection, useVisible } from "@/components/section";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, CardHeader, ErrorBanner, Pill, SuccessBanner } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill, SuccessBanner, StatCard } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { Select } from "@/components/fields";
@@ -277,18 +277,9 @@ export default function LokasiPage() {
 
       {/* Ringkasan kecil */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="text-3xl font-bold text-foreground ">{locSection.data ? total : "—"}</div>
-          <div className="mt-1 text-xs font-medium text-muted-foreground ">Total lokasi</div>
-        </div>
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="text-3xl font-bold text-success ">{locSection.data ? activeCount : "—"}</div>
-          <div className="mt-1 text-xs font-medium text-muted-foreground ">Lokasi aktif</div>
-        </div>
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="text-3xl font-bold text-muted-foreground">{locSection.data ? total - activeCount : "—"}</div>
-          <div className="mt-1 text-xs font-medium text-muted-foreground ">Lokasi nonaktif</div>
-        </div>
+        <StatCard label="Total lokasi" value={locSection.data ? total : "—"} />
+        <StatCard label="Lokasi aktif" value={locSection.data ? activeCount : "—"} valueClassName="text-success" />
+        <StatCard label="Lokasi nonaktif" value={locSection.data ? total - activeCount : "—"} valueClassName="text-muted-foreground" />
       </div>
 
       <Card>

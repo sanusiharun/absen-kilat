@@ -23,7 +23,7 @@ import { useRouter } from "next/navigation";
 import { UnauthorizedError, api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill, Spinner, StatCard } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 import { useDialogReturnFocus } from "@/components/use-dialog-return-focus";
 import { Select, TimeInput } from "@/components/fields";
@@ -350,18 +350,9 @@ export default function ShiftPage() {
       )}
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="text-3xl font-bold text-foreground ">{total}</div>
-          <div className="mt-1 text-xs font-medium text-muted-foreground ">Shift ditampilkan</div>
-        </div>
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="text-3xl font-bold text-success ">{activeCount}</div>
-          <div className="mt-1 text-xs font-medium text-muted-foreground ">Shift aktif</div>
-        </div>
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="text-3xl font-bold text-primary ">{crossingCount}</div>
-          <div className="mt-1 text-xs font-medium text-muted-foreground ">Lintas tengah malam</div>
-        </div>
+        <StatCard label="Shift ditampilkan" value={total} />
+        <StatCard label="Shift aktif" value={activeCount} valueClassName="text-success" />
+        <StatCard label="Lintas tengah malam" value={crossingCount} valueClassName="text-primary" />
       </div>
 
       <Card>

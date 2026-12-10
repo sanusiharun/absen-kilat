@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { api, clearToken, getToken } from "@/lib/api";
 import AdminShell from "@/components/admin-shell";
 import { Icon } from "@/components/icons";
-import { Card, CardHeader, ErrorBanner, Pill, Spinner } from "@/components/ui";
+import { Card, CardHeader, ErrorBanner, Pill, Spinner, StatCard } from "@/components/ui";
 import { Pagination, usePaged } from "@/components/pagination";
 
 type DeviceStat = { device: string; count: number };
@@ -54,41 +54,9 @@ export default function DevicePage() {
 
       {/* Summary cards */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="flex items-center justify-between">
-            <div className="min-w-0">
-              <div className="text-3xl font-bold leading-none text-foreground ">{devices.length}</div>
-              <div className="mt-2 text-sm font-medium text-muted-foreground ">Jenis Perangkat</div>
-            </div>
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent text-primary  ">
-              <Icon name="device" className="h-6 w-6" />
-            </div>
-          </div>
-        </div>
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="flex items-center justify-between">
-            <div className="min-w-0">
-              <div className="text-3xl font-bold leading-none text-foreground ">{totalCount}</div>
-              <div className="mt-2 text-sm font-medium text-muted-foreground ">Total Absensi</div>
-            </div>
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-success/10 text-success  ">
-              <Icon name="calendar-check" className="h-6 w-6" />
-            </div>
-          </div>
-        </div>
-        <div className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border  ">
-          <div className="flex items-center justify-between">
-            <div className="min-w-0">
-              <div className="text-3xl font-bold leading-none text-foreground ">
-                {devices[0]?.device || "—"}
-              </div>
-              <div className="mt-2 text-sm font-medium text-muted-foreground ">Perangkat Terpopuler</div>
-            </div>
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-warning/10 text-warning  ">
-              <Icon name="chart-bar" className="h-6 w-6" />
-            </div>
-          </div>
-        </div>
+        <StatCard label="Jenis Perangkat" value={devices.length} icon="device" iconClassName="bg-accent text-primary" />
+        <StatCard label="Total Absensi" value={totalCount} icon="calendar-check" iconClassName="bg-success/10 text-success" />
+        <StatCard label="Perangkat Terpopuler" value={devices[0]?.device || "—"} icon="chart-bar" iconClassName="bg-warning/10 text-warning" />
       </div>
 
       <Card>
