@@ -19,6 +19,7 @@ Baseline source: 0413c9ccdeb0 (main setelah PR #54, #55, #68; sebelumnya d082b13
 - design/architecture-foundation-af-02-af10-summary.md — issue #109 AF-02..AF-10 design summary
 - design/architecture-foundation-owner-decisions.md — issue #109 owner decision digest
 - features/INDEX.md
+- research/2026-12-12-kruhub-competitive-analysis.md — riset pembanding Kruhub vs HRIS Indonesia, global, dan crew management (RESEARCH/DRAFT)
 - ../../openspec/changes/dashboard-redesign/proposal.md
 Hermes runtime dispatch is disabled until onboarding and acceptance.
 - reviews/2026-11-28-pr71-identity-slice2-audit.md — audit read-only PR #71 (R3/R8, task 7230320388)
